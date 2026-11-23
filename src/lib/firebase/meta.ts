@@ -1,7 +1,11 @@
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "./firestore";
 import type { MetaArchetypes } from "@/lib/archetypes/aggregateArchetypes";
-import type { MetaDocument, MetaTournamentDocument } from "@/lib/meta/metaDocument";
+import type {
+  MetaDocument,
+  MetaTeamUsageDocument,
+  MetaTournamentDocument,
+} from "@/lib/meta/metaDocument";
 
 /**
  * The metagame summary for a regulation — public, written only by the
@@ -31,4 +35,20 @@ export async function getMetaTournament(
 export async function getMetaArchetypes(regulationId: string): Promise<MetaArchetypes | null> {
   const snap = await getDoc(doc(db, META_COLLECTION, regulationId, "archetypes", "summary"));
   return snap.exists() ? (snap.data() as MetaArchetypes) : null;
+}
+
+/** Every full team's usage over the whole regulation and the recent events (the metagame job's `aggregateTeamUsage`) — staff only; null before the job has written them. */
+export async function getMetaTeamUsage(
+  regulationId: string,
+): Promise<{ all: MetaTeamUsageDocument; recent: MetaTeamUsageDocument } | null> {
+  const [all, recent] = await Promise.all(
+    ["all", "recent"].map((slice) =>
+      getDoc(doc(db, META_COLLECTION, regulationId, "teamUsage", slice)),
+    ),
+  );
+  if (!all.exists() || !recent.exists()) return null;
+  return {
+    all: all.data() as MetaTeamUsageDocument,
+    recent: recent.data() as MetaTeamUsageDocument,
+  };
 }

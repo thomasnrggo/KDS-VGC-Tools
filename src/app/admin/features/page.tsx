@@ -122,6 +122,12 @@ export default function AdminFeaturesPage() {
             Seasons →
           </Link>
           <Link
+            href="/admin/default-teams"
+            className="text-sm font-medium text-zinc-100 hover:text-white"
+          >
+            Default teams →
+          </Link>
+          <Link
             href="/admin/learnsets"
             className="text-sm font-medium text-zinc-100 hover:text-white"
           >

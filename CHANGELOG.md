@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.28 — 2026-11-23
+
+### Added
+
+- **Admin: Default teams (/admin/default-teams).** The Matchup Planner's default opponent set for a season, team by team, beside the metagame's most common teams from event results (recent events or the whole regulation). Each default shows whether it's still a common team; a common team not yet in the set can be added (named first; its sets come from a finalist's open team sheet with exactly those Pokémon, else each Pokémon's most common set), a team can be added from a paste, and a default can be removed. Linked from Seasons and Features. A **Winners** tab lists each event's winning team (newest first, from its open team sheet) to add, and a 🏆 **Winner** label marks any team — default or common — that won an event. The common teams sort by **Top cut** (default — how many made the top cut with it), Usage, or Win rate (teams with fewer than 30 games last), and each shows how many made the top cut. Each default team shows its own usage — players who brought it, how many made the top cut, its win rate — or "Not brought" with the closest team that was (five of its six), so you can tell which to remove. Both columns have a search box — a team's name, or one or more Pokémon and items ("garchomp incineroar" finds teams with both), as in My Teams. It comes from new `meta/{regulationId}/teamUsage/{all,recent}` documents the metagame job writes (every full team's counts, trimmed to fit Firestore's 1MB if needed; staff-only read in firestore.rules).
+
 ## 0.3.27 — 2026-11-20
 
 ### Added

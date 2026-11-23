@@ -302,3 +302,82 @@ export function aggregateCombinations(
     teams: ranked(tallies[3], 2) as MetaTeam[],
   };
 }
+
+/** One full team's (by species) numbers — compact, since a regulation has thousands. */
+export interface TeamUsageEntry {
+  /** Its base species, sorted, joined by "|" (a Mega as its species, as in MetaCombos). */
+  species: string;
+  /** Players who brought it. */
+  teams: number;
+  /** Of them, in the top cut. */
+  top: number;
+  won: number;
+  played: number;
+  /** Its best placing. */
+  best: number;
+}
+
+export interface TeamUsageSlice {
+  /** Players counted, and of them in the top cut. */
+  teams: number;
+  topTeams: number;
+  /** Every full team brought at least this often (1, unless trimmed to fit — see fitTeamUsage), most brought first. */
+  entries: TeamUsageEntry[];
+  minTeams: number;
+}
+
+/** Room for a slice in a Firestore document (its limit is 1MB). */
+export const TEAM_USAGE_MAX_BYTES = 900_000;
+
+/** The slice, trimmed to fit a Firestore document: the least-brought teams dropped (minTeams raised) until it does. */
+export function fitTeamUsage(
+  slice: TeamUsageSlice,
+  maxBytes = TEAM_USAGE_MAX_BYTES,
+): TeamUsageSlice {
+  let fitted = slice;
+  while (JSON.stringify(fitted).length > maxBytes && fitted.entries.length > 0) {
+    const minTeams = fitted.minTeams + 1;
+    fitted = { ...fitted, minTeams, entries: fitted.entries.filter((e) => e.teams >= minTeams) };
+  }
+  return fitted;
+}
+
+/**
+ * Every full team's usage, not only the most common (aggregateCombinations
+ * keeps 20, brought at least twice) — for /admin/default-teams to say how
+ * often a default team is still brought. Counts only, never a player.
+ */
+export function aggregateTeamUsage(events: OfficialEvent[], { top = 32 } = {}): TeamUsageSlice {
+  const tallies = new Map<string, TeamUsageEntry>();
+  let teams = 0;
+  let topTeams = 0;
+  for (const event of events) {
+    for (const player of event.players) {
+      const species = baseSpeciesOf(player);
+      if (species.length < 6) continue;
+      const isTop = player.placing <= top;
+      teams += 1;
+      if (isTop) topTeams += 1;
+      const played = player.rounds.filter((round) => round.result !== "bye");
+      const key = species.join("|");
+      const tally = tallies.get(key) ?? {
+        species: key,
+        teams: 0,
+        top: 0,
+        won: 0,
+        played: 0,
+        best: player.placing,
+      };
+      tally.teams += 1;
+      if (isTop) tally.top += 1;
+      tally.won += played.filter((round) => round.result === "win").length;
+      tally.played += played.length;
+      tally.best = Math.min(tally.best, player.placing);
+      tallies.set(key, tally);
+    }
+  }
+  const entries = [...tallies.values()].sort(
+    (a, b) => b.teams - a.teams || a.species.localeCompare(b.species),
+  );
+  return { teams, topTeams, entries, minTeams: 1 };
+}

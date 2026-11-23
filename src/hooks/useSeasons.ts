@@ -10,7 +10,7 @@ function sortByStartDateDesc(seasons: Season[]): Season[] {
 }
 
 /** The season whose [startDate, endDate] covers today, or — if today falls in a gap between seasons — the most recent one that's already started. */
-function resolveCurrentSeasonId(seasons: Season[]): string | null {
+export function resolveCurrentSeasonId(seasons: Season[]): string | null {
   if (seasons.length === 0) return null;
   const today = new Date().toISOString().slice(0, 10);
 

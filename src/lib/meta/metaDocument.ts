@@ -1,5 +1,5 @@
 import type { ParsedPokemon } from "@/types";
-import type { MetaCombos, MetaPokemon } from "./aggregateMeta";
+import type { MetaCombos, MetaPokemon, TeamUsageSlice } from "./aggregateMeta";
 
 /** How many of the newest events make up the "recent" metagame. */
 export const RECENT_EVENTS = 4;
@@ -78,4 +78,15 @@ export function shortTournamentName(title: string): string {
       )
       .trim() || title
   );
+}
+
+/**
+ * `meta/{regulationId}/teamUsage/{all|recent}` — every full team's usage (by
+ * species) over the whole regulation or the recent events, for
+ * /admin/default-teams. Their own documents, so the Metagame pages don't
+ * download them, and one per slice, to stay under Firestore's 1MB.
+ */
+export interface MetaTeamUsageDocument extends TeamUsageSlice {
+  regulationId: string;
+  updatedAt: string;
 }

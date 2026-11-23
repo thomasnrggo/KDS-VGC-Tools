@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { aggregateCombinations, aggregateOfficialMeta, type MetaPokemon } from "./aggregateMeta";
+import {
+  aggregateCombinations,
+  aggregateOfficialMeta,
+  aggregateTeamUsage,
+  fitTeamUsage,
+  type MetaPokemon,
+} from "./aggregateMeta";
 import {
   parseOfficialEvent,
   type OfficialEvent,
@@ -127,6 +133,70 @@ describe("aggregateOfficialMeta's maths", () => {
     expect(find(meta.pokemon, "Archaludon").topUsage).toBe(1);
     expect(find(meta.pokemon, "Incineroar").topUsage).toBe(0);
     expect(find(meta.pokemon, "Pelipper").usage).toBeCloseTo(2 / 3);
+  });
+});
+
+describe("aggregateTeamUsage", () => {
+  const six = ["Charizard", "Venusaur", "Incineroar", "Garchomp", "Sinistcha", "Kingambit"];
+  const other = ["Pelipper", "Archaludon", "Basculegion", "Sneasler", "Incineroar", "Garchomp"];
+  function player(placing: number, team: string[], results: ("win" | "loss" | "bye")[]) {
+    return {
+      placing,
+      record: { wins: 0, losses: 0, ties: 0 },
+      madeTopCut: false,
+      dropped: false,
+      team: team.map((species) => ({ species, moves: [] })),
+      rounds: results.map((result) => ({ opponentPlacing: null, result })),
+    } as OfficialPlayer;
+  }
+  const event = {
+    title: "Test",
+    date: "",
+    division: "Masters",
+    players: [
+      // A Mega counts as its species.
+      player(
+        1,
+        six.map((name) => (name === "Charizard" ? "Charizard-Mega-Y" : name)),
+        ["win", "bye"],
+      ),
+      player(5, six, ["loss", "win"]),
+      player(40, other, ["loss"]),
+      player(41, ["Pikachu"], ["loss"]),
+    ],
+    join: { sheets: 4, standings: 4, matched: 4 },
+  } as OfficialEvent;
+
+  it("counts every full team, even one brought once, and leaves partial teams out", () => {
+    const usage = aggregateTeamUsage([event], { top: 8 });
+    expect(usage).toMatchObject({ teams: 3, topTeams: 2, minTeams: 1 });
+    expect(usage.entries).toEqual([
+      { species: [...six].sort().join("|"), teams: 2, top: 2, won: 2, played: 3, best: 1 },
+      { species: [...other].sort().join("|"), teams: 1, top: 0, won: 0, played: 1, best: 40 },
+    ]);
+  });
+});
+
+describe("fitTeamUsage", () => {
+  it("drops the least-brought teams until the slice fits", () => {
+    const entry = (species: string, teams: number) => ({
+      species,
+      teams,
+      top: 0,
+      won: 0,
+      played: 0,
+      best: 1,
+    });
+    const slice = {
+      teams: 10,
+      topTeams: 2,
+      minTeams: 1,
+      entries: [entry("A", 5), entry("B", 2), entry("C", 1), entry("D", 1)],
+    };
+    expect(fitTeamUsage(slice)).toBe(slice);
+    const fitted = fitTeamUsage(slice, JSON.stringify(slice).length - 1);
+    expect(fitted.minTeams).toBe(2);
+    expect(fitted.entries.map((e) => e.species)).toEqual(["A", "B"]);
   });
 });
 

@@ -24,7 +24,12 @@ import {
   withOfficialSpeciesNames,
 } from "../src/lib/meta/officialTournament.ts";
 import { eventTitle, titlesNeedRebuild } from "../src/lib/meta/eventTitles.ts";
-import { aggregateCombinations, aggregateOfficialMeta } from "../src/lib/meta/aggregateMeta.ts";
+import {
+  aggregateCombinations,
+  aggregateOfficialMeta,
+  aggregateTeamUsage,
+  fitTeamUsage,
+} from "../src/lib/meta/aggregateMeta.ts";
 import { RECENT_EVENTS } from "../src/lib/meta/metaDocument.ts";
 import { summaryNeedsRebuild } from "../src/lib/meta/excludedEvents.ts";
 import { MIN_JOIN } from "../src/lib/meta/metaImport.ts";
@@ -143,6 +148,9 @@ async function openStore() {
       async saveArchetypes(regulationId, data) {
         written.set(`meta/${regulationId}/archetypes/summary`, data);
       },
+      async saveTeamUsage(regulationId, slice, data) {
+        written.set(`meta/${regulationId}/teamUsage/${slice}`, data);
+      },
       written,
     };
   }
@@ -237,6 +245,9 @@ async function openStore() {
         .collection("archetypes")
         .doc("summary")
         .set(data);
+    },
+    async saveTeamUsage(regulationId, slice, data) {
+      await db.collection("meta").doc(regulationId).collection("teamUsage").doc(slice).set(data);
     },
   };
 }
@@ -483,6 +494,23 @@ async function main() {
           return copy;
         }),
         combos: aggregateCombinations([event]),
+      });
+    }
+    // Every full team's usage (by species, counts only) for /admin/default-teams —
+    // their own documents (one per slice, trimmed to fit Firestore's 1MB), so the
+    // Metagame pages don't download them.
+    for (const [slice, sliceEvents] of [
+      ["all", events],
+      ["recent", recentEvents],
+    ]) {
+      const usage = fitTeamUsage(aggregateTeamUsage(sliceEvents));
+      if (usage.minTeams > 1) {
+        console.log(`  team usage (${slice}): kept teams brought ${usage.minTeams}+ times to fit`);
+      }
+      await store.saveTeamUsage(regulationId, slice, {
+        regulationId,
+        updatedAt: new Date().toISOString(),
+        ...usage,
       });
     }
     // Archetypes: every team classified only to be counted — totals per label and

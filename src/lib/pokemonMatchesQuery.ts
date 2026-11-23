@@ -39,7 +39,27 @@ export function parseSearchTerms(query: string): string[] {
  * "charizard garchomp" should return every row for either one, not require
  * both names on the same row.
  */
-export function matchesAnySearchTerm(name: string, terms: string[], translatedName?: string): boolean {
+export function matchesAnySearchTerm(
+  name: string,
+  terms: string[],
+  translatedName?: string,
+): boolean {
   const names = [foldForSearch(name), translatedName ? foldForSearch(translatedName) : ""];
   return terms.some((term) => names.some((candidate) => candidate && candidate.includes(term)));
+}
+
+/**
+ * A team matches a search when its name contains the whole query, or when
+ * every term is one of its Pokémon or items ("garchomp incineroar" finds
+ * teams with both) — the My Teams search's rule, for any list of teams.
+ */
+export function teamMatchesSearch(
+  team: { name?: string; pokemon: ParsedPokemon[] },
+  query: string,
+  text?: PokemonText,
+): boolean {
+  const terms = parseSearchTerms(query);
+  if (terms.length === 0) return true;
+  if (team.name && foldForSearch(team.name).includes(foldForSearch(query.trim()))) return true;
+  return terms.every((term) => team.pokemon.some((mon) => pokemonMatchesQuery(mon, term, text)));
 }

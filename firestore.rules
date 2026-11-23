@@ -262,6 +262,13 @@ service cloud.firestore {
         allow read: if true;
         allow write: if false;
       }
+
+      // Every full team's usage by species (counts only), written by the metagame
+      // job for /admin/default-teams.
+      match /teamUsage/{docId} {
+        allow read: if isStaff();
+        allow write: if false;
+      }
     }
 
     // The job's anonymized copy of each official event it has processed —

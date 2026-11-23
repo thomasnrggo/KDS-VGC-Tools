@@ -2130,6 +2130,19 @@ endDate, rawPaste}`) absorbs it directly.
     authorized" message for any other signed-in account. A form (regulation dropdown from
     `REGULATIONS`, label, start/end date, rawPaste textarea) plus a list of existing seasons with
     Edit/Delete (Delete behind the existing `Modal`-based confirm pattern).
+  * **Default teams page** _(added 2026-11-23)_: `/admin/default-teams`
+    (`src/app/admin/default-teams/page.tsx`, staff) edits a season's `rawPaste` one team at a time
+    (`src/lib/defaultTeams.ts`) beside the metagame's common full teams (`combos.teams`, recent events
+    or the whole regulation). Teams match by species (a Mega as its base species). Adding a common
+    team builds its paste from a finalist's open team sheet with exactly those Pokémon, else each
+    Pokémon's most common set (`comboSets`), and appends it under a header in the set's format; the
+    storage stays the team-folder text, so "Load default set" is unchanged.
+    A **Winners** tab lists each event's winner (`MetaTournament.finalists`, placing 1), a 🏆 label
+    marks any team that won an event, and the common teams sort by top cut (default), usage or win
+    rate (≥30 games). Each default team shows its own usage from `meta/{regulationId}/teamUsage/{all,
+recent}` — every full team's counts (`aggregateTeamUsage`, written by the metagame job; staff-only
+    read; trimmed by `fitTeamUsage` to stay under 1MB) — or "Not brought" with the closest team (five
+    of six).
   * **Matchup Planner UX**: `useSeasons()` (`src/hooks/useSeasons.ts`) loads the public season list,
     falling back to a small static seed (`src/data/seasons/index.ts`'s `FALLBACK_SEASONS`, carrying the
     old M-4 raw data forward with placeholder dates — real dates weren't tracked before this) if the

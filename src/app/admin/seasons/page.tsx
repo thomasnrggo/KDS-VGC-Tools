@@ -194,6 +194,12 @@ export default function AdminSeasonsPage() {
           >
             Features →
           </Link>
+          <Link
+            href="/admin/default-teams"
+            className="text-sm font-medium text-zinc-100 hover:text-white"
+          >
+            Default teams →
+          </Link>
         </div>
         <AuthMenu
           user={user}
