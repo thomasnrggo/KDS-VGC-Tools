@@ -7,7 +7,7 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useMeta } from "@/hooks/useMeta";
 import { useMetaSpreads } from "@/hooks/useMetaSpreads";
 import { useCalcSets } from "@/hooks/useCalcSets";
-import { AuthMenu } from "@/components/AuthMenu";
+import { SpreadSuggestions } from "./SpreadSuggestions";
 import { Button, TextAction, TogglePill } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { ItemIcon } from "@/components/ItemIcon";
@@ -57,7 +57,7 @@ function spreadCount(spreads: MetaSpreads, entry: MetaPokemon): number {
  * admin pages.
  */
 export default function AdminMetaSetsPage() {
-  const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
+  const { user, isLoading: isAuthLoading, signInWithGoogle } = useAuth();
   const { isStaff, isLoading: roleLoading } = useIsAdmin();
   const [regulationId, setRegulationId] = useState(REGULATIONS[0].id);
   const { meta, isLoading: metaLoading } = useMeta(regulationId);
@@ -114,6 +114,13 @@ export default function AdminMetaSetsPage() {
     (entry) => !folded || foldForSearch(entry.species).includes(folded),
   );
   const setCount = Object.keys(spreads).length;
+  // The meta's common full teams, recent and the whole regulation's — the
+  // spread suggestions come from pastes of teams like them.
+  const commonTeams = meta
+    ? [...(meta.official.recent?.combos?.teams ?? []), ...(meta.official.combos?.teams ?? [])].map(
+        (team) => team.species,
+      )
+    : [];
 
   const entry = metaPokemon.find((candidate) => candidate.species === selected);
   const items = entry ? metaSetItems(entry) : [];
@@ -225,36 +232,6 @@ export default function AdminMetaSetsPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-chrome-600 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/matchup-planner"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            ← Matchup Planner
-          </Link>
-          <h1 className="text-lg font-semibold text-white">Admin: Meta sets</h1>
-          <Link
-            href="/admin/meta-events"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Meta events →
-          </Link>
-          <Link
-            href="/admin/features"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Features →
-          </Link>
-        </div>
-        <AuthMenu
-          user={user}
-          isLoading={isAuthLoading}
-          onSignIn={signInWithGoogle}
-          onSignOut={signOut}
-        />
-      </header>
-
       <div className="flex flex-col gap-4 p-6">
         <div className="flex flex-wrap items-center gap-3">
           <RegulationSelect value={regulationId} onChange={changeRegulation} />
@@ -381,6 +358,21 @@ export default function AdminMetaSetsPage() {
                       .join(", ")}
                   </p>
                 </div>
+
+                <SpreadSuggestions
+                  regulationId={regulationId}
+                  species={entry.species}
+                  item={target}
+                  commonTeams={commonTeams}
+                  current={editing}
+                  onUse={({ nature, evs }) =>
+                    setDraft({
+                      key: draftKey,
+                      pokemon: { ...editing, nature, evs },
+                      publicSetId: ownDraft?.publicSetId,
+                    })
+                  }
+                />
 
                 <div className="flex flex-col gap-1.5">
                   <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">

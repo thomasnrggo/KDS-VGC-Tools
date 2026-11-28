@@ -28,7 +28,6 @@ import type { MetaTeam } from "@/lib/meta/aggregateMeta";
 import { parseTeam } from "@/lib/parseTeam";
 import { teamMatchesSearch } from "@/lib/pokemonMatchesQuery";
 import { REGULATIONS } from "@/data/regulations";
-import { AuthMenu } from "@/components/AuthMenu";
 import { Button, TextAction, TogglePill } from "@/components/Button";
 import { ItemIcon } from "@/components/ItemIcon";
 import { Modal, ModalActions, ModalDescription, ModalTitle } from "@/components/Modal";
@@ -138,7 +137,7 @@ function TeamSprites({ pokemon }: { pokemon: Pick<ParsedPokemon, "species" | "it
  * stay on /admin/seasons.
  */
 export default function AdminDefaultTeamsPage() {
-  const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
+  const { user, isLoading: isAuthLoading, signInWithGoogle } = useAuth();
   const { isStaff, isLoading: roleLoading } = useIsAdmin();
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -369,30 +368,6 @@ export default function AdminDefaultTeamsPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-chrome-600 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/matchup-planner"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            ← Matchup Planner
-          </Link>
-          <h1 className="text-lg font-semibold text-white">Admin: Default teams</h1>
-          <Link
-            href="/admin/seasons"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Seasons →
-          </Link>
-        </div>
-        <AuthMenu
-          user={user}
-          isLoading={isAuthLoading}
-          onSignIn={signInWithGoogle}
-          onSignOut={signOut}
-        />
-      </header>
-
       <div className="flex flex-col gap-6 p-6">
         <div className="flex flex-wrap items-center gap-3">
           <p className="max-w-2xl text-sm text-zinc-600">

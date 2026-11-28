@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
-import { AuthMenu } from "@/components/AuthMenu";
 import { toast } from "@/components/Toast";
 import type { FeatureFlags } from "@/types";
 import { cn } from "@/lib/utils";
@@ -56,7 +55,7 @@ function FlagToggle({
 }
 
 export default function AdminFeaturesPage() {
-  const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
+  const { user, isLoading: isAuthLoading, signInWithGoogle } = useAuth();
   const { isAdmin, isLoading: roleLoading } = useIsAdmin();
   const { flags, isLoading: flagsLoading, updateFlags } = useFeatureFlags();
 
@@ -106,57 +105,6 @@ export default function AdminFeaturesPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-chrome-600 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/matchup-planner"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            ← Matchup Planner
-          </Link>
-          <h1 className="text-lg font-semibold text-white">Admin: Features</h1>
-          <Link
-            href="/admin/seasons"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Seasons →
-          </Link>
-          <Link
-            href="/admin/default-teams"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Default teams →
-          </Link>
-          <Link
-            href="/admin/learnsets"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Learnsets →
-          </Link>
-          <Link
-            href="/admin/meta-sets"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Meta sets →
-          </Link>
-          <Link
-            href="/admin/archetypes"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Archetypes →
-          </Link>
-          <Link href="/admin/users" className="text-sm font-medium text-zinc-100 hover:text-white">
-            Users →
-          </Link>
-        </div>
-        <AuthMenu
-          user={user}
-          isLoading={isAuthLoading}
-          onSignIn={signInWithGoogle}
-          onSignOut={signOut}
-        />
-      </header>
-
       <div className="flex flex-col gap-3 p-6 md:max-w-md">
         <h2 className="text-sm font-semibold text-zinc-900">App sections</h2>
         <p className="text-xs text-zinc-500">

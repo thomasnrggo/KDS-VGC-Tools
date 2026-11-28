@@ -11,7 +11,10 @@ export function Footer() {
   const t = useMessages();
   // Hidden on the Damage Calculator below lg: its roster bar is fixed to the
   // bottom there, and the footer only added scrolling under it.
-  const isCalc = usePathname() === "/damage-calc";
+  const pathname = usePathname();
+  const isCalc = pathname === "/damage-calc";
+  // The admin portal has its own bar and menu — no site footer.
+  if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
   return (
     <footer
       className={cn(

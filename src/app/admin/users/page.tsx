@@ -4,7 +4,6 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { AuthMenu } from "@/components/AuthMenu";
 import { Button } from "@/components/Button";
 import { SearchField } from "@/components/SearchField";
 import { Select } from "@/components/Select";
@@ -36,7 +35,7 @@ const ROLE_HINTS: Record<StaffRole, string> = {
  * can't be changed here (nor by the rules), so an admin always remains.
  */
 export default function AdminUsersPage() {
-  const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
+  const { user, isLoading: isAuthLoading, signInWithGoogle } = useAuth();
   const { isAdmin, isLoading: roleLoading } = useIsAdmin();
   const [staff, setStaff] = useState<StaffMember[] | null>(null);
   const [query, setQuery] = useState("");
@@ -139,24 +138,6 @@ export default function AdminUsersPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-chrome-600 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/admin/features"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            ← Features
-          </Link>
-          <h1 className="text-lg font-semibold text-white">Admin: Users</h1>
-        </div>
-        <AuthMenu
-          user={user}
-          isLoading={isAuthLoading}
-          onSignIn={signInWithGoogle}
-          onSignOut={signOut}
-        />
-      </header>
-
       <div className="flex w-full max-w-2xl flex-col gap-8 p-6">
         <section className="flex flex-col gap-3">
           <h2 className="text-sm font-semibold text-zinc-900">Staff</h2>

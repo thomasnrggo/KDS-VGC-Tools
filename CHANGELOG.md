@@ -10,6 +10,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.29 — 2026-11-28
+
+### Changed
+
+- **Admin portal.** Every admin page now sits in one portal: a bar (VGC Box Admin, back to the app, your account) and a menu of every page grouped by what it feeds — Metagame (Meta events, Meta sets, Archetypes), Matchup Planner (Seasons, Default teams), Team Builder (Learnsets), Site (Features, Users; admins only) — down the side on desktop, a scrolling row on phones, with the page's title and what it's for above it. A new /admin home lists them all. The pages' own headers with their "X →" links are gone, and so is the site footer on admin pages.
+
+### Added
+
+- **Admin → Meta sets: suggested spreads.** Picking a Pokémon reads the Team Library pastes (with Stat Points) of teams like the meta's common teams with it — sharing 5 of their 6 Pokémon — and lists their spreads (nature and Stat Points), the owners' own pastes first (VGCPastes' extracted ones are often read off a screenshot or a rental), then the most common; on an item's set, the ones run with that item ahead. Each shows how many pastes run it and how many by their owner. "All pastes" switches to the Pokémon's 40 newest pastes of any team. Megas are kept apart from their base form. Alike spreads are grouped into families — the same nature, each stat in the same band (max 25–32, some 13–24, a bit 3–12) — e.g. "Adamant · Max Atk · some HP · a bit of Def, SpD, Spe", with their totals and best-backed exact spread; open one to see each of its spreads. "Use" puts a spread in the editor; saving stays yours.
+
 ## 0.3.28 — 2026-11-23
 
 ### Added

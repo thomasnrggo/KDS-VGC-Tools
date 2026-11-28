@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useLearnsetOverrides } from "@/hooks/useLearnsetOverrides";
-import { AuthMenu } from "@/components/AuthMenu";
 import { Button, TextAction } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { PokemonSprite } from "@/components/PokemonSprite";
@@ -44,7 +43,7 @@ const byName = (a: string, b: string) => moveName(a).localeCompare(moveName(b));
  * English-only like the other admin pages.
  */
 export default function AdminLearnsetsPage() {
-  const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
+  const { user, isLoading: isAuthLoading, signInWithGoogle } = useAuth();
   const { isStaff, isLoading: roleLoading } = useIsAdmin();
   const { overrides, isLoading: overridesLoading, saveSpecies } = useLearnsetOverrides();
   const [data, setData] = useState<LearnsetData | null>(null);
@@ -185,30 +184,6 @@ export default function AdminLearnsetsPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-chrome-600 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/matchup-planner"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            ← Matchup Planner
-          </Link>
-          <h1 className="text-lg font-semibold text-white">Admin: Learnsets</h1>
-          <Link
-            href="/admin/features"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Features →
-          </Link>
-        </div>
-        <AuthMenu
-          user={user}
-          isLoading={isAuthLoading}
-          onSignIn={signInWithGoogle}
-          onSignOut={signOut}
-        />
-      </header>
-
       <div className="flex flex-col gap-4 p-6">
         <p className="max-w-3xl text-sm text-zinc-600">
           The Team Builder lists only the moves a Pokémon learns. They come from Showdown&apos;s

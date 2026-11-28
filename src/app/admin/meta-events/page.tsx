@@ -6,7 +6,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useMeta, useMetaTournament } from "@/hooks/useMeta";
 import { useExcludedEvents } from "@/hooks/useExcludedEvents";
-import { AuthMenu } from "@/components/AuthMenu";
 import { Button, TextAction } from "@/components/Button";
 import { Icon } from "@/components/Icon";
 import { PokemonSprite } from "@/components/PokemonSprite";
@@ -46,7 +45,7 @@ const dateRange = (event: Pick<MetaTournament, "startDate" | "endDate">) =>
  * used Pokémon. Admin-only, so English-only like the other admin pages.
  */
 export default function AdminMetaEventsPage() {
-  const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
+  const { user, isLoading: isAuthLoading, signInWithGoogle } = useAuth();
   const { isStaff, isLoading: roleLoading } = useIsAdmin();
   const [regulationId, setRegulationId] = useState(REGULATIONS[0].id);
   const { meta, isLoading: metaLoading } = useMeta(regulationId);
@@ -202,36 +201,6 @@ export default function AdminMetaEventsPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-chrome-600 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/matchup-planner"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            ← Matchup Planner
-          </Link>
-          <h1 className="text-lg font-semibold text-white">Admin: Meta events</h1>
-          <Link
-            href="/admin/meta-sets"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Meta sets →
-          </Link>
-          <Link
-            href="/admin/archetypes"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Archetypes →
-          </Link>
-        </div>
-        <AuthMenu
-          user={user}
-          isLoading={isAuthLoading}
-          onSignIn={signInWithGoogle}
-          onSignOut={signOut}
-        />
-      </header>
-
       <div className="flex flex-col gap-4 p-6">
         <div className="flex flex-wrap items-center gap-3">
           <RegulationSelect value={regulationId} onChange={setRegulationId} />

@@ -9,7 +9,6 @@ import { deleteSeason, getSeasons, saveSeason } from "@/lib/firebase";
 import { parseTeamFolder } from "@/lib/teamFolder";
 import { generateId } from "@/lib/id";
 import { REGULATIONS } from "@/data/regulations";
-import { AuthMenu } from "@/components/AuthMenu";
 import { Modal } from "@/components/Modal";
 import { toast } from "@/components/Toast";
 import type { Season } from "@/types";
@@ -34,7 +33,7 @@ function emptyForm(): SeasonFormState {
 }
 
 export default function AdminSeasonsPage() {
-  const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
+  const { user, isLoading: isAuthLoading, signInWithGoogle } = useAuth();
   const [seasons, setSeasons] = useState<Season[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [form, setForm] = useState<SeasonFormState>(emptyForm());
@@ -179,36 +178,6 @@ export default function AdminSeasonsPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-chrome-600 px-6 py-4">
-        <div className="flex items-center gap-4">
-          <Link
-            href="/matchup-planner"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            ← Matchup Planner
-          </Link>
-          <h1 className="text-lg font-semibold text-white">Admin: Seasons</h1>
-          <Link
-            href="/admin/features"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Features →
-          </Link>
-          <Link
-            href="/admin/default-teams"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Default teams →
-          </Link>
-        </div>
-        <AuthMenu
-          user={user}
-          isLoading={isAuthLoading}
-          onSignIn={signInWithGoogle}
-          onSignOut={signOut}
-        />
-      </header>
-
       <div className="flex flex-col gap-6 p-6 md:flex-row">
         <form onSubmit={handleSubmit} className="flex w-full flex-col gap-3 md:max-w-md">
           <h2 className="text-sm font-semibold text-zinc-900">

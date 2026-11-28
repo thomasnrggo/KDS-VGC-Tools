@@ -6,7 +6,6 @@ import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useArchetypeSamples } from "@/hooks/useArchetypeSamples";
 import { useMetaArchetypes } from "@/hooks/useMetaArchetypes";
-import { AuthMenu } from "@/components/AuthMenu";
 import { Button, TogglePill } from "@/components/Button";
 import { RegulationSelect } from "@/components/Select";
 import { REGULATIONS } from "@/data/regulations";
@@ -57,7 +56,7 @@ const percent = (value: number) => `${(value * 100).toFixed(value < 0.1 ? 1 : 0)
  * pages are English-only.
  */
 export default function AdminArchetypesPage() {
-  const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
+  const { user, isLoading: isAuthLoading, signInWithGoogle } = useAuth();
   const { isStaff, isLoading: roleLoading } = useIsAdmin();
   const [regulationId, setRegulationId] = useState(REGULATIONS[0].id);
   const [view, setView] = useState<"archetypes" | "roles">("archetypes");
@@ -103,36 +102,6 @@ export default function AdminArchetypesPage() {
 
   return (
     <div className="flex flex-1 flex-col">
-      <header className="flex items-center justify-between border-b border-zinc-200 bg-chrome-600 px-6 py-4">
-        <div className="flex flex-wrap items-center gap-4">
-          <Link
-            href="/matchup-planner"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            ← Matchup Planner
-          </Link>
-          <h1 className="text-lg font-semibold text-white">Admin: Archetypes</h1>
-          <Link
-            href="/admin/meta-events"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Meta events →
-          </Link>
-          <Link
-            href="/admin/features"
-            className="text-sm font-medium text-zinc-100 hover:text-white"
-          >
-            Features →
-          </Link>
-        </div>
-        <AuthMenu
-          user={user}
-          isLoading={isAuthLoading}
-          onSignIn={signInWithGoogle}
-          onSignOut={signOut}
-        />
-      </header>
-
       <div className="flex flex-col gap-4 p-6">
         <div className="flex max-w-3xl flex-col gap-1 text-sm text-zinc-600">
           <p>
