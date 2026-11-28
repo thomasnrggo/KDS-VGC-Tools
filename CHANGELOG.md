@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.30 — 2026-11-28
+
+### Changed
+
+- **Team Builder: Pokémon Champions movepools.** The move lists of the 259 Pokémon in Champions' roster now come from Showdown's Champions data instead of every move they ever learned in past games — so leftovers like Attract, Confide and Double Team are gone, and so are moves Champions really took away (Incineroar and Kingambit no longer learn Knock Off; Rillaboom loses Darkest Lariat). Moves they were missing are in: Rotom's Heat, Wash, Frost, Fan and Mow forms now get Rotom's own moves (Volt Switch, Thunderbolt, Will-O-Wisp, Protect…), Floette-Eternal gets Light of Ruin, the Simisage trio Fake Out, Starmie Ice Spinner, Lopunny Mach Punch. Pokémon outside the roster keep their old lists, and the admin's learnset corrections still apply on top. A saved set with a move its Pokémon no longer learns keeps it, marked Illegal.
+
 ## 0.3.29 — 2026-11-28
 
 ### Changed

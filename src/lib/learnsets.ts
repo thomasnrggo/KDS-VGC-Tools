@@ -1,7 +1,8 @@
 /**
  * Which moves each species learns: the generated learnsets
  * (src/data/learnsets.json, see scripts/generate-learnsets.mjs — Showdown's
- * data, which has no Pokémon Champions movepools) plus the admin's
+ * Champions movepools for the Champions roster, its all-generations
+ * learnsets for everyone else) plus the admin's
  * corrections on top (appConfig/learnsetOverrides, edited at
  * /admin/learnsets). Moves are moves.json keys, species species.json keys.
  */

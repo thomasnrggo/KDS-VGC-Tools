@@ -36,9 +36,10 @@ const byName = (a: string, b: string) => moveName(a).localeCompare(moveName(b));
 
 /**
  * Corrects the Team Builder's learnsets: the generated ones come from
- * Showdown's data (scripts/generate-learnsets.mjs), which has no Pokémon
- * Champions movepools — here the admin removes moves a Pokémon doesn't learn
- * in Champions and adds ones it misses. Each change is saved right away to
+ * Showdown's data (scripts/generate-learnsets.mjs): its Champions movepools
+ * for the Champions roster, its all-generations learnsets for the rest — here
+ * the admin removes moves a Pokémon doesn't learn in Champions and adds ones
+ * the data misses. Each change is saved right away to
  * appConfig/learnsetOverrides (see src/lib/learnsets.ts). Admin-only, so
  * English-only like the other admin pages.
  */
@@ -187,9 +188,9 @@ export default function AdminLearnsetsPage() {
       <div className="flex flex-col gap-4 p-6">
         <p className="max-w-3xl text-sm text-zinc-600">
           The Team Builder lists only the moves a Pokémon learns. They come from Showdown&apos;s
-          learnsets (any generation, pre-evolutions included), which don&apos;t have Pokémon
-          Champions&apos; movepools — correct them here. Each change is saved right away and applies
-          to everyone.
+          Pokémon Champions movepools for the Champions roster, and from its learnsets of every
+          generation (pre-evolutions included) for Pokémon outside it — correct either here. Each
+          change is saved right away and applies to everyone.
         </p>
 
         {!data || overridesLoading ? (

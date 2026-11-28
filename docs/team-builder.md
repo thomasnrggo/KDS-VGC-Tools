@@ -487,8 +487,11 @@ running` — worth actually reading the dev server's own log output when a chang
       `src/data/learnsets.json` from `@pkmn/dex` — per species key, the moves.json keys it learns
       in any generation, pre-evolutions included, minus nonstandard ("Past") moves; a form without
       its own learnset uses its base species'; Megas are skipped (sets store the base species).
-      @pkmn/dex has no Pokémon Champions movepools, so this is an approximation (Raichu gets a
-      few, like Attract, that Showdown's Champions list doesn't show). Compact (indexes into one
+      Since 0.3.30 the Champions roster (259 species) instead takes Showdown's Champions mod
+      movepools (`data/mods/champions/learnsets.ts` in smogon/pokemon-showdown, read as text at the
+      pinned `CHAMPIONS_COMMIT` — @pkmn/dex doesn't ship mods) as is: each entry is the whole
+      Champions movepool, and an empty one (Gourgeist-Super) means the base species'. The
+      all-generations approach stays the fallback for species outside the roster. Compact (indexes into one
       move list, ~350 KB) and loaded with a dynamic `import()` only by the builder. The move list
       shows only learnable moves, with "Show all moves" to lift it (kept while editing that slot);
       a saved move outside the learnset is pinned as Illegal and its field outlined red. Species
