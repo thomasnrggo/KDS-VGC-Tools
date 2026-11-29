@@ -21,6 +21,8 @@ import {
   STAT_ORDER,
   type OptionLabels,
 } from "../PokemonEditor";
+import { OwnSetsButton } from "./OwnSets";
+import type { OwnTeamSet } from "@/lib/teamSets";
 import { PickerSheet, pickerSheetSearchClassName } from "../PickerSheet";
 import { PokemonSprite } from "../PokemonSprite";
 import type { SearchableSelectOption } from "../SearchableSelect";
@@ -325,6 +327,8 @@ interface BuilderEditorProps {
   onChange: (pokemon: ParsedPokemon) => void;
   /** The slot's Copy / Import / Export / Remove, beside the Stats heading. */
   actions?: ReactNode;
+  /** Your sets of this Pokémon from your other teams — offered above the form (see OwnSets). */
+  ownSets?: OwnTeamSet[];
 }
 
 /**
@@ -342,6 +346,7 @@ export function BuilderEditor({
   regulation,
   onChange,
   actions,
+  ownSets = [],
 }: BuilderEditorProps) {
   const t = useMessages();
   const text = usePokemonText();
@@ -1081,10 +1086,34 @@ export function BuilderEditor({
   }
 
   const sectionTitle = "text-xs font-semibold tracking-wide text-zinc-500 uppercase";
-  const fieldTitle = "text-[11px] font-medium text-zinc-500";
+  // The Pokémon's fields: each with its label over it.
+  const fieldRow = "flex min-w-0 flex-col gap-0.5";
+  const rowTitle = "text-[11px] font-medium text-zinc-500";
   const statsActive = active.kind === "stats";
+  // Its nickname, like Showdown's: a small box over the top of the sprite —
+  // optional, so it stays out of the fields' way. Saved as typed (empty removes it).
+  const nicknameField = (
+    <input
+      type="text"
+      value={pokemon?.nickname ?? ""}
+      disabled={!pokemon}
+      maxLength={12}
+      aria-label={t.editor.nickname}
+      title={t.editor.nickname}
+      placeholder={t.editor.nickname}
+      onChange={(event) => {
+        if (!pokemon) return;
+        const nickname = event.target.value;
+        const next: ParsedPokemon = { ...pokemon, nickname };
+        if (!nickname.trim()) delete next.nickname;
+        onChange(next);
+      }}
+      className="absolute inset-x-1 top-1 z-10 h-6 rounded-md border border-zinc-300 bg-raised/90 px-1.5 text-xs text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-zinc-600 focus:bg-raised focus:ring-2 focus:ring-zinc-400 focus:outline-none disabled:hidden"
+    />
+  );
   const spriteBox = (
-    <div className={cn("relative shrink-0", isPhone ? "h-28 w-28" : "h-24 w-24")}>
+    <div className={cn("relative shrink-0", isPhone ? "h-28 w-28" : "h-28 w-32")}>
+      {nicknameField}
       <div className="h-full w-full overflow-hidden rounded-xl bg-zinc-500/20">
         {pokemon && (
           <PokemonSprite
@@ -1095,9 +1124,10 @@ export function BuilderEditor({
           />
         )}
       </div>
-      {/* Phones: the types sit on the sprite's upper corner, leaving its side to the fields. */}
-      {isPhone && (
-        <div className="absolute top-1 left-1 flex gap-1">
+      {/* Phones: its types on the sprite's lower-left corner (the nickname is on top,
+          Mega on the right), leaving its side to the fields. Desktop: beside it. */}
+      {isPhone && types.length > 0 && (
+        <div className="absolute bottom-1 left-1 flex gap-1">
           {types.map((type) => (
             <TypeIcon key={type} type={type} size={18} />
           ))}
@@ -1120,20 +1150,23 @@ export function BuilderEditor({
     </div>
   );
   const pokemonField = (
-    <label className="flex min-w-0 flex-col gap-0.5">
-      <span className={fieldTitle}>{t.editor.pokemon}</span>
+    <label className={fieldRow}>
+      <span className={rowTitle}>{t.editor.pokemon}</span>
       {input({ kind: "species" }, t.editor.searchPokemon)}
     </label>
   );
+  // Its nickname: free text, saved as typed (empty removes it) — not part of the Enter flow.
+  // Your sets of this Pokémon on your other teams — a chip that opens them, when there are any.
+  const ownSetsButton = <OwnSetsButton sets={ownSets} current={pokemon} onUse={onChange} />;
   const abilityField = (
-    <label className="flex min-w-0 flex-col gap-0.5">
-      <span className={fieldTitle}>{t.editor.ability}</span>
+    <label className={fieldRow}>
+      <span className={rowTitle}>{t.editor.ability}</span>
       {input({ kind: "ability" }, t.editor.selectAbility)}
     </label>
   );
   const itemField = (
-    <label className="flex min-w-0 flex-col gap-0.5">
-      <span className={fieldTitle}>{t.editor.item}</span>
+    <label className={fieldRow}>
+      <span className={rowTitle}>{t.editor.item}</span>
       {input(
         { kind: "item" },
         t.editor.addItem,
@@ -1284,32 +1317,40 @@ export function BuilderEditor({
           aria-label={t.editor.pokemon}
           className="flex min-w-0 flex-col gap-2 md:justify-between"
         >
+          {/* No heading: the sprite says which Pokémon it is (its nickname over
+              it, like Showdown; its types beside it). Desktop: your sets
+              at the right, then Pokémon, Ability and Item in one row at the bottom,
+              in line with the last move. Phones: Pokémon and Ability stacked
+              beside the sprite, Item below. */}
           {isPhone ? (
-            <div className="flex items-end gap-3">
-              {spriteBox}
-              <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <>
+              <div className="flex items-end gap-3">
+                {spriteBox}
+                <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                  {ownSets.length > 0 && <div className="self-end">{ownSetsButton}</div>}
+                  {pokemonField}
+                  {abilityField}
+                </div>
+              </div>
+              {itemField}
+            </>
+          ) : (
+            <>
+              <div className="flex items-end gap-3">
+                {spriteBox}
+                <div className="flex items-center gap-1.5 pb-1">
+                  {types.map((type) => (
+                    <TypeIcon key={type} type={type} size={24} />
+                  ))}
+                </div>
+                <div className="ml-auto self-start">{ownSetsButton}</div>
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
                 {pokemonField}
                 {abilityField}
+                {itemField}
               </div>
-            </div>
-          ) : (
-            <div className="flex items-end gap-3">
-              {spriteBox}
-              <div className="flex items-center gap-1.5 pb-1">
-                {types.map((type) => (
-                  <TypeIcon key={type} type={type} size={24} />
-                ))}
-              </div>
-            </div>
-          )}
-          {isPhone ? (
-            itemField
-          ) : (
-            <div className="grid grid-cols-3 gap-1.5">
-              {pokemonField}
-              {abilityField}
-              {itemField}
-            </div>
+            </>
           )}
         </section>
 

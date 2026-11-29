@@ -109,16 +109,18 @@ describe("parsePokemonBlock", () => {
     });
   });
 
-  it("unwraps a nickname, keeping the species in parens", () => {
+  it("keeps a nickname, the species in parens", () => {
     expect(parsePokemonBlock("Sparky (Raichu) @ Light Ball")).toEqual({
       species: "Raichu",
+      nickname: "Sparky",
       item: "Light Ball",
     });
   });
 
-  it("unwraps a nickname with a gender marker", () => {
+  it("keeps a nickname with a gender marker", () => {
     expect(parsePokemonBlock("Sparky (Raichu) (M) @ Light Ball")).toEqual({
       species: "Raichu",
+      nickname: "Sparky",
       item: "Light Ball",
     });
   });

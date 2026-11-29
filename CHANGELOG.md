@@ -10,6 +10,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.32 — 2026-11-29
+
+### Added
+
+- **Team Builder: your sets from your other teams.** When you have a Pokémon on other teams, a "Your sets · 4" chip beside the sprite opens a list of it as you built it there — item, nature, Stat Points, moves and the teams it's on — with "Use" to fill the slot with that whole set; it stays out of the way until you open it. The same set on several teams shows once (whatever the move order), active and recently edited teams first, archived ones last; the set the slot already holds says "In use". No chip when you have none.
+- **Nicknames.** A paste's nickname ("Sparky (Raichu) @ Light Ball") is kept instead of dropped, and Copy / Export write it back the same way. The Team Builder has a Nickname box over the top of the sprite, like Showdown's (optional, up to 12 characters, empty for none), the builder's slots are named "Sparky (Raichu)", and a team's Overview card shows it as a small label over the top of its image (the card keeps its size). It's never calced on, and changing the Pokémon starts it fresh.
+
 ## 0.3.31 — 2026-11-29
 
 ### Fixed

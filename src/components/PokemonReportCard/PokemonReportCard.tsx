@@ -211,6 +211,15 @@ export function PokemonReportCard({
             <Icon name={IconName.Delete} size={16} />
           </IconButton>
         )}
+        {/* Its nickname, over the top of the image — like the Team Builder's, and the card keeps its size. */}
+        {pokemon.nickname && (
+          <span
+            title={`${t.pokemonCard.nickname} ${pokemon.nickname}`}
+            className="absolute top-2 left-1/2 z-10 max-w-[50%] -translate-x-1/2 truncate rounded-full border border-zinc-200 bg-raised/90 px-2 py-0.5 text-xs font-semibold text-zinc-900 shadow-sm"
+          >
+            {pokemon.nickname}
+          </span>
+        )}
         <div className="pointer-events-none absolute inset-y-2 left-1/2 w-28 -translate-x-1/2">
           <div className="relative h-full w-full">
             <PokemonSprite species={formPokemon.species} item={formPokemon.item} fill />

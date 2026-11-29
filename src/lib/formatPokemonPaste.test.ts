@@ -117,3 +117,16 @@ Level: 50
 - Fake Out`);
   });
 });
+
+describe("nicknames", () => {
+  it("writes Showdown's Nickname (Species), and reads it back", () => {
+    const paste = formatPokemonPaste({
+      species: "Raichu",
+      nickname: "Sparky",
+      item: "Raichunite Y",
+      moves: ["Zap Cannon"],
+    });
+    expect(paste.split("\n")[0]).toBe("Sparky (Raichu) @ Raichunite Y");
+    expect(parseTeam(paste)[0]).toMatchObject({ species: "Raichu", nickname: "Sparky" });
+  });
+});

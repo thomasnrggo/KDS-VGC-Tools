@@ -204,6 +204,7 @@ export const es: Messages = {
     statPoints: "Puntos de estadística",
   },
   pokemonCard: {
+    nickname: "Mote:",
     showDetails: "Mostrar detalles",
     editPokemon: (name) => `Editar ${name}`,
     hideDetails: "Ocultar detalles",
@@ -1699,6 +1700,16 @@ export const es: Messages = {
     terrains: { Electric: "Eléctrico", Grassy: "Hierba", Psychic: "Psíquico", Misty: "Niebla" },
   },
   teamBuilder: {
+    ownSetsCount: (count) => `Tus sets · ${count}`,
+    ownSets: "Tus sets",
+    ownSetsHint: "— este Pokémon en tus otros equipos",
+    noItem: "Sin objeto",
+    onTeams: (names) => `en ${names}`,
+    archived: "archivado",
+    useSet: "Usar",
+    setInUse: "En uso",
+    showAllSets: (count) => `Ver los ${count}`,
+    showFewerSets: "Ver menos",
     title: "Constructor de equipos",
     newTeam: "Nuevo equipo",
     sheetTitle: (name, field) => `${name} · ${field}`,
@@ -1900,6 +1911,8 @@ export const es: Messages = {
     keepTyping: (shown) => `Se muestran los primeros ${shown}; escribe para filtrar.`,
   },
   editor: {
+    nickname: "Mote",
+    nicknamePlaceholder: "Ninguno",
     pokemon: "Pokémon",
     item: "Objeto",
     ability: "Habilidad",

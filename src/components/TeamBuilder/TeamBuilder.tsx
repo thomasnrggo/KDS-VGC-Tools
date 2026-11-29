@@ -21,6 +21,8 @@ import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsPhone } from "@/hooks/useIsPhone";
 import { useMessages, usePokemonText } from "@/hooks/useLanguage";
+import { useMyTeams } from "@/hooks/useMyTeams";
+import { setsFromOwnTeams } from "@/lib/teamSets";
 import { formatPokemonPaste, formatTeamPaste } from "@/lib/formatPokemonPaste";
 import { parseTeam } from "@/lib/parseTeam";
 import { getRegulationLegalityIssues } from "@/lib/regulationLegality";
@@ -100,6 +102,9 @@ export function TeamBuilder({
   // The "+" tile is the slot after the last Pokémon — there's no picking one further out.
   const index = Math.min(selectedIndex, canAdd ? pokemon.length : pokemon.length - 1);
   const selected: ParsedPokemon | null = pokemon[index] ?? null;
+  // Your sets of the selected Pokémon from your other teams, to fill the slot with.
+  const { teams: myTeams } = useMyTeams();
+  const ownSets = selected ? setsFromOwnTeams(myTeams, selected.species, team.id) : [];
   const selectedName = selected ? text.species(selected.species) : t.teamBuilder.slot(index + 1);
   const issues = getRegulationLegalityIssues(pokemon, regulation);
   // The panel beside the builder (a drawer on phones): the analysis (the team
@@ -565,7 +570,9 @@ export function TeamBuilder({
             >
               {pokemon.map((mon, tileIndex) => {
                 const isSelected = tileIndex === index;
-                const name = text.species(mon.species);
+                const name = mon.nickname
+                  ? `${mon.nickname} (${text.species(mon.species)})`
+                  : text.species(mon.species);
                 const isIllegal = issues.some((issue) => issue.index === tileIndex);
                 return (
                   <div
@@ -680,6 +687,7 @@ export function TeamBuilder({
             title={selectedName}
             regulation={regulation}
             onChange={putSelected}
+            ownSets={ownSets}
             // The slot's own actions (like Showdown's Copy / Import / Delete), beside the stats heading.
             actions={
               <div className="flex items-center gap-1">

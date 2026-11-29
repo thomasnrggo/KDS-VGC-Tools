@@ -77,6 +77,14 @@ function parseFirstLine(line: string): ParsedPokemon {
   const withoutGender = namePart.trim().replace(GENDER_SUFFIX, "");
   const nicknameMatch = withoutGender.match(NICKNAME_WRAPPER);
   const species = (nicknameMatch ? nicknameMatch[1] : withoutGender).trim();
+  // "Sparky (Raichu)": what's before the species in brackets is its nickname.
+  const nickname = nicknameMatch
+    ? withoutGender.slice(0, withoutGender.lastIndexOf("(")).trim()
+    : "";
 
-  return item ? { species, item } : { species };
+  return {
+    species,
+    ...(nickname && nickname !== species ? { nickname } : {}),
+    ...(item ? { item } : {}),
+  };
 }

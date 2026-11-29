@@ -204,6 +204,7 @@ export const en = {
     statPoints: "Stat Points",
   },
   pokemonCard: {
+    nickname: "Nickname:",
     showDetails: "Show details",
     editPokemon: (name: string) => `Edit ${name}`,
     hideDetails: "Hide details",
@@ -1690,6 +1691,16 @@ export const en = {
     terrains: { Electric: "Electric", Grassy: "Grassy", Psychic: "Psychic", Misty: "Misty" },
   },
   teamBuilder: {
+    ownSetsCount: (count: number) => `Your sets · ${count}`,
+    ownSets: "Your sets",
+    ownSetsHint: "— this Pokémon on your other teams",
+    noItem: "No item",
+    onTeams: (names: string) => `on ${names}`,
+    archived: "archived",
+    useSet: "Use",
+    setInUse: "In use",
+    showAllSets: (count: number) => `Show all ${count}`,
+    showFewerSets: "Show fewer",
     title: "Team Builder",
     newTeam: "New team",
     sheetTitle: (name: string, field: string) => `${name} · ${field}`,
@@ -1893,6 +1904,8 @@ export const en = {
     keepTyping: (shown: number) => `Showing the first ${shown} — type to narrow down.`,
   },
   editor: {
+    nickname: "Nickname",
+    nicknamePlaceholder: "None",
     pokemon: "Pokémon",
     item: "Item",
     ability: "Ability",

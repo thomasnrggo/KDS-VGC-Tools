@@ -1,6 +1,8 @@
 export interface ParsedPokemon {
   /** Canonical Showdown species name, e.g. "Landorus-Therian" — used to resolve the sprite. */
   species: string;
+  /** Its nickname, when it has one — a paste's "Sparky (Raichu) @ …". Shown and exported; never calced on. */
+  nickname?: string;
   item?: string;
   /** Display-only in the hover card — never validated or computed on. */
   ability?: string;

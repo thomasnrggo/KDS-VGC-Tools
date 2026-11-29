@@ -41,7 +41,12 @@ export function formatPokemonPaste(
   pokemon: ParsedPokemon,
   { sheet = "closed" }: { sheet?: TeamSheetMode } = {},
 ): string {
-  const lines: string[] = [pokemon.item ? `${pokemon.species} @ ${pokemon.item}` : pokemon.species];
+  // Showdown's "Nickname (Species)" when it has a nickname.
+  const name =
+    pokemon.nickname && pokemon.nickname !== pokemon.species
+      ? `${pokemon.nickname} (${pokemon.species})`
+      : pokemon.species;
+  const lines: string[] = [pokemon.item ? `${name} @ ${pokemon.item}` : name];
 
   if (pokemon.ability) lines.push(`Ability: ${pokemon.ability}`);
   lines.push("Level: 50");
