@@ -1691,6 +1691,12 @@ export const en = {
     terrains: { Electric: "Electric", Grassy: "Grassy", Psychic: "Psychic", Misty: "Misty" },
   },
   teamBuilder: {
+    coverageLabel: "The team's typing",
+    weakTo: "Weak to",
+    weakToType: (type: string, weak: number, resist: number) =>
+      `${type}: ${weak} weak, ${resist} resist${resist === 1 ? "s" : ""}`,
+    noSuperEffective: "Can't hit SE",
+    coverageFine: "No typing holes",
     ownSetsCount: (count: number) => `Your sets · ${count}`,
     ownSets: "Your sets",
     ownSetsHint: "— this Pokémon on your other teams",
@@ -1706,7 +1712,6 @@ export const en = {
     sheetTitle: (name: string, field: string) => `${name} · ${field}`,
     backToMyTeams: "Back to My Teams",
     teamName: "Team name",
-    pokemonCount: (count: number) => `${count}/6 Pokémon`,
     slots: "Team Pokémon",
     slot: (n: number) => `Slot ${n}`,
     addPokemon: "Add Pokémon",

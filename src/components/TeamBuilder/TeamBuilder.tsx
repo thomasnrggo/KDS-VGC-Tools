@@ -8,6 +8,7 @@ import { Icon } from "../Icon";
 import { ItemIcon } from "../ItemIcon";
 import { Modal, ModalActions, ModalDescription, ModalTitle } from "../Modal";
 import { BuilderEditor } from "./BuilderEditor";
+import { BuilderCoverage } from "./BuilderCoverage";
 import { TeamThreats } from "../TeamThreats";
 import { BuilderCalculator } from "./BuilderCalculator";
 import { SidePanel } from "../SidePanel";
@@ -657,13 +658,14 @@ export function TeamBuilder({
                 </button>
               )}
             </div>
-            {/* Phones leave it out, so all six tiles fit on one row. */}
+            {/* The team's typing as it's built, right beside the tiles; phones put it on its own line below. */}
             {!isPhone && (
-              <span className="ml-auto shrink-0 text-xs text-zinc-500">
-                {t.teamBuilder.pokemonCount(pokemon.length)}
-              </span>
+              <div className="ml-2 min-w-0 border-l border-zinc-200 pl-4">
+                <BuilderCoverage pokemon={pokemon} />
+              </div>
             )}
           </div>
+          {isPhone && <BuilderCoverage pokemon={pokemon} />}
           {issues.length > 0 && (
             <p className="flex items-start gap-1.5 text-xs text-amber-700">
               <Icon name={IconName.Warning} size={14} className="mt-px" />

@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.33 — 2026-11-29
+
+### Added
+
+- **Team Builder: live typing.** Once a team has two Pokémon, right beside its tiles the builder shows what its typing looks like as you build — "Weak to" the types two or more of it are weak to (and more are weak than resist, or three or more are weak), each with how many, and "Can't hit SE" the types nothing on it hits super effectively — or "No typing holes". Hover a type for the counts. Same rules as the Coverage tab (types, abilities, Mega forms, Air Balloon); on phones it gets its own line under the tiles. The "6/6 Pokémon" count there is gone.
+
 ## 0.3.32 — 2026-11-29
 
 ### Added
