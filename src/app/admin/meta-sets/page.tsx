@@ -20,10 +20,12 @@ import { REGULATIONS } from "@/data/regulations";
 import type { MetaPokemon } from "@/lib/meta/aggregateMeta";
 import {
   findMetaSpread,
+  metaNatureSpreadKey,
   metaSpreadKey,
   withMetaSpread,
   type MetaSpreads,
 } from "@/lib/meta/metaSpreads";
+import { estimateSpread } from "@/lib/threats/estimateSpread";
 import { foldForSearch } from "@/lib/pokemonMatchesQuery";
 import { findSameNameSet } from "@/lib/calcSets";
 import { hasStatPoints } from "@/lib/hasStatPoints";
@@ -38,11 +40,24 @@ const NO_STAT_OVERRIDES: StatOverrides = {};
 
 const percent = (share: number) => `${(share * 100).toFixed(share < 0.1 ? 1 : 0)}%`;
 
+/** A nature run by at least this share of a Pokémon's teams gets its own spread pill. */
+const MIN_NATURE_SHARE = 0.1;
+/** The most nature pills per Pokémon. */
+const NATURES_SHOWN = 3;
+/** A target that's a nature, not an item: "nature:Adamant". */
+const NATURE_TARGET = "nature:";
+
+/** The natures a Pokémon's sets run often enough for a spread of their own. */
+function commonNatures(entry: MetaPokemon) {
+  return entry.natures.filter((nature) => nature.share >= MIN_NATURE_SHARE).slice(0, NATURES_SHOWN);
+}
+
 /** How many of a Pokémon's sets have their own spread or share its "All sets" one. */
 function spreadCount(spreads: MetaSpreads, entry: MetaPokemon): number {
   return [
     entry.species,
     ...metaSetItems(entry).map((item) => metaSpreadKey(entry.species, item.name)),
+    ...commonNatures(entry).map((nature) => metaNatureSpreadKey(entry.species, nature.name)),
   ].filter((key) => spreads[key]).length;
 }
 
@@ -64,7 +79,7 @@ export default function AdminMetaSetsPage() {
   const { spreads, isLoading: spreadsLoading, save } = useMetaSpreads(regulationId);
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
-  /** The set being edited: undefined is "All sets". */
+  /** The set being edited: undefined is "All sets", else an item, or a nature ("nature:Adamant"). */
   const [target, setTarget] = useState<string | undefined>(undefined);
   /** Unsaved edits, for the Pokémon and target they were made on — and the calc set they came from, if one was picked. */
   const [draft, setDraft] = useState<{
@@ -124,19 +139,46 @@ export default function AdminMetaSetsPage() {
 
   const entry = metaPokemon.find((candidate) => candidate.species === selected);
   const items = entry ? metaSetItems(entry) : [];
-  // "All sets" edits on the most common item's set.
-  const baseItem = target ?? items[0]?.name ?? entry?.items[0]?.name;
-  const key = entry ? metaSpreadKey(entry.species, target) : "";
+  const natures = entry ? commonNatures(entry) : [];
+  const targetNature = target?.startsWith(NATURE_TARGET)
+    ? target.slice(NATURE_TARGET.length)
+    : undefined;
+  const targetItem = targetNature ? undefined : target;
+  // "All sets" and a nature edit on the most common item's set.
+  const baseItem = targetItem ?? items[0]?.name ?? entry?.items[0]?.name;
+  const key = entry
+    ? targetNature
+      ? metaNatureSpreadKey(entry.species, targetNature)
+      : metaSpreadKey(entry.species, targetItem)
+    : "";
   const own = spreads[key];
-  // What the set uses now: its own spread, else the Pokémon's (for an item's set), else the estimate.
+  // What the set uses now: its own spread, else the Pokémon's (All sets), else the estimate.
   const inherited =
-    entry && target && !own ? findMetaSpread(spreads, entry.species, target) : undefined;
+    entry && target && !own
+      ? targetNature
+        ? spreads[entry.species]
+        : findMetaSpread(spreads, entry.species, targetItem)
+      : undefined;
+  // A nature's set: that nature, with its own spread, else All sets' Stat Points, else the estimate.
+  const natureBase =
+    entry && targetNature ? { ...metaBaseSet(entry, baseItem), nature: targetNature } : null;
   const current = entry
-    ? withMetaSpread(metaBaseSet(entry, baseItem), entry.species, spreads)
+    ? natureBase
+      ? {
+          pokemon: {
+            ...natureBase,
+            evs: (own ?? inherited)?.evs ?? estimateSpread(natureBase),
+          },
+          fromAdmin: !!(own ?? inherited),
+        }
+      : withMetaSpread(metaBaseSet(entry, baseItem), entry.species, spreads)
     : null;
   const draftKey = `${regulationId}:${key}`;
   const ownDraft = draft?.key === draftKey ? draft : null;
-  const editing = ownDraft?.pokemon ?? current?.pokemon;
+  // A nature's spread keeps that nature, whatever a suggestion or calc set brings.
+  const editingRaw = ownDraft?.pokemon ?? current?.pokemon;
+  const editing = editingRaw && targetNature ? { ...editingRaw, nature: targetNature } : editingRaw;
+  const targetLabel = targetItem ? ` @ ${targetItem}` : targetNature ? ` (${targetNature})` : "";
   // The Damage Calculator's public sets of this species — a Mega's under its base species.
   const calcSets = editing
     ? publicSets.filter(
@@ -199,7 +241,7 @@ export default function AdminMetaSetsPage() {
       setDraft(null);
       setShareName("");
       toast.success(
-        `Saved ${entry.species}${target ? ` @ ${target}` : ""}${shared ? ` and its calc set "${shared.name}"` : ""}`,
+        `Saved ${entry.species}${targetLabel}${shared ? ` and its calc set "${shared.name}"` : ""}`,
       );
     } catch (error) {
       console.error("[admin/meta-sets] save failed:", error);
@@ -215,7 +257,7 @@ export default function AdminMetaSetsPage() {
     try {
       await save(key, null);
       setDraft(null);
-      toast.success(`${entry.species}${target ? ` @ ${target}` : ""} is back to the estimate`);
+      toast.success(`${entry.species}${targetLabel} is back to the estimate`);
     } catch (error) {
       console.error("[admin/meta-sets] reset failed:", error);
       toast.error("Couldn't save that change.");
@@ -238,8 +280,9 @@ export default function AdminMetaSetsPage() {
           <p className="max-w-3xl text-sm text-zinc-600">
             Team sheets list the nature but never Stat Points, so the team analysis estimates each
             meta set&apos;s spread from its nature and item. Set the spread players actually run —
-            for all of a Pokémon&apos;s sets, or one item&apos;s set (which wins). It applies to
-            everyone right away.
+            for all of a Pokémon&apos;s sets, the sets of one nature, or one item&apos;s set. A set
+            uses its item&apos;s spread first, then the one for the nature its team sheets show,
+            then All sets. It applies to everyone right away.
           </p>
         </div>
 
@@ -342,6 +385,36 @@ export default function AdminMetaSetsPage() {
                       );
                     })}
                   </div>
+                  {natures.length > 0 && (
+                    <div
+                      role="group"
+                      aria-label="By nature"
+                      className="flex flex-wrap items-center gap-1.5"
+                    >
+                      <span className="text-xs text-zinc-500">By nature:</span>
+                      {natures.map((nature) => {
+                        const natureTarget = `${NATURE_TARGET}${nature.name}`;
+                        const hasOwn = !!spreads[metaNatureSpreadKey(entry.species, nature.name)];
+                        return (
+                          <TogglePill
+                            key={nature.name}
+                            active={target === natureTarget}
+                            onClick={() => chooseTarget(natureTarget)}
+                            className="flex items-center gap-1.5"
+                            title={`Sets run ${nature.name} (by the team sheets) use this spread, unless their item has its own`}
+                          >
+                            {`${nature.name} · ${percent(nature.share)}`}
+                            {hasOwn && (
+                              <span
+                                aria-label="has its own spread"
+                                className="h-1.5 w-1.5 rounded-full bg-green-600"
+                              />
+                            )}
+                          </TogglePill>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
 
                 <div className="flex flex-col gap-1 rounded-lg border border-zinc-200 p-3 text-sm">
@@ -362,7 +435,8 @@ export default function AdminMetaSetsPage() {
                 <SpreadSuggestions
                   regulationId={regulationId}
                   species={entry.species}
-                  item={target}
+                  item={targetItem}
+                  nature={targetNature}
                   commonTeams={commonTeams}
                   current={editing}
                   onUse={({ nature, evs }) =>

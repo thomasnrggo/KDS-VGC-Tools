@@ -1,5 +1,7 @@
 import speciesData from "@/data/species.json";
-import { SPECIES_ALIASES } from "@/constants";
+import movesData from "@/data/moves.json";
+import { NATURE_MODIFIERS, SPECIES_ALIASES } from "@/constants";
+import { parseStatPoints } from "@/lib/stats/calculateFinalStats";
 import { normalizeSpeciesKey } from "@/lib/species/normalize";
 import { generateId } from "@/lib/id";
 import { speciesIdentity } from "@/lib/teamIdentity";
@@ -328,4 +330,111 @@ export function calcMatchesSearch(
     foldForSearch,
   );
   return terms.some((term) => names.some((name) => name && name.includes(term)));
+}
+
+/** Every move's name, lower-cased — to find a calc line's move. */
+const MOVE_NAMES = new Map(
+  Object.values(movesData as Record<string, { name: string }>).map((move) => [
+    move.name.toLowerCase(),
+    move.name,
+  ]),
+);
+/** Longest move names span four words ("Ten Million Volt Thunderbolt" style). */
+const MAX_MOVE_WORDS = 5;
+
+/**
+ * The move a Showdown-calc line uses — the longest known move name ending
+ * the attacker's part ("… Mega Garchomp Z Helping Hand Earth Power vs. …" →
+ * "Earth Power"; a note like "(spread)" after it is skipped), or null.
+ */
+export function calcMove(text: string): string | null {
+  const vsIndex = text.indexOf(" vs. ");
+  if (vsIndex === -1) return null;
+  // "(spread)" and other notes after the move aren't part of it.
+  const words = text
+    .slice(0, vsIndex)
+    .replace(/\([^)]*\)/g, " ")
+    .split(/\s+/)
+    .filter(Boolean);
+  for (let length = Math.min(MAX_MOVE_WORDS, words.length); length >= 1; length--) {
+    const name = MOVE_NAMES.get(words.slice(-length).join(" ").toLowerCase());
+    if (name) return name;
+  }
+  return null;
+}
+
+/** A calc line's damage range in % ("(82.7 - 97.8%)" → 82.7 and 97.8), or null without one. */
+export function calcPercentRange(text: string): { min: number; max: number } | null {
+  const range = text.match(/\(([\d.]+)%?\s*-\s*([\d.]+)%\)/);
+  if (!range) return null;
+  const [min, max] = [Number(range[1]), Number(range[2])];
+  return Number.isFinite(min) && Number.isFinite(max) ? { min, max } : null;
+}
+
+/** The KO groups of the "By KO" view: one hit, two, three, four or more. */
+export const KO_GROUPS = [1, 2, 3, 4] as const;
+export type KoGroup = (typeof KO_GROUPS)[number];
+
+/**
+ * How many hits a calc takes to KO, for the "By KO" view: the line's own
+ * verdict when it says ("93.75% chance to OHKO" → 1, "possible 3HKO" → 3 —
+ * it counts items and recovery), else from its highest roll; 4 stands for
+ * four or more. Null for a note or a line with no damage.
+ */
+export function calcKoGroup(text: string): KoGroup | null {
+  if (!isCalcLine(text)) return null;
+  const range = calcPercentRange(text);
+  const verdict = text.slice(text.indexOf(" -- ") + 1 || text.length);
+  const hits = /\bOHKO\b/i.test(verdict)
+    ? 1
+    : Number(verdict.match(/\b(\d+)HKO\b/i)?.[1] ?? NaN) ||
+      (range && range.max > 0 ? Math.ceil(100 / range.max - 1e-9) : NaN);
+  if (!Number.isFinite(hits) || hits < 1) return null;
+  return Math.min(hits, 4) as KoGroup;
+}
+
+/** What changed in your set since a calc was saved (see calcOutdated). */
+export type CalcChange = "statPoints" | "nature" | "move";
+
+const STAT_KEYS = { HP: "hp", Atk: "atk", Def: "def", SpA: "spa", SpD: "spd" } as const;
+
+/**
+ * How a saved calc no longer matches `mon` — your Pokémon it's filed under,
+ * as the set is now: the Stat Points or nature sign Showdown wrote for its
+ * stats ("27+ SpA" when attacking; "30 HP / 20+ Def" when defending), or,
+ * for an offensive calc, a move it no longer has. Empty when it still
+ * matches, or the line doesn't say.
+ */
+export function calcOutdated(calc: TeamCalc, mon: ParsedPokemon): CalcChange[] {
+  if (!isCalcLine(calc.text) || !calc.side) return [];
+  const vsIndex = calc.text.indexOf(" vs. ");
+  const own =
+    calc.side === "offensive"
+      ? calc.text.slice(0, vsIndex)
+      : calc.text.slice(vsIndex + " vs. ".length).split(":")[0];
+  const statPoints = parseStatPoints(mon.evs);
+  const nature = NATURE_MODIFIERS[(mon.nature ?? "").toLowerCase()] ?? {};
+  const changes = new Set<CalcChange>();
+  // Showdown's spread tokens: "27+ SpA", "30 HP", "0- Def" — the leading ones of
+  // your part, each maybe after a stat stage ("+1 27 SpA").
+  const token = String.raw`(?:[+-]\d+\s+)?\d+[+-]?\s+(?:HP|Atk|Def|SpA|SpD)`;
+  const tokens = own.match(new RegExp(String.raw`^\s*${token}(?:\s*\/\s*${token})*`));
+  for (const part of tokens?.[0].split("/") ?? []) {
+    const match = part.trim().match(/^(?:[+-]\d+\s+)?(\d+)([+-]?)\s+(HP|Atk|Def|SpA|SpD)$/);
+    if (!match) continue;
+    const stat = STAT_KEYS[match[3] as keyof typeof STAT_KEYS];
+    if (Number(match[1]) !== statPoints[stat]) changes.add("statPoints");
+    // Only a written sign says what the nature was: calcs saved before the
+    // app's calculator wrote one have none, whatever the nature.
+    if (stat !== "hp" && match[2]) {
+      const sign = nature.increased === stat ? "+" : nature.decreased === stat ? "-" : "";
+      if (match[2] !== sign) changes.add("nature");
+    }
+  }
+  if (calc.side === "offensive") {
+    const move = calcMove(calc.text);
+    const known = (mon.moves ?? []).map((name) => name.toLowerCase());
+    if (move && !known.includes(move.toLowerCase())) changes.add("move");
+  }
+  return [...changes];
 }

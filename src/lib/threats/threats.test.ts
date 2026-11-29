@@ -3,6 +3,9 @@ import type { MetaPokemon } from "@/lib/meta/aggregateMeta";
 import type { ParsedPokemon } from "@/types";
 import {
   analyzeThreats,
+  intimidateStage,
+  winsTrade,
+  type Hit,
   bestHit,
   estimateSpread,
   metaThreatSets,
@@ -264,8 +267,15 @@ describe("setup answers", () => {
       { name: "Throat Chop", share: 1 },
     ],
   });
-  const [incineroar] = analyzeThreats(TEAM, metaThreatSets([INCINEROAR]));
+  // Under Trick Room it hits first, so Sneasler (2 hits each way) loses the trade.
+  const [incineroar] = analyzeThreats(TEAM, metaThreatSets([INCINEROAR]), "trickRoom");
   const sneasler = incineroar.duels[4];
+
+  it("counts Sneasler as winning the trade when it moves first: 2 hits each, it hits first", () => {
+    const [normal] = analyzeThreats(TEAM, metaThreatSets([INCINEROAR]));
+    expect(normal.duels[4].yours!.minPercent).toBeLessThan(100);
+    expect(normal.duels[4].answer).toBe("check");
+  });
 
   it("counts a Swords Dance Sneasler covered by Fake Out — +1 after Intimidate — as an answer", () => {
     expect(sneasler.yours!.minPercent).toBeLessThan(100);
@@ -275,8 +285,16 @@ describe("setup answers", () => {
     expect(sneasler.setup!.support).toEqual(["Raichu", "Rillaboom", "Volcarona"]);
   });
 
+  it("lets a White Herb Sneasler shrug off Intimidate — its Close Combat then OHKOs", () => {
+    const herb = { ...TEAM[4], item: "White Herb" };
+    const [result] = analyzeThreats([herb], metaThreatSets([INCINEROAR]));
+    expect(result.duels[0].yours!.move).toBe("Close Combat");
+    expect(result.duels[0].yours!.minPercent).toBeGreaterThanOrEqual(100);
+    expect(result.duels[0].answer).toBe("ko");
+  });
+
   it("needs a partner to cover the setup turn", () => {
-    const [alone] = analyzeThreats([TEAM[4]], metaThreatSets([INCINEROAR]));
+    const [alone] = analyzeThreats([TEAM[4]], metaThreatSets([INCINEROAR]), "trickRoom");
     expect(alone.duels[0].answer).toBeNull();
   });
 });
@@ -473,5 +491,38 @@ describe("teamStyle", () => {
   it("leaves a Pokémon with no clear job without a role", () => {
     const style = teamStyle([{ species: "Golisopod", moves: ["Liquidation"] }], []);
     expect(style.pokemon[0]).toEqual({ index: 0, roles: [], kos: 0, revenge: 0 });
+  });
+});
+
+describe("winsTrade", () => {
+  const hit = (minPercent: number, maxPercent = minPercent) =>
+    ({ move: "Tackle", minPercent, maxPercent, accuracy: 1, priority: 0 }) as Hit;
+  it("wins on fewer hits (3 at most), or as many while moving first", () => {
+    // Swampert's Wave Crash on a Chople Incineroar: 3 hits; its Darkest Lariat: 4.
+    expect(winsTrade(hit(49, 58), hit(22.4, 26.8), false)).toBe(true);
+    expect(winsTrade(hit(57, 67.5), hit(73.2, 86.6), false)).toBe(true);
+    expect(winsTrade(hit(57, 67.5), hit(73.2, 86.6), true)).toBe(false);
+    expect(winsTrade(hit(24, 28), hit(5, 6), false)).toBe(false);
+    expect(winsTrade(hit(40), null, true)).toBe(true);
+    expect(winsTrade(null, hit(10), false)).toBe(false);
+  });
+});
+
+describe("intimidateStage", () => {
+  const intimidator: ParsedPokemon = { species: "Incineroar", ability: "Intimidate", moves: [] };
+  const attacker = (item?: string, ability?: string): ParsedPokemon => ({
+    species: "Sneasler",
+    item,
+    ability,
+    moves: [],
+  });
+  it("is −1, or what the attacker's item or ability makes of it", () => {
+    expect(intimidateStage(attacker("Focus Sash", "Unburden"), intimidator)).toBe(-1);
+    expect(intimidateStage(attacker("White Herb", "Unburden"), intimidator)).toBe(0);
+    expect(intimidateStage(attacker("Clear Amulet", "Unburden"), intimidator)).toBe(0);
+    expect(intimidateStage(attacker(undefined, "Inner Focus"), intimidator)).toBe(0);
+    expect(intimidateStage(attacker(undefined, "Defiant"), intimidator)).toBe(1);
+    expect(intimidateStage(attacker(undefined, "Simple"), intimidator)).toBe(-2);
+    expect(intimidateStage(attacker("White Herb"), { ...intimidator, ability: "Blaze" })).toBe(0);
   });
 });

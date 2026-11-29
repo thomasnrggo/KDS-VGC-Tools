@@ -271,7 +271,7 @@ export function MetaDetails({
 
   /** The set as a paste: the admin's spread (and nature) for it when there is one. */
   async function copySet(set: MetaPokemon["sets"][number]) {
-    const spread = findMetaSpread(spreads, mon.species, set.item);
+    const spread = findMetaSpread(spreads, mon.species, set.item, set.nature);
     const paste = formatPokemonPaste({
       species: stripMegaSuffix(mon.species),
       item: set.item,

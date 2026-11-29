@@ -10,6 +10,25 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.31 — 2026-11-29
+
+### Fixed
+
+- **Threats: Intimidate.** The threat calcs always dropped an attacker's Attack by one against an Intimidate holder. Now a White Herb restores it, Clear Amulet and abilities like Clear Body, Inner Focus, Own Tempo, Oblivious and Scrappy block it, Guard Dog, Contrary and Defiant end up raising it, and Simple doubles it. A White Herb Sneasler now OHKOs a Sitrus Berry Incineroar with Close Combat, so it counts as its answer.
+
+### Added
+
+- **Admin → Meta sets: spreads by nature.** Besides "All sets" and an item's set, a Pokémon's common natures (run by 10%+ of its teams, up to three) each get a pill — "Careful · 44%", "Impish · 22%" — and a spread of their own. A meta set uses its item's spread first, then the spread for the nature its team sheets show, then All sets, then the estimate — so the meta calcs, Threats, watch-outs and Meta matchups calc a Careful Incineroar and an Impish one with their own Stat Points. With a nature picked, the suggested spreads list only that nature's.
+
+- **Team → Analysis → Calcs, grouped by KO.** The Calcs tab now shows one of your Pokémon at a time — pick it from the roster beside the search — with its offensive calcs (a blue panel, "Rillaboom hits them →") and defensive calcs (a red one, "← they hit Rillaboom") each in four columns: OHKO, 2HKO, 3HKO, 4HKO+, most damage first. A Roll switch (Low · Medium · High, High by default) picks the damage roll the columns, HP bars, order and search highlights use — a 93–110% hit is an OHKO on High and a 2HKO on Low (recovery like Leftovers isn't counted). Each calc is a tile with the other Pokémon, the move, a bar of the HP left after the highest roll and the damage range; hover it (tap, on a phone) for the whole calc line, and remove a saved one from there. Notes stay as text below. This replaces the list of calcs under each Pokémon's card (a shared team's page keeps the list).
+- **Calcs search shows who handles a Pokémon.** In By KO, searching a Pokémon (e.g. "ghol") marks your roster: green for the ones that can OHKO it, red for the ones it can OHKO, half and half for both — from your saved calcs and its most common meta set (any meta Pokémon, not only the most-used); hover one for the moves and numbers. The search sits at the end of the Analysis sub-tabs; the card's header shows the Pokémon with "Saved calcs" and "Meta calcs" chips (show or hide each) and a ⋯ menu (Clear this Pokémon's calcs, Clear all calcs) under its name, and the roster on the right. On phones the roster is a bar fixed to the bottom of the screen (like the Matchup Planner's), and the header is just Roll on one side and the chips on the other; the KO groups stack at full width.
+- **Meta calcs.** Beside your saved calcs, By KO works out calcs against the 20 most-used Pokémon of the recent events (each with its most common set), both ways — the same calcs as the Threats tab. They're never saved, carry a "Meta" tag (saved ones are white cards), and a Pokémon you already have a saved calc against keeps only yours. "Meta calcs" turns them off.
+- **Calcs that no longer match your set are flagged.** A saved calc whose Stat Points, nature or move no longer match your Pokémon as it is now gets a "Set changed" mark saying what changed, in both views — redo it in the Damage Calculator. The calculator's lines now write the nature's sign like Showdown ("27+ SpA"), so a nature change is caught on calcs saved from now on (older ones are checked for Stat Points and moves).
+
+### Changed
+
+- **Threats: who answers a threat.** One of yours now answers a threat when it wins the trade of hits: it KOs it in fewer hits (three at most) than the threat needs to KO it, or as many while moving first. This replaces fixed cut-offs ("2HKOs it while taking under half", "takes a quarter at most and 3HKOs it") that missed close calls — a Swampert whose Wave Crash does 49–58% to a Chople Berry Incineroar that does 22–27% back now counts, and so does a Sneasler that 2HKOs it before it moves. It's still one-on-one: Leftovers or Sitrus Berry recovery and two of yours sharing a KO aren't counted. The same rule judges Meta matchups.
+
 ## 0.3.30 — 2026-11-28
 
 ### Changed

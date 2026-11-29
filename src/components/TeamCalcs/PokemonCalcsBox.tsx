@@ -5,7 +5,8 @@ import { IconName } from "@/enums";
 import { TeamCalcRow } from "./TeamCalcsList";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useMessages } from "@/hooks/useLanguage";
-import type { TeamCalc, TeamCalcSide } from "@/types";
+import { calcOutdated } from "@/lib/teamCalcs";
+import type { ParsedPokemon, TeamCalc, TeamCalcSide } from "@/types";
 
 /** One collapsible Offensive or Defensive list of a Pokémon's saved calcs, open by default. */
 function CalcSection({
@@ -13,9 +14,11 @@ function CalcSection({
   calcs,
   onRemoveCalc,
   searching,
+  pokemon,
 }: {
   title: string;
   calcs: TeamCalc[];
+  pokemon?: ParsedPokemon;
   onRemoveCalc?: (id: string) => void;
   searching?: boolean;
 }) {
@@ -43,6 +46,7 @@ function CalcSection({
               <TeamCalcRow
                 key={calc.id}
                 calc={calc}
+                changes={pokemon ? calcOutdated(calc, pokemon) : []}
                 removeLabel={t.pokemonCard.removeCalc}
                 onRemove={onRemoveCalc ? () => onRemoveCalc(calc.id) : undefined}
               />
@@ -62,13 +66,15 @@ interface PokemonCalcsBoxProps {
   onRemoveCalc?: (id: string) => void;
   /** A search is narrowing `calcs` — an empty list then says nothing matched. */
   searching?: boolean;
+  /** The Pokémon they're filed under, as it is now — calcs that no longer match it are flagged. */
+  pokemon?: ParsedPokemon;
 }
 
 /**
  * A Pokémon's saved calcs as collapsible Offensive and Defensive lists — a
  * box of its own under its card on the team page's Calcs tab.
  */
-export function PokemonCalcsBox({ calcs, onRemoveCalc, searching }: PokemonCalcsBoxProps) {
+export function PokemonCalcsBox({ calcs, onRemoveCalc, searching, pokemon }: PokemonCalcsBoxProps) {
   const t = useMessages();
   return (
     <div className="divide-y divide-zinc-200 overflow-hidden rounded-xl border border-zinc-200 bg-zinc-50 shadow-sm">
@@ -79,6 +85,7 @@ export function PokemonCalcsBox({ calcs, onRemoveCalc, searching }: PokemonCalcs
           calcs={calcs.filter((calc) => calc.side === side)}
           onRemoveCalc={onRemoveCalc}
           searching={searching}
+          pokemon={pokemon}
         />
       ))}
     </div>

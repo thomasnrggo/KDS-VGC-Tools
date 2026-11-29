@@ -165,11 +165,41 @@ function speedOf(
   }).value;
 }
 
+/** Abilities that keep Intimidate from lowering Attack (Gen 8+: Inner Focus, Oblivious, Own Tempo, Scrappy too). */
+const BLOCKS_INTIMIDATE = new Set([
+  "Clear Body",
+  "White Smoke",
+  "Full Metal Body",
+  "Hyper Cutter",
+  "Inner Focus",
+  "Oblivious",
+  "Own Tempo",
+  "Scrappy",
+  "Mirror Armor",
+]);
+
+/**
+ * The attacker's Attack stage after the defender's Intimidate: −1, unless
+ * its item or ability changes that — White Herb restores the drop and
+ * Clear Amulet blocks it (0), Guard Dog and Contrary raise it instead (+1),
+ * Defiant answers with +2 (+1 in all), Simple doubles it (−2). 0 when the
+ * defender has no Intimidate.
+ */
+export function intimidateStage(attacker: ParsedPokemon, defender: ParsedPokemon): number {
+  if (ability(defender) !== "Intimidate") return 0;
+  if (attacker.item === "White Herb" || attacker.item === "Clear Amulet") return 0;
+  const own = ability(attacker) ?? "";
+  if (BLOCKS_INTIMIDATE.has(own)) return 0;
+  if (own === "Guard Dog" || own === "Contrary" || own === "Defiant") return 1;
+  if (own === "Simple") return -2;
+  return -1;
+}
+
 /**
  * The attacker's best hit on the defender, by expected damage (max roll ×
  * accuracy): spread moves at the doubles ×0.75 (both foes are usually
  * there), -1 Attack against an Intimidate holder (it's in on the defender's
- * side), recharge moves (Hyper Beam) left out — nobody picks them for a KO.
+ * side; see intimidateStage for the items and abilities that change that), recharge moves (Hyper Beam) left out — nobody picks them for a KO.
  */
 export function bestHit(
   attacker: ParsedPokemon,
@@ -190,10 +220,9 @@ function bestHitAt(
   field: DamageCalcOptions,
   boosts: StatStages = {},
 ): (Hit & { stage: number }) | null {
-  const intimidated = ability(defender) === "Intimidate";
   const clamp = (stage: number) => Math.max(-6, Math.min(6, stage));
   const stages: StatStages = {
-    atk: clamp((boosts.atk ?? 0) - (intimidated ? 1 : 0)),
+    atk: clamp((boosts.atk ?? 0) + intimidateStage(attacker, defender)),
     spa: clamp(boosts.spa ?? 0),
   };
   const noGuard = ability(attacker) === "No Guard" || ability(defender) === "No Guard";
@@ -256,10 +285,29 @@ function koLevel(hit: Hit | null): KoLevel | null {
 /** How much a KO level weighs in danger — before accuracy and Speed. */
 const KO_WEIGHT: Record<KoLevel, number> = { ohko: 1, rollOhko: 0.75, twoHko: 0.4 };
 
-/** A wall takes at most this much from the threat's best hit… */
+/** A wall takes at most this much from the threat's best hit (it needs 4+ hits). */
 export const WALL_TAKES = 25;
-/** …and 3HKOs it back. */
-export const WALL_HITS_BACK = 100 / 3;
+/** Longest trade of hits that still counts as an answer: a 3HKO. */
+export const TRADE_MAX_HITS = 3;
+
+/** Hits to KO from full HP at a damage percent (Infinity when it does nothing). */
+export function hitsToKo(percent: number): number {
+  return percent > 0 ? Math.ceil(100 / percent - 1e-9) : Infinity;
+}
+
+/**
+ * Whether yours wins a trade of hits with the threat: it needs fewer hits to
+ * KO it (on its lowest roll, at most TRADE_MAX_HITS) than the threat needs
+ * to KO yours (on its highest), or as many while moving first. Recovery
+ * (Leftovers, Sitrus Berry) and switching aren't counted.
+ */
+export function winsTrade(yours: Hit | null, theirs: Hit | null, theyMoveFirst: boolean): boolean {
+  if (!yours) return false;
+  const yourHits = hitsToKo(yours.minPercent);
+  if (yourHits > TRADE_MAX_HITS) return false;
+  const theirHits = hitsToKo(theirs?.maxPercent ?? 0);
+  return yourHits < theirHits || (yourHits === theirHits && !theyMoveFirst);
+}
 
 function answerLevel(duel: Omit<Duel, "answer">): AnswerLevel | null {
   const { theirs, yours, theyMoveFirst } = duel;
@@ -268,10 +316,11 @@ function answerLevel(duel: Omit<Duel, "answer">): AnswerLevel | null {
   const getsToHit = !theyMoveFirst || !theirs || theirs.maxPercent < 100;
   if (yours.minPercent >= 100 && getsToHit) return "ko";
   if (yours.maxPercent >= 100 && getsToHit) return "rollKo";
-  if (yours.minPercent >= 50 && getsToHit && (theirs?.maxPercent ?? 0) < 50) return "check";
-  // Walls it: shrugs off its best hit and 3HKOs it back — Floette's Moonblast
-  // against a Mega Dragonite whose Heat Wave does a fifth.
-  if (yours.minPercent >= WALL_HITS_BACK && (theirs?.maxPercent ?? 0) <= WALL_TAKES) return "wall";
+  // Wins the trade of hits — a wall when it shrugs off the threat's best hit
+  // (Floette's Moonblast against a Mega Dragonite whose Heat Wave does a fifth).
+  if (winsTrade(yours, theirs, theyMoveFirst)) {
+    return (theirs?.maxPercent ?? 0) <= WALL_TAKES ? "wall" : "check";
+  }
   return null;
 }
 
@@ -468,8 +517,8 @@ export function threatMovesFirst(matchup: Matchup, mode: SpeedMode): boolean {
  *   (0.4), times its move's accuracy, ×1.3 when it moves first;
  * - your best answer: one of yours that KOs it (1 × accuracy), may KO it
  *   (0.7 × accuracy) — either before it moves, or after surviving its hit —
- *   2HKOs it while taking under half (0.5), or walls it: takes a quarter at
- *   most and 3HKOs it back (0.5);
+ *   or wins the trade of hits (winsTrade: KOs it in fewer hits, at most 3,
+ *   or as many moving first; 0.5);
  * - danger = pressure × (1 − 0.7 × answer); the ranking weighs it by the
  *   square root of the set's usage, so a common set ranks above a rare one
  *   without drowning out a rare set that sweeps.

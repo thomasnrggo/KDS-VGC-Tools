@@ -21,7 +21,7 @@ import { TeamThreats } from "@/components/TeamThreats";
 import { TeamSpeedTiers } from "@/components/TeamSpeedTiers";
 import { PokemonSprite } from "@/components/PokemonSprite";
 import { RichTextEditor } from "@/components/RichTextEditor";
-import { PokemonCalcsBox } from "@/components/TeamCalcs";
+import { TeamCalcsByKo } from "@/components/TeamCalcs";
 import { TeamMatchupsList } from "@/components/TeamMatchups";
 import { ShareDialog } from "@/components/TeamPost";
 import { CollabDialog, CollabTeamMatchups, TeamActivityList } from "@/components/CollabTeam";
@@ -42,13 +42,12 @@ import { IconName } from "@/enums";
 import { createEmptyCombination, TEAM_REPORT_PREP_ENABLED } from "@/constants";
 import { computeTeamUsageStats } from "@/lib/tournament";
 import { isTeamArchived } from "@/lib/team";
-import { speciesIdentity } from "@/lib/teamIdentity";
 import { calcMatchesSearch } from "@/lib/teamCalcs";
 import { parseSearchTerms } from "@/lib/pokemonMatchesQuery";
 import { SearchField } from "@/components/SearchField";
 import { Modal, ModalActions, ModalDescription, ModalTitle } from "@/components/Modal";
 import { REGULATIONS } from "@/data/regulations";
-import type { TeamCombination } from "@/types";
+import type { TeamCalc, TeamCombination } from "@/types";
 import { cn } from "@/lib/utils";
 import { addPasteToOpponents, copyTeamExport } from "@/lib/teamExport";
 import { formatTeamPaste } from "@/lib/formatPokemonPaste";
@@ -300,8 +299,16 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
   const shareLabel = team?.share ? t.teamPage.sharedLabel(team.share.sheet) : t.teamPage.share;
   // Calcs tab: narrows every Pokémon's calcs to the ones against the searched Pokémon.
   const [calcQuery, setCalcQuery] = useState("");
-  const [isConfirmingClearCalcs, setIsConfirmingClearCalcs] = useState(false);
+  // Calcs tab: the saved calcs being cleared — a Pokémon's (its name) or all (name null).
+  const [clearingCalcs, setClearingCalcs] = useState<{ ids: string[]; name: string | null } | null>(
+    null,
+  );
+  // Calcs tab: the meta calcs beside the saved ones.
+  const [showMetaCalcs, setShowMetaCalcs] = useState(true);
+  const [showSavedCalcs, setShowSavedCalcs] = useState(true);
   const calcSearchTerms = parseSearchTerms(calcQuery);
+  const matchesCalcSearch = (calc: TeamCalc) =>
+    calcSearchTerms.length === 0 || calcMatchesSearch(calc, calcSearchTerms, pokemonText.species);
   const [selectedTab, setActiveTab] = useState<ReportTab>(
     isReportTab(initialTab) ? initialTab : "report",
   );
@@ -608,7 +615,7 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
               <div
                 role="tablist"
                 aria-label={t.teamPage.subsections(t.teamPage.tabGroups[activeGroup.id])}
-                className="-mt-3 flex flex-wrap gap-1.5"
+                className="-mt-3 flex flex-wrap items-center gap-1.5"
               >
                 {activeGroup.tabs.map((tab) => (
                   <TogglePill
@@ -622,6 +629,16 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
                     {t.teamPage.tabs[tab]}
                   </TogglePill>
                 ))}
+                {/* The tab's own search, at the end of the row. */}
+                {activeTab === "calcs" && (
+                  <SearchField
+                    query={calcQuery}
+                    onQueryChange={setCalcQuery}
+                    placeholder={t.pokemonCard.searchCalcsPlaceholder}
+                    ariaLabel={t.pokemonCard.searchCalcs}
+                    className="ml-auto w-full min-w-0 sm:w-80"
+                  />
+                )}
               </div>
             )}
 
@@ -1075,72 +1092,64 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
               expanding one card or one list never stretches the others. */}
             {activeTab === "calcs" && (
               <div className="flex flex-col gap-3">
-                <div className="flex flex-wrap items-center gap-2">
-                  <SearchField
-                    query={calcQuery}
-                    onQueryChange={setCalcQuery}
-                    placeholder={t.pokemonCard.searchCalcsPlaceholder}
-                    ariaLabel={t.pokemonCard.searchCalcs}
-                    className="min-w-0 flex-1 sm:max-w-xs"
-                  />
-                  {(team.calcs ?? []).length > 0 && (
-                    <button
-                      type="button"
-                      onClick={() => setIsConfirmingClearCalcs(true)}
-                      className="ml-auto flex items-center gap-1.5 rounded-full border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition-colors hover:border-red-300 hover:text-red-600"
-                    >
-                      <Icon name={IconName.Delete} size={16} />
-                      {t.pokemonCard.clearCalcs}
-                    </button>
-                  )}
-                </div>
-                {isConfirmingClearCalcs && (
+                {clearingCalcs && (
                   <Modal
-                    onClose={() => setIsConfirmingClearCalcs(false)}
+                    onClose={() => setClearingCalcs(null)}
                     labelledBy="confirm-clear-calcs-title"
                   >
                     <ModalTitle id="confirm-clear-calcs-title" className="mb-2">
-                      {t.pokemonCard.confirmClearCalcsTitle((team.calcs ?? []).length)}
+                      {clearingCalcs.name
+                        ? t.pokemonCard.confirmClearPokemonCalcsTitle(
+                            clearingCalcs.name,
+                            clearingCalcs.ids.length,
+                          )
+                        : t.pokemonCard.confirmClearCalcsTitle(clearingCalcs.ids.length)}
                     </ModalTitle>
-                    <ModalDescription>{t.pokemonCard.confirmClearCalcsBody}</ModalDescription>
+                    <ModalDescription>
+                      {clearingCalcs.name
+                        ? t.pokemonCard.confirmClearPokemonCalcsBody
+                        : t.pokemonCard.confirmClearCalcsBody}
+                    </ModalDescription>
                     <div className="flex gap-2">
                       <Button
                         variant="danger"
                         onClick={() => {
-                          updateTeam(teamId, (t) => ({ ...t, calcs: [] }));
-                          setIsConfirmingClearCalcs(false);
+                          const ids = new Set(clearingCalcs.ids);
+                          updateTeam(teamId, (t) => ({
+                            ...t,
+                            calcs: (t.calcs ?? []).filter((calc) => !ids.has(calc.id)),
+                          }));
+                          setClearingCalcs(null);
                         }}
                       >
-                        {t.pokemonCard.clearCalcs}
+                        {clearingCalcs.name
+                          ? t.pokemonCard.clearPokemonCalcs(clearingCalcs.name)
+                          : t.pokemonCard.clearCalcs}
                       </Button>
-                      <Button variant="outline" onClick={() => setIsConfirmingClearCalcs(false)}>
+                      <Button variant="outline" onClick={() => setClearingCalcs(null)}>
                         {t.common.cancel}
                       </Button>
                     </div>
                   </Modal>
                 )}
-                <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-6">
-                  {team.pokemon.map((mon, index) => (
-                    <div key={`${mon.species}-${index}`} className="flex flex-col gap-2">
-                      <PokemonReportCard pokemon={mon} collapsible />
-                      <PokemonCalcsBox
-                        searching={calcSearchTerms.length > 0}
-                        calcs={(team.calcs ?? []).filter(
-                          (calc) =>
-                            calc.species === speciesIdentity(mon.species) &&
-                            (calcSearchTerms.length === 0 ||
-                              calcMatchesSearch(calc, calcSearchTerms, pokemonText.species)),
-                        )}
-                        onRemoveCalc={(id) =>
-                          updateTeam(teamId, (t) => ({
-                            ...t,
-                            calcs: (t.calcs ?? []).filter((calc) => calc.id !== id),
-                          }))
-                        }
-                      />
-                    </div>
-                  ))}
-                </div>
+                <TeamCalcsByKo
+                  allCalcs={team.calcs ?? []}
+                  showSaved={showSavedCalcs}
+                  showMeta={showMetaCalcs}
+                  onShowSavedChange={setShowSavedCalcs}
+                  onShowMetaChange={setShowMetaCalcs}
+                  onClearCalcs={(ids, name) => setClearingCalcs({ ids, name })}
+                  calcs={(team.calcs ?? []).filter(matchesCalcSearch)}
+                  teamPokemon={team.pokemon}
+                  searchTerms={calcSearchTerms}
+                  regulationId={team.regulationIds[0]}
+                  onRemoveCalc={(id) =>
+                    updateTeam(teamId, (t) => ({
+                      ...t,
+                      calcs: (t.calcs ?? []).filter((calc) => calc.id !== id),
+                    }))
+                  }
+                />
               </div>
             )}
 

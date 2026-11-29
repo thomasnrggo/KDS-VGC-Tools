@@ -3240,3 +3240,13 @@ shared copy, not copied by Duplicate, and left out of the collaborative activity
 saves the current team first as an automatic version and remaps plans and logged games by species
 (`restoreSlotMap`). Linking tournaments to the version they were played with is deferred. Code:
 `src/lib/teamSnapshots.ts`, `src/components/TeamVersions/`.
+
+## Improvement backlog (owner's notes, 2026-11-28)
+
+- **My Teams:** a better folder sidebar (the ⋯ looks out of place; expand/collapse?); try a compact view.
+- **Team → Strategy:** (threat answers reworked 2026-11-28; suggested strategies still open)
+  - suggested combinations/strategies — compare an AI approach (cost) with a rules-based one (how trustworthy);
+  - revisit Auto-detected threats. First finding: Intimidate always took −1 Atk, ignoring White Herb, Clear Amulet and abilities that block or flip it (fixed: `intimidateStage`). Then answers became "wins the trade of hits" (`winsTrade`) instead of fixed cut-offs. Still open: two of yours sharing a KO (Sneasler + Swampert) — with the 2v2 calculator.
+- ~~**Team → Analysis → Calcs:** a simpler view grouped by OHKO / 2HKO / 3HKO / 4HKO+; flag calcs that no longer match an edited set.~~ Done: the Calcs tab is grouped by KO (`TeamCalcsByKo`, `calcKoGroup`), with meta calcs and search highlights, "Set changed" flags (`calcOutdated`).
+- **Team Builder:** sets from your other teams as suggestions (autofill); nicknames; live coverage while building; override a Pokémon's type for calcs (Soak); a 2v2 calculator (combined damage, move order, who KOs first); metagame-based calc suggestions (e.g. Rillaboom built to survive Mega Charizard Y's Heat Wave in sun).
+- **Metagame:** review which data helps and what to drop or move so the page isn't crowded.

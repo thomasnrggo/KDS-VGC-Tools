@@ -218,6 +218,39 @@ export const es: Messages = {
     confirmClearCalcsBody:
       "Todos los Pokémon de este equipo pierden sus cálculos guardados. No se puede deshacer.",
     noCalcsYet: "Ninguno guardado aún; guarda uno desde la calculadora de daño.",
+    koGroups: ["OHKO", "2HKO", "3HKO", "4HKO+"] as [string, string, string, string],
+    hpLeft: (percent: number, roll: string) => `Le queda ${percent}% de PS con la tirada ${roll}`,
+    calcOutdated: "Set cambiado",
+    calcOutdatedWhy: (changes: string) =>
+      `Tu set cambió desde que guardaste este cálculo: ${changes}. Rehazlo en la calculadora de daño.`,
+    calcChanges: {
+      statPoints: "Stat Points",
+      nature: "naturaleza",
+      move: "ya no tiene este movimiento",
+    },
+    calcsPickPokemon: "Elige uno de tus Pokémon",
+    metaCalcs: "Cálculos del meta",
+    metaCalcsHint: (count: number) =>
+      `Con la etiqueta Meta: cálculos contra los ${count} Pokémon más usados de los eventos recientes (su set más común), hechos al momento; no se guardan.`,
+    metaCalcsLoading: "Cargando el metagame…",
+    metaTag: "Meta",
+    metaCalcTitle: (name: string, set: string, hit: string, estimated: boolean) =>
+      `${name} — ${set}${estimated ? " (spread estimado)" : ""}\n${hit}\nUn set del meta, calculado al momento; no se guarda.`,
+    offensiveDirection: (name: string) => `${name} los golpea →`,
+    defensiveDirection: (name: string) => `← golpean a ${name}`,
+    searchKos: "Le puede hacer OHKO",
+    searchKod: "Puede recibir OHKO de él",
+    searchKosLegend: "le puede hacer OHKO al Pokémon buscado",
+    searchKodLegend: "puede recibir OHKO de él",
+    searchBothLegend: "en ambos sentidos",
+    savedCalcs: "Cálculos guardados",
+    calcOptions: "Opciones de cálculos",
+    clearPokemonCalcs: (name: string) => `Borrar los cálculos de ${name}`,
+    confirmClearPokemonCalcsTitle: (name: string, count: number) =>
+      `¿Borrar ${count === 1 ? "el cálculo guardado" : `los ${count} cálculos guardados`} de ${name}?`,
+    confirmClearPokemonCalcsBody: "Los demás Pokémon conservan los suyos. No se puede deshacer.",
+    roll: "Tirada",
+    rolls: { low: "Baja", medium: "Media", high: "Alta" },
     otherPokemon: "Otros",
     removeCalc: "Quitar cálculo",
     ability: "Habilidad:",
@@ -1036,7 +1069,7 @@ export const es: Messages = {
     answerLong: {
       ko: "Lo debilita",
       rollKo: "Lo debilita con tirada alta",
-      check: "Lo debilita en 2",
+      check: "Le gana el intercambio",
       wall: "Lo aguanta",
       setup: "Lo debilita tras mejorarse",
     },

@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  calcKoGroup,
+  calcOutdated,
+  calcMove,
+  calcPercentRange,
   calcMatchesSearch,
   calcsAgainst,
   calcsBetween,
@@ -263,5 +267,93 @@ describe("calcLineParts", () => {
       between: "",
       verdict: "",
     });
+  });
+});
+
+describe("By KO helpers", () => {
+  const LINE =
+    "19+ SpA Mega Garchomp Z Helping Hand Earth Power vs. 32 HP / 2 SpD Kingambit: 188-222 (90.8 - 107.2%) -- 43.75% chance to OHKO";
+  it("reads the move, the range and the KO group", () => {
+    expect(calcMove(LINE)).toBe("Earth Power");
+    expect(calcMove("32+ Atk Lycanroc-Dusk Accelerock vs. 0 HP Charizard: 1-2 (1 - 2%)")).toBe(
+      "Accelerock",
+    );
+    expect(
+      calcMove(
+        "24 SpA Aerilate Mega Salamence Hyper Voice (spread) vs. 27 HP Meganium: 1-2 (67 - 80.2%)",
+      ),
+    ).toBe("Hyper Voice");
+    expect(calcMove("Kingambit is slow")).toBeNull();
+    expect(calcPercentRange(LINE)).toEqual({ min: 90.8, max: 107.2 });
+    expect(calcKoGroup(LINE)).toBe(1);
+  });
+  it("takes the group from the verdict, else from the highest roll; 4 is four or more", () => {
+    const line = (result: string) =>
+      `0 Atk Incineroar Flare Blitz vs. 0 HP / 0 Def Sneasler: ${result}`;
+    expect(calcKoGroup(line("1-2 (40 - 52%) -- 12.5% chance to 2HKO"))).toBe(2);
+    expect(calcKoGroup(line("1-2 (30 - 34%) -- possible 3HKO after Leftovers recovery"))).toBe(3);
+    expect(calcKoGroup(line("1-2 (10 - 12%) -- possible 9HKO"))).toBe(4);
+    expect(calcKoGroup(line("1-2 (45 - 55%)"))).toBe(2);
+    expect(calcKoGroup("Watch out for Trick Room")).toBeNull();
+  });
+});
+
+describe("calcOutdated", () => {
+  const MEGANIUM = {
+    species: "Meganium",
+    item: "Meganiumite",
+    nature: "Modest",
+    evs: "27 HP / 27 SpA / 12 Spe",
+    moves: ["Solar Beam", "Weather Ball", "Dazzling Gleam", "Protect"],
+  };
+  const offensive = (text: string) => ({
+    id: "1",
+    species: "meganium",
+    side: "offensive" as const,
+    text,
+  });
+  const defensive = (text: string) => ({
+    id: "2",
+    species: "meganium",
+    side: "defensive" as const,
+    text,
+  });
+  const HIT =
+    "27+ SpA Mega Sol Mega Meganium Weather Ball vs. 32 HP / 1 SpD Kingambit: 1-2 (186.8 - 219.8%) -- guaranteed OHKO";
+  const TAKEN =
+    "32 Atk Kingambit Iron Head vs. 27 HP / 0 Def Mega Meganium: 1-2 (82.4 - 96.7%) -- guaranteed 2HKO";
+  it("matches a set as it is", () => {
+    expect(calcOutdated(offensive(HIT), MEGANIUM)).toEqual([]);
+    expect(calcOutdated(defensive(TAKEN), MEGANIUM)).toEqual([]);
+  });
+  it("flags changed Stat Points, nature and a dropped move", () => {
+    expect(calcOutdated(offensive(HIT), { ...MEGANIUM, evs: "27 HP / 20 SpA / 19 Spe" })).toEqual([
+      "statPoints",
+    ]);
+    expect(calcOutdated(offensive(HIT), { ...MEGANIUM, nature: "Timid" })).toEqual(["nature"]);
+    expect(calcOutdated(offensive(HIT), { ...MEGANIUM, moves: ["Solar Beam", "Protect"] })).toEqual(
+      ["move"],
+    );
+    expect(calcOutdated(defensive(TAKEN), { ...MEGANIUM, evs: "32 HP / 27 SpA / 7 Spe" })).toEqual([
+      "statPoints",
+    ]);
+    expect(
+      calcOutdated(defensive(TAKEN.replace("0 Def", "0+ Def")), { ...MEGANIUM, nature: "Modest" }),
+    ).toEqual(["nature"]);
+  });
+  it("reads a stat stage first, and no sign as no nature to check", () => {
+    const boosted = HIT.replace("27+ SpA", "+1 27 SpA");
+    expect(calcOutdated(offensive(boosted), { ...MEGANIUM, nature: "Timid" })).toEqual([]);
+    expect(calcOutdated(offensive(boosted), { ...MEGANIUM, evs: "27 HP / 20 SpA" })).toEqual([
+      "statPoints",
+    ]);
+  });
+  it("leaves notes alone", () => {
+    expect(
+      calcOutdated(
+        { id: "3", species: "meganium", side: null, text: "Lead with Froslass" },
+        MEGANIUM,
+      ),
+    ).toEqual([]);
   });
 });

@@ -3,7 +3,7 @@
 import { PokemonSprite } from "../PokemonSprite";
 import { Icon } from "../Icon";
 import { IconName } from "@/enums";
-import { calcLineParts, calcThreat, isCalcLine } from "@/lib/teamCalcs";
+import { calcLineParts, calcThreat, isCalcLine, type CalcChange } from "@/lib/teamCalcs";
 import { formatSpeciesDisplayName } from "@/lib/species/formatSpeciesDisplayName";
 import { speciesIdentity } from "@/lib/teamIdentity";
 import type { ParsedPokemon, TeamCalc, TeamCalcSide } from "@/types";
@@ -31,8 +31,11 @@ export function TeamCalcRow({
   onRemove,
   removeLabel,
   sprite,
+  changes = [],
 }: {
   calc: TeamCalc;
+  /** What changed in your set since it was saved (calcOutdated) — flagged when any. */
+  changes?: CalcChange[];
   onRemove?: () => void;
   removeLabel?: string;
   /** The species to show instead of the other Pokémon's; null for none (the rows sit under its name). */
@@ -44,6 +47,12 @@ export function TeamCalcRow({
   const threat = isCalc ? calcThreat(calc) : undefined;
   const parts = isCalc ? calcLineParts(calc.text) : null;
   const isOhko = !!parts?.verdict && /OHKO/i.test(parts.verdict);
+  const why =
+    changes.length > 0
+      ? t.pokemonCard.calcOutdatedWhy(
+          changes.map((change) => t.pokemonCard.calcChanges[change]).join(", "),
+        )
+      : null;
   const verdictTone = !isOhko
     ? undefined
     : calc.side === "offensive"
@@ -82,6 +91,15 @@ export function TeamCalcRow({
         ) : (
           calc.text
         )}
+        {why && (
+          <span
+            title={why}
+            className="ml-1.5 inline-block rounded-full bg-amber-100 px-1.5 text-[10px] font-semibold text-amber-800 not-italic ring-1 ring-amber-400"
+          >
+            {t.pokemonCard.calcOutdated}
+          </span>
+        )}
+        {why && <span className="sr-only">{why}</span>}
       </p>
       {onRemove && (
         <button

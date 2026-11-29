@@ -15,7 +15,7 @@ import { applyStatOverrides, type StatOverrides } from "@/lib/stats/applyStatOve
 import { calculateStatBreakdown } from "@/lib/stats/calculateFinalStats";
 import { resolveEffectiveAbility } from "@/lib/species/resolveEffectiveAbility";
 import { megaDisplayName } from "@/lib/species/megaForm";
-import { TYPE_COLORS, WEATHER_SETTING_ABILITIES } from "@/constants";
+import { NATURE_MODIFIERS, TYPE_COLORS, WEATHER_SETTING_ABILITIES } from "@/constants";
 import movesData from "@/data/moves.json";
 import { normalizeSpeciesKey } from "@/lib/species/normalize";
 import { EFFECT_MOVES, type PokemonBattleState } from "./RosterPokemonPicker";
@@ -44,9 +44,18 @@ const STAGE_FIELD_BY_DEFENSE_STAT: Record<DamageResult["defenseStatKey"], StageF
 };
 
 /** e.g. "19 Atk" at stage 0, "+6 19 Atk" at +6 — mirrors the reference calculator's convention of prefixing a boosted/lowered stat with its stage. */
-function formatStatToken(sp: number, stage: number, label: string): string {
+/** "+1 27+ SpA": the stage (when boosted), the Stat Points with the nature's sign (Showdown's "+"/"-"), the stat. */
+function formatStatToken(
+  sp: number,
+  stage: number,
+  label: string,
+  nature: string | undefined,
+  stat: string,
+): string {
   const stagePrefix = stage !== 0 ? `${stage > 0 ? "+" : ""}${stage} ` : "";
-  return `${stagePrefix}${sp} ${label}`;
+  const modifier = NATURE_MODIFIERS[(nature ?? "").toLowerCase()];
+  const sign = modifier?.increased === stat ? "+" : modifier?.decreased === stat ? "-" : "";
+  return `${stagePrefix}${sp}${sign} ${label}`;
 }
 
 /**
@@ -119,11 +128,19 @@ export function formatCalculationLabel(
 
   const attackerStage = attackerBattleState[STAGE_FIELD_BY_ATTACK_STAT[result.attackStatKey]];
   const defenderStage = defenderBattleState[STAGE_FIELD_BY_DEFENSE_STAT[result.defenseStatKey]];
-  const attackToken = formatStatToken(attackerSp, attackerStage, STAT_LABELS[result.attackStatKey]);
+  const attackToken = formatStatToken(
+    attackerSp,
+    attackerStage,
+    STAT_LABELS[result.attackStatKey],
+    attacker.nature,
+    result.attackStatKey,
+  );
   const defenseToken = formatStatToken(
     defenderDefSp,
     defenderStage,
     STAT_LABELS[result.defenseStatKey],
+    defender.nature,
+    result.defenseStatKey,
   );
 
   const helpingHandLabel = options?.attackerHelpingHand ? "Helping Hand " : "";

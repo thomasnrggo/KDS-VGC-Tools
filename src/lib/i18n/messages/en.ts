@@ -218,6 +218,39 @@ export const en = {
     confirmClearCalcsBody:
       "Every Pokémon on this team loses its saved calcs. This can't be undone.",
     noCalcsYet: "None saved yet — save one from the Damage Calculator.",
+    koGroups: ["OHKO", "2HKO", "3HKO", "4HKO+"] as [string, string, string, string],
+    hpLeft: (percent: number, roll: string) => `${percent}% HP left after the ${roll} roll`,
+    calcOutdated: "Set changed",
+    calcOutdatedWhy: (changes: string) =>
+      `Your set changed since this calc was saved: ${changes}. Redo it in the Damage Calculator.`,
+    calcChanges: {
+      statPoints: "Stat Points",
+      nature: "nature",
+      move: "it no longer has this move",
+    },
+    calcsPickPokemon: "Pick one of your Pokémon",
+    metaCalcs: "Meta calcs",
+    metaCalcsHint: (count: number) =>
+      `Tagged Meta: calcs against the ${count} most-used Pokémon of the recent events (their most common set), worked out now — not saved.`,
+    metaCalcsLoading: "Loading the metagame…",
+    metaTag: "Meta",
+    metaCalcTitle: (name: string, set: string, hit: string, estimated: boolean) =>
+      `${name} — ${set}${estimated ? " (spread estimated)" : ""}\n${hit}\nA meta set, worked out now — not saved.`,
+    offensiveDirection: (name: string) => `${name} hits them →`,
+    defensiveDirection: (name: string) => `← they hit ${name}`,
+    searchKos: "Can OHKO it",
+    searchKod: "Can be OHKO'd by it",
+    searchKosLegend: "can OHKO the searched Pokémon",
+    searchKodLegend: "can be OHKO'd by it",
+    searchBothLegend: "both ways",
+    savedCalcs: "Saved calcs",
+    calcOptions: "Calc options",
+    clearPokemonCalcs: (name: string) => `Clear ${name}'s calcs`,
+    confirmClearPokemonCalcsTitle: (name: string, count: number) =>
+      `Clear ${name}'s ${count} saved calc${count === 1 ? "" : "s"}?`,
+    confirmClearPokemonCalcsBody: "The other Pokémon keep theirs. This can't be undone.",
+    roll: "Roll",
+    rolls: { low: "Low", medium: "Medium", high: "High" },
     otherPokemon: "Other",
     removeCalc: "Remove calc",
     ability: "Ability:",
@@ -1032,7 +1065,7 @@ export const en = {
     answerLong: {
       ko: "KOs it",
       rollKo: "KOs it on a high roll",
-      check: "2HKOs it",
+      check: "wins the trade",
       wall: "walls it",
       setup: "KOs it after setting up",
     },

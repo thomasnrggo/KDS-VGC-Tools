@@ -51,6 +51,8 @@ interface SpreadSuggestionsProps {
   species: string;
   /** The item's set being edited, if any — suggestions run on it are counted. */
   item?: string;
+  /** The nature's spread being edited, if any — only spreads with that nature are listed. */
+  nature?: string;
   /** The meta's common teams (their species) — the pastes read are of teams like the ones with this Pokémon. */
   commonTeams: string[][];
   /** The spread being edited now, to mark the suggestion it matches. */
@@ -70,6 +72,7 @@ export function SpreadSuggestions({
   regulationId,
   species,
   item,
+  nature,
   commonTeams,
   current,
   onUse,
@@ -119,7 +122,11 @@ export function SpreadSuggestions({
   }, [urlsKey]);
 
   const own = read?.key === urlsKey ? read : null;
-  const families = own ? spreadFamilies(spreadSuggestions(own.sets, item), item) : [];
+  const families = own
+    ? spreadFamilies(spreadSuggestions(own.sets, item), item).filter(
+        (family) => !nature || family.nature.toLowerCase() === nature.toLowerCase(),
+      )
+    : [];
   // The families opened to their exact spreads.
   const [opened, setOpened] = useState<string[]>([]);
   const currentEvs = normalizedStatPoints(current?.evs);

@@ -7,8 +7,7 @@ import {
   rankThreats,
   threatMatchups,
   threatMovesFirst,
-  WALL_HITS_BACK,
-  WALL_TAKES,
+  winsTrade,
   type Hit,
   type Matchup,
   type ThreatMatchups,
@@ -50,7 +49,7 @@ function koLevel(hit: Hit | null): KoLevel | null {
   return null;
 }
 
-/** How well `defender` answers `attacker`: KOs it (moving first, or surviving its hit), 2HKOs it barely scratched, or walls it. */
+/** How well `defender` answers `attacker`: KOs it (moving first, or surviving its hit), or wins the trade of hits. */
 function answerWeight(
   attackerHit: Hit | null,
   defenderHit: Hit | null,
@@ -61,13 +60,8 @@ function answerWeight(
   if (!getsToHit) return 0;
   if (defenderHit.minPercent >= 100) return ANSWER_WEIGHT.ko * defenderHit.accuracy;
   if (defenderHit.maxPercent >= 100) return ANSWER_WEIGHT.rollKo * defenderHit.accuracy;
-  if (defenderHit.minPercent >= 50 && (attackerHit?.maxPercent ?? 0) < 50) {
-    return ANSWER_WEIGHT.check;
-  }
-  // Walls it (as analyzeThreats' answerLevel).
-  if (defenderHit.minPercent >= WALL_HITS_BACK && (attackerHit?.maxPercent ?? 0) <= WALL_TAKES) {
-    return ANSWER_WEIGHT.check;
-  }
+  // Wins the trade of hits (as analyzeThreats' answerLevel).
+  if (winsTrade(defenderHit, attackerHit, attackerMovesFirst)) return ANSWER_WEIGHT.check;
   return 0;
 }
 
