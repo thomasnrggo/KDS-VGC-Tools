@@ -77,6 +77,13 @@ export interface StatStages {
  */
 export interface DamageCalcOptions {
   isCritical?: boolean;
+  /**
+   * The attacker's and defender's types when something changed them (Soak,
+   * Forest's Curse, Burn Up…) — in place of their species' own. The
+   * attacker's decide STAB, the defender's the type effectiveness.
+   */
+  attackerTypes?: string[];
+  defenderTypes?: string[];
   /** Only burn affects damage dealt (halves Physical damage, unless the attacker has Guts) — other statuses don't factor into a single-hit calculation. */
   attackerBurned?: boolean;
   /** Attacker has ANY status condition (burn, poison, paralysis, sleep, freeze) — separate from attackerBurned since abilities like Guts trigger on any status, not just burn specifically. */

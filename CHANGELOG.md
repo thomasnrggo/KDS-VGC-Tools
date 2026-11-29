@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.34 — 2026-11-29
+
+### Added
+
+- **Damage Calculator: switch a Pokémon's types.** For the moves that change them — Soak makes it Water, Forest's Curse adds Grass, Burn Up drops Fire — each side has a types button beside its Pokémon picker: it shows the Pokémon's types and opens every type to pick one or two (a third replaces the second), with "Back to its own" to undo. The calc uses them both ways: the defender's for type effectiveness, the attacker's for STAB. When they differ from its own, the calc line says so ("… vs. 32 HP / 0 SpD Water-type Sylveon"), so a saved calc keeps it. It's for the Pokémon it was set on — picking another drops it. Also in the Team Builder's calculator.
+
 ## 0.3.33 — 2026-11-29
 
 ### Added

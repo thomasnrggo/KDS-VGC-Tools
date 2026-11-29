@@ -10,7 +10,7 @@
 
 import { Select } from "@/components/Select";
 import type { ReactNode } from "react";
-import { calculateDamage, moveHitRange } from "@/lib/damage/calculateDamage";
+import { calculateDamage, moveHitRange, resolveTypes } from "@/lib/damage/calculateDamage";
 import { applyStatOverrides, type StatOverrides } from "@/lib/stats/applyStatOverrides";
 import { calculateStatBreakdown } from "@/lib/stats/calculateFinalStats";
 import { resolveEffectiveAbility } from "@/lib/species/resolveEffectiveAbility";
@@ -18,7 +18,7 @@ import { megaDisplayName } from "@/lib/species/megaForm";
 import { NATURE_MODIFIERS, TYPE_COLORS, WEATHER_SETTING_ABILITIES } from "@/constants";
 import movesData from "@/data/moves.json";
 import { normalizeSpeciesKey } from "@/lib/species/normalize";
-import { EFFECT_MOVES, type PokemonBattleState } from "./RosterPokemonPicker";
+import { EFFECT_MOVES, overriddenTypes, type PokemonBattleState } from "./RosterPokemonPicker";
 import { STAT_LABELS } from "../PokemonEditor";
 import { Icon } from "../Icon";
 import { IconButton, TogglePill } from "../Button";
@@ -159,7 +159,20 @@ export function formatCalculationLabel(
   const fieldLabel = fieldParts.length > 0 ? ` in ${fieldParts.join(" and ")}` : "";
   // Showdown's order: item, ability (when it changed the result), "burned",
   // then the name. A Mega Stone shows as the form ("Mega Staraptor"), not as an item.
-  const describe = (mon: ParsedPokemon, abilityApplied: boolean | undefined, burned: boolean) => {
+  // A type a move changed (Soak) shows before the name: "Water-type Sylveon".
+  const typeLabel = (mon: ParsedPokemon, state: PokemonBattleState) => {
+    const types = overriddenTypes(state, mon.species);
+    if (!types) return undefined;
+    const own = resolveTypes(mon.species, mon.item) ?? [];
+    const same = types.length === own.length && types.every((type) => own.includes(type));
+    return same ? undefined : `${types.join("/")}-type`;
+  };
+  const describe = (
+    mon: ParsedPokemon,
+    abilityApplied: boolean | undefined,
+    burned: boolean,
+    state: PokemonBattleState,
+  ) => {
     const mega = megaDisplayName(mon.species, mon.item);
     const ability = abilityApplied
       ? resolveEffectiveAbility(mon.species, mon.item, mon.ability)
@@ -168,6 +181,7 @@ export function formatCalculationLabel(
       mega ? undefined : mon.item,
       ability,
       burned ? "burned" : undefined,
+      typeLabel(mon, state),
       mega ?? mon.species,
     ]
       .filter(Boolean)
@@ -175,7 +189,7 @@ export function formatCalculationLabel(
   };
   const fairyAuraLabel = result.fairyAuraApplied ? "Fairy Aura boosted " : "";
 
-  return `${attackToken} ${describe(attacker, result.attackerAbilityApplied, !!result.burnApplied)} ${helpingHandLabel}${fairyAuraLabel}${moveName}${hitsLabel}${spreadLabel} vs. ${defenderHpSp} HP / ${defenseToken} ${describe(defender, result.defenderAbilityApplied, false)}${fieldLabel}${throughLabel}`;
+  return `${attackToken} ${describe(attacker, result.attackerAbilityApplied, !!result.burnApplied, attackerBattleState)} ${helpingHandLabel}${fairyAuraLabel}${moveName}${hitsLabel}${spreadLabel} vs. ${defenderHpSp} HP / ${defenseToken} ${describe(defender, result.defenderAbilityApplied, false, defenderBattleState)}${fieldLabel}${throughLabel}`;
 }
 
 // No "None" option: clicking the active weather/terrain again clears it.
@@ -713,8 +727,12 @@ export function calcOptions(
   defendingSide: SideConditions,
   attackingBattleState: PokemonBattleState,
   defendingBattleState: PokemonBattleState,
+  /** The two Pokémon's species — a type override counts only for the one it was set on. */
+  species: { attacking?: string; defending?: string } = {},
 ): DamageCalcOptions {
   return {
+    attackerTypes: overriddenTypes(attackingBattleState, species.attacking),
+    defenderTypes: overriddenTypes(defendingBattleState, species.defending),
     weather,
     terrain,
     fairyAura,

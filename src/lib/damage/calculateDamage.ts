@@ -647,8 +647,13 @@ export function calculateDamage(
   const defenderStats = calculateFinalStats(defender);
   if (!attackerStats || !defenderStats) return null;
 
-  const attackerTypes = resolveTypes(attacker.species, attacker.item);
-  const defenderTypes = resolveTypes(defender.species, defender.item);
+  // Types a move or ability changed (Soak) win over the species' own.
+  const attackerTypes = options.attackerTypes?.length
+    ? options.attackerTypes
+    : resolveTypes(attacker.species, attacker.item);
+  const defenderTypes = options.defenderTypes?.length
+    ? options.defenderTypes
+    : resolveTypes(defender.species, defender.item);
   if (!attackerTypes || !defenderTypes) return null;
 
   // Mega Evolution replaces the ability entirely — a pasted export's

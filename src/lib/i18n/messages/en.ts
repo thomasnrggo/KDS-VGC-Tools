@@ -1799,6 +1799,11 @@ export const en = {
     notFoundBody: "It may have been removed on another device.",
   },
   calcPanel: {
+    typeHint: "Its types in battle — change them for Soak, Forest's Curse, Burn Up…",
+    typeChanged: "Changed from its own types — the calc uses these",
+    typeLabel: (name: string, types: string) => `${name}'s types: ${types}`,
+    typePickHint: "Pick one or two types — as Soak (Water) or Forest's Curse (+Grass) leave it.",
+    typeReset: (types: string) => `Back to its own (${types})`,
     loadTeam: "Load Team",
     loadTeamHint: "Load a saved opponent's team",
     loadMyTeamHint: "Load one of your teams",

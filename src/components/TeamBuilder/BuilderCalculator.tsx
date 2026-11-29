@@ -119,8 +119,14 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
   const yours = toEffectivePokemon(pokemon, true, NO_OVERRIDES);
   const theirs = toEffectivePokemon(opponent.pokemon, opponentMega, opponentOverrides);
   const field = { weather, terrain, fairyAura, gravity, doubles };
-  const yourOptions = calcOptions(field, yourSide, theirSide, yourState.state, opponentState);
-  const theirOptions = calcOptions(field, theirSide, yourSide, opponentState, yourState.state);
+  const yourOptions = calcOptions(field, yourSide, theirSide, yourState.state, opponentState, {
+    attacking: pokemon?.species,
+    defending: opponent.pokemon.species,
+  });
+  const theirOptions = calcOptions(field, theirSide, yourSide, opponentState, yourState.state, {
+    attacking: opponent.pokemon.species,
+    defending: pokemon?.species,
+  });
 
   function results(
     attacker: ParsedPokemon | undefined,

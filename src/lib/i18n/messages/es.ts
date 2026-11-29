@@ -1807,6 +1807,11 @@ export const es: Messages = {
     notFoundBody: "Puede que se haya eliminado en otro dispositivo.",
   },
   calcPanel: {
+    typeHint: "Sus tipos en combate: cámbialos por Anegar, Condena Silvana, Llama Final…",
+    typeChanged: "Distintos a los suyos: el cálculo usa estos",
+    typeLabel: (name, types) => `Tipos de ${name}: ${types}`,
+    typePickHint: "Elige uno o dos tipos, como lo dejan Anegar (Agua) o Condena Silvana (+Planta).",
+    typeReset: (types) => `Volver a los suyos (${types})`,
     loadTeam: "Cargar equipo",
     loadTeamHint: "Cargar el equipo de un rival guardado",
     loadMyTeamHint: "Cargar uno de tus equipos",

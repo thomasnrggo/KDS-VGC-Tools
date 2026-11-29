@@ -1687,3 +1687,35 @@ describe("calculateDamage — field effects", () => {
     ).toBeLessThan(first(calculateDamage(umbrellaChomp, ditto, "Hydro Steam")));
   });
 });
+
+describe("types changed in battle (Soak & co.)", () => {
+  const raichu: ParsedPokemon = {
+    species: "Raichu",
+    item: "Raichunite Y",
+    ability: "Lightning Rod",
+    nature: "Timid",
+    evs: "32 SpA / 32 Spe / 2 HP",
+    moves: ["Thunderbolt"],
+  };
+  const sylveon: ParsedPokemon = {
+    species: "Sylveon",
+    ability: "Pixilate",
+    nature: "Modest",
+    evs: "32 HP / 32 SpA / 2 SpD",
+    moves: ["Hyper Voice"],
+  };
+
+  it("hits a Soaked Sylveon (Water) super effectively", () => {
+    const plain = calculateDamage(raichu, sylveon, "Thunderbolt")!;
+    const soaked = calculateDamage(raichu, sylveon, "Thunderbolt", { defenderTypes: ["Water"] })!;
+    // Electric on Fairy is neutral, on Water super effective: twice the damage.
+    expect(soaked.maxPercent / plain.maxPercent).toBeCloseTo(2, 1);
+  });
+
+  it("takes the attacker's changed types for STAB", () => {
+    const own = calculateDamage(raichu, sylveon, "Thunderbolt")!;
+    const soaked = calculateDamage(raichu, sylveon, "Thunderbolt", { attackerTypes: ["Water"] })!;
+    // Without Electric STAB (×1.5) its Thunderbolt does two thirds as much.
+    expect(soaked.maxPercent / own.maxPercent).toBeCloseTo(2 / 3, 1);
+  });
+});

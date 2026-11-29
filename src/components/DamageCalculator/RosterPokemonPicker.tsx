@@ -20,6 +20,7 @@ import { Modal, ModalActions, ModalDescription, ModalTitle } from "../Modal";
 import { Button, IconButton, TextAction, TogglePill } from "../Button";
 import { Textarea } from "../Textarea";
 import { cn } from "@/lib/utils";
+import { TypeSwitcher } from "./TypeSwitcher";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
 import { SearchableSelect } from "../SearchableSelect";
 import { useIsPhone } from "@/hooks/useIsPhone";
@@ -79,6 +80,22 @@ export interface PokemonBattleState {
   moveCounts: Record<string, number>;
   /** An ability that needs something to happen first is on (Unburden: its item is gone). */
   abilityActive?: boolean;
+  /**
+   * Its types changed in battle (Soak, Forest's Curse, Burn Up…) — for the
+   * species it was set on only, so picking another Pokémon drops it.
+   */
+  typeOverride?: { species: string; types: string[] };
+}
+
+/** The types a battle state gives `species`: its override, when one is set for that species. */
+export function overriddenTypes(
+  state: PokemonBattleState,
+  species: string | undefined,
+): string[] | undefined {
+  const override = state.typeOverride;
+  return override && species && override.species === species && override.types.length > 0
+    ? override.types
+    : undefined;
 }
 
 export const DEFAULT_BATTLE_STATE: PokemonBattleState = {
@@ -434,6 +451,22 @@ export function RosterPokemonPicker({
     />
   );
 
+  // Its types in battle (Soak & co.) — beside the Pokémon picker.
+  const typeSwitcher = pokemon && types.length > 0 && (
+    <TypeSwitcher
+      ownTypes={types}
+      override={overriddenTypes(battleState, pokemon.species)}
+      onChange={(next) =>
+        updateBattleState({
+          typeOverride: next ? { species: pokemon.species, types: next } : undefined,
+        })
+      }
+      name={pokemonName}
+      // As tall as the Pokémon picker beside it.
+      className="self-stretch"
+    />
+  );
+
   // The panel's import/export actions: a bottom sheet on phones (full labels); from sm
   // up Load Team as a link on the left, the everyday Import Pokémon and Export Set as
   // short "Import"/"Export" links on the right, and the rest in a "⋯" menu.
@@ -773,6 +806,7 @@ export function RosterPokemonPicker({
                 }
               }}
             />
+            {typeSwitcher}
             {hasMegaForm && (
               <TogglePill
                 active={mega}

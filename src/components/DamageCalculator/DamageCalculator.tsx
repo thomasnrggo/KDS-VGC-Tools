@@ -355,6 +355,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
     defendingSide: SideConditions,
     attackingBattleState: PokemonBattleState,
     defendingBattleState: PokemonBattleState,
+    species: { attacking?: string; defending?: string },
   ): DamageCalcOptions {
     return calcOptions(
       { weather, terrain, fairyAura, gravity, doubles: battleFormat === "Doubles" },
@@ -362,6 +363,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
       defendingSide,
       attackingBattleState,
       defendingBattleState,
+      species,
     );
   }
 
@@ -373,12 +375,14 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
     defenderSide,
     attackerBattleState,
     defenderBattleState,
+    { attacking: attackerPokemon?.species, defending: defenderPokemon?.species },
   );
   const defenderMoveOptions = optionsFor(
     defenderSide,
     attackerSide,
     defenderBattleState,
     attackerBattleState,
+    { attacking: defenderPokemon?.species, defending: attackerPokemon?.species },
   );
 
   const attackerMoveResults =
