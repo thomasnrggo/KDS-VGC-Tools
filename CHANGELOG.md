@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.37 — 2026-11-30
+
+### Changed
+
+- **Admin → Regulations: a cleaner editor.** It opens on what's different from the regulation it was copied from — the Pokémon, Mega Stones and items added (green) or removed (red) — then one list at a time in tabs (Pokémon · Mega Stones · Items) with one search that filters it and offers what's missing to add. Pokémon are a grid of sprite tiles (× on hover), Mega Stones a tile per stone showing the Mega when it's on, items an icon grid.
+
 ## 0.3.36 — 2026-11-30
 
 ### Added

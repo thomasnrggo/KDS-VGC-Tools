@@ -87,6 +87,8 @@ export default function AdminRegulationsPage() {
   const [copyFrom, setCopyFrom] = useState(REGULATIONS[0]?.id ?? "");
   const [speciesQuery, setSpeciesQuery] = useState("");
   const [itemQuery, setItemQuery] = useState("");
+  const [megaQuery, setMegaQuery] = useState("");
+  const [tab, setTab] = useState<"pokemon" | "megas" | "items">("pokemon");
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
@@ -260,6 +262,39 @@ export default function AdminRegulationsPage() {
       )
     : [];
   const withStones = sortedSpecies.filter((key) => stonesFor(key).length > 0);
+  // What changed from the regulation it was copied from.
+  const sourceStones = new Set(
+    source ? source.speciesKeys.flatMap((key) => source.megaStoneItemsForSpecies(key)) : [],
+  );
+  const stonesNow = new Set(editing ? Object.values(editing.megaStones).flat() : []);
+  const changes =
+    editing && source
+      ? {
+          addedSpecies: sortedSpecies.filter((key) => !source.speciesKeys.includes(key)),
+          removedSpecies: source.speciesKeys.filter((key) => !editing.speciesKeys.includes(key)),
+          addedItems: editing.items.filter((item) => !source.items.includes(item)),
+          removedItems: source.items.filter((item) => !editing.items.includes(item)),
+          addedStones: [...stonesNow].filter((stone) => !sourceStones.has(stone)),
+          removedStones: [...sourceStones].filter((stone) => !stonesNow.has(stone)),
+        }
+      : null;
+  const shownSpecies = foldedSpecies
+    ? sortedSpecies.filter((key) =>
+        foldForSearch(formatSpeciesDisplayName(key)).includes(foldedSpecies),
+      )
+    : sortedSpecies;
+  const shownItems = editing
+    ? [...editing.items]
+        .sort()
+        .filter((name) => !foldedItem || foldForSearch(name).includes(foldedItem))
+    : [];
+  const foldedMega = foldForSearch(megaQuery.trim());
+  const shownStoneSpecies = withStones.filter(
+    (key) =>
+      !foldedMega ||
+      foldForSearch(formatSpeciesDisplayName(key)).includes(foldedMega) ||
+      stonesFor(key).some((stone) => foldForSearch(stone).includes(foldedMega)),
+  );
 
   function edit(patch: Partial<RegulationConfigEntry>) {
     if (editing) setDraft({ ...editing, ...patch });
@@ -357,16 +392,17 @@ export default function AdminRegulationsPage() {
       </section>
 
       {editing && (
-        <section className="flex flex-col gap-5 rounded-xl border border-zinc-200 bg-raised p-4">
-          <div className="flex flex-wrap items-center gap-3">
+        <section className="flex flex-col gap-4 rounded-xl border border-zinc-200 bg-raised p-4">
+          {/* Header: name, where it came from, its state and actions. */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <h2 className="text-lg font-semibold text-zinc-900">{editing.label}</h2>
-            <span className="text-xs text-zinc-500">
-              {source ? `Copied from ${source.label}` : ""}
-            </span>
+            {editing.status === "draft" && (
+              <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                Draft · staff only
+              </span>
+            )}
+            {source && <span className="text-xs text-zinc-500">Copied from {source.label}</span>}
             <div className="ml-auto flex items-center gap-3">
-              {editing.status === "draft" ? (
-                <span className="text-xs text-amber-700">Draft — staff only</span>
-              ) : null}
               <TextAction disabled={isSaving} onClick={() => remove(editing)}>
                 Delete
               </TextAction>
@@ -374,171 +410,300 @@ export default function AdminRegulationsPage() {
                 disabled={isSaving || !isDirty}
                 onClick={() => save(editing, `${editing.label} saved`)}
               >
-                Save
+                {isDirty ? "Save changes" : "Saved"}
               </Button>
             </div>
           </div>
 
-          {/* Pokémon */}
-          <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
-              Pokémon · {editing.speciesKeys.length}
-            </h3>
-            <input
-              value={speciesQuery}
-              onChange={(event) => setSpeciesQuery(event.target.value)}
-              placeholder="Add a Pokémon (e.g. Heatran)"
-              className="h-9 w-72 rounded-md border border-zinc-300 bg-field px-2 text-sm text-zinc-900"
-            />
-            {speciesResults.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {speciesResults.map((key) => (
-                  <button
-                    key={key}
-                    type="button"
-                    onClick={() => {
-                      const stones = stonesFor(key);
-                      edit({
-                        speciesKeys: [...editing.speciesKeys, key],
-                        // A Pokémon added with a Mega Stone in the data gets it on; turn it off below.
-                        ...(stones.length > 0
-                          ? { megaStones: { ...editing.megaStones, [key]: stones } }
-                          : {}),
-                      });
-                      setSpeciesQuery("");
-                    }}
-                    className="flex items-center gap-1 rounded-full border border-zinc-300 bg-zinc-50 py-0.5 pr-2.5 pl-1 text-sm hover:border-zinc-500"
-                  >
-                    <PokemonSprite species={formatSpeciesDisplayName(key)} size={24} />+{" "}
-                    {formatSpeciesDisplayName(key)}
-                  </button>
-                ))}
-              </div>
-            )}
-            <ul className="flex flex-wrap gap-1.5">
-              {sortedSpecies.map((key) => {
-                const isNew = !!source && !source.speciesKeys.includes(key);
-                return (
-                  <li
-                    key={key}
-                    className={cn(
-                      "flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-1 text-xs",
-                      isNew ? "border-green-400 bg-green-50" : "border-zinc-200 bg-zinc-50",
-                    )}
-                    title={isNew ? `New in ${editing.label}` : undefined}
-                  >
-                    <PokemonSprite species={formatSpeciesDisplayName(key)} size={20} />
-                    {formatSpeciesDisplayName(key)}
-                    <button
-                      type="button"
-                      aria-label={`Remove ${formatSpeciesDisplayName(key)}`}
-                      onClick={() => {
-                        const megaStones = { ...editing.megaStones };
-                        delete megaStones[key];
-                        edit({
-                          speciesKeys: editing.speciesKeys.filter((k) => k !== key),
-                          megaStones,
-                        });
-                      }}
-                      className="rounded-full px-1 text-zinc-400 hover:text-red-600"
-                    >
-                      ×
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-
-          {/* Mega Stones */}
-          <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
-              Mega Stones · {Object.values(editing.megaStones).flat().length}
-            </h3>
-            <p className="text-xs text-zinc-500">
-              The listed Pokémon with a Mega Evolution in the data — turn its stone on for it to
-              Mega Evolve in this regulation.
-            </p>
-            <div className="flex flex-wrap gap-1.5">
-              {withStones.flatMap((key) =>
-                stonesFor(key).map((stone) => {
-                  const on = (editing.megaStones[key] ?? []).includes(stone);
-                  return (
-                    <TogglePill
-                      key={`${key}-${stone}`}
-                      active={on}
-                      onClick={() => {
-                        const current = editing.megaStones[key] ?? [];
-                        const next = on ? current.filter((s) => s !== stone) : [...current, stone];
-                        const megaStones = { ...editing.megaStones, [key]: next };
-                        if (next.length === 0) delete megaStones[key];
-                        edit({ megaStones });
-                      }}
-                      className="flex items-center gap-1 px-2 py-0.5 text-xs"
-                    >
-                      <ItemIcon item={stone} size={16} />
-                      {stone}
-                    </TogglePill>
-                  );
-                }),
+          {/* What's different from the regulation it was copied from — the part that matters. */}
+          {changes && source && (
+            <div className="flex flex-col gap-2 rounded-lg bg-zinc-50 p-3">
+              <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+                Changes from {source.label}
+              </h3>
+              {Object.values(changes).every((list) => list.length === 0) ? (
+                <p className="text-sm text-zinc-500">
+                  None yet — add or remove Pokémon and items below.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-1.5 text-sm">
+                  {changes.addedSpecies.length + changes.removedSpecies.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="w-20 text-xs text-zinc-500">Pokémon</span>
+                      {changes.addedSpecies.map((key) => (
+                        <span
+                          key={key}
+                          title={formatSpeciesDisplayName(key)}
+                          className="flex items-center gap-0.5 rounded-full bg-green-100 py-0.5 pr-2 pl-0.5 text-xs font-medium text-green-800"
+                        >
+                          <PokemonSprite species={formatSpeciesDisplayName(key)} size={22} />+{" "}
+                          {formatSpeciesDisplayName(key)}
+                        </span>
+                      ))}
+                      {changes.removedSpecies.map((key) => (
+                        <span
+                          key={key}
+                          className="flex items-center gap-0.5 rounded-full bg-red-100 py-0.5 pr-2 pl-0.5 text-xs font-medium text-red-800"
+                        >
+                          <PokemonSprite species={formatSpeciesDisplayName(key)} size={22} />−{" "}
+                          {formatSpeciesDisplayName(key)}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {changes.addedStones.length + changes.removedStones.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="w-20 text-xs text-zinc-500">Mega Stones</span>
+                      {changes.addedStones.map((stone) => (
+                        <span
+                          key={stone}
+                          className="flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800"
+                        >
+                          <ItemIcon item={stone} size={16} />+ {stone}
+                        </span>
+                      ))}
+                      {changes.removedStones.map((stone) => (
+                        <span
+                          key={stone}
+                          className="flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800"
+                        >
+                          <ItemIcon item={stone} size={16} />− {stone}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                  {changes.addedItems.length + changes.removedItems.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="w-20 text-xs text-zinc-500">Items</span>
+                      {changes.addedItems.map((item) => (
+                        <span
+                          key={item}
+                          className="flex items-center gap-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800"
+                        >
+                          <ItemIcon item={item} size={16} />+ {item}
+                        </span>
+                      ))}
+                      {changes.removedItems.map((item) => (
+                        <span
+                          key={item}
+                          className="flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800"
+                        >
+                          <ItemIcon item={item} size={16} />− {item}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               )}
             </div>
+          )}
+
+          {/* One list at a time. */}
+          <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 pb-2">
+            {(
+              [
+                ["pokemon", `Pokémon · ${editing.speciesKeys.length}`],
+                ["megas", `Mega Stones · ${stonesNow.size}`],
+                ["items", `Items · ${editing.items.length}`],
+              ] as const
+            ).map(([id, label]) => (
+              <TogglePill
+                key={id}
+                active={tab === id}
+                onClick={() => setTab(id)}
+                className="px-3 py-1 text-sm"
+              >
+                {label}
+              </TogglePill>
+            ))}
+            <input
+              value={tab === "pokemon" ? speciesQuery : tab === "items" ? itemQuery : megaQuery}
+              onChange={(event) =>
+                tab === "pokemon"
+                  ? setSpeciesQuery(event.target.value)
+                  : tab === "items"
+                    ? setItemQuery(event.target.value)
+                    : setMegaQuery(event.target.value)
+              }
+              placeholder={
+                tab === "pokemon"
+                  ? "Find or add a Pokémon (e.g. Heatran)"
+                  : tab === "items"
+                    ? "Find or add an item (e.g. Choice Specs)"
+                    : "Find a Pokémon or stone"
+              }
+              className="ml-auto h-8 w-full rounded-md border border-zinc-300 bg-field px-2 text-sm text-zinc-900 sm:w-72"
+            />
           </div>
 
-          {/* Items */}
-          <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
-              Held items and Berries · {editing.items.length}
-            </h3>
-            <input
-              value={itemQuery}
-              onChange={(event) => setItemQuery(event.target.value)}
-              placeholder="Add an item (e.g. Choice Specs)"
-              className="h-9 w-72 rounded-md border border-zinc-300 bg-field px-2 text-sm text-zinc-900"
-            />
-            {itemResults.length > 0 && (
-              <div className="flex flex-wrap gap-1.5">
-                {itemResults.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => {
-                      edit({ items: [...editing.items, name] });
-                      setItemQuery("");
-                    }}
-                    className="flex items-center gap-1 rounded-full border border-zinc-300 bg-zinc-50 px-2 py-0.5 text-sm hover:border-zinc-500"
-                  >
-                    <ItemIcon item={name} size={16} />+ {name}
-                  </button>
-                ))}
-              </div>
-            )}
-            <ul className="flex flex-wrap gap-1.5">
-              {[...editing.items].sort().map((name) => {
-                const isNew = !!source && !source.items.includes(name);
-                return (
-                  <li
-                    key={name}
-                    className={cn(
-                      "flex items-center gap-1 rounded-full border py-0.5 pr-1 pl-1.5 text-xs",
-                      isNew ? "border-green-400 bg-green-50" : "border-zinc-200 bg-zinc-50",
-                    )}
-                  >
-                    <ItemIcon item={name} size={16} />
-                    {name}
+          {tab === "pokemon" && (
+            <div className="flex flex-col gap-3">
+              {speciesResults.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-zinc-500">Add:</span>
+                  {speciesResults.map((key) => (
                     <button
+                      key={key}
                       type="button"
-                      aria-label={`Remove ${name}`}
-                      onClick={() => edit({ items: editing.items.filter((item) => item !== name) })}
-                      className="rounded-full px-1 text-zinc-400 hover:text-red-600"
+                      onClick={() => {
+                        const stones = stonesFor(key);
+                        edit({
+                          speciesKeys: [...editing.speciesKeys, key],
+                          // A Pokémon with a Mega Stone in the data gets it on; turn it off in Mega Stones.
+                          ...(stones.length > 0
+                            ? { megaStones: { ...editing.megaStones, [key]: stones } }
+                            : {}),
+                        });
+                        setSpeciesQuery("");
+                      }}
+                      className="flex items-center gap-1 rounded-full border border-dashed border-zinc-400 py-0.5 pr-2.5 pl-1 text-sm text-zinc-700 hover:border-zinc-600 hover:bg-zinc-50"
                     >
-                      ×
+                      <PokemonSprite species={formatSpeciesDisplayName(key)} size={22} />+{" "}
+                      {formatSpeciesDisplayName(key)}
                     </button>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
+                  ))}
+                </div>
+              )}
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(5.5rem,1fr))] gap-1.5">
+                {shownSpecies.map((key) => {
+                  const name = formatSpeciesDisplayName(key);
+                  const isNew = changes?.addedSpecies.includes(key);
+                  return (
+                    <li
+                      key={key}
+                      title={name}
+                      className={cn(
+                        "group relative flex flex-col items-center gap-0.5 rounded-lg border p-1 text-center",
+                        isNew ? "border-green-400 bg-green-50" : "border-zinc-200 bg-zinc-50",
+                      )}
+                    >
+                      <PokemonSprite species={name} size={40} />
+                      <span className="w-full truncate text-[11px] text-zinc-700">{name}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${name}`}
+                        onClick={() => {
+                          const megaStones = { ...editing.megaStones };
+                          delete megaStones[key];
+                          edit({
+                            speciesKeys: editing.speciesKeys.filter((k) => k !== key),
+                            megaStones,
+                          });
+                        }}
+                        className="absolute top-0.5 right-0.5 flex h-5 w-5 items-center justify-center rounded-full text-xs text-zinc-400 opacity-0 group-hover:opacity-100 hover:bg-red-100 hover:text-red-600 focus:opacity-100"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {tab === "megas" && (
+            <div className="flex flex-col gap-2">
+              <p className="text-xs text-zinc-500">
+                The regulation&apos;s Pokémon that have a Mega Evolution in the data — a stone on
+                lets it Mega Evolve here.
+              </p>
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(11rem,1fr))] gap-1.5">
+                {shownStoneSpecies.flatMap((key) =>
+                  stonesFor(key).map((stone) => {
+                    const on = (editing.megaStones[key] ?? []).includes(stone);
+                    return (
+                      <li key={`${key}-${stone}`}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          onClick={() => {
+                            const current = editing.megaStones[key] ?? [];
+                            const next = on
+                              ? current.filter((s) => s !== stone)
+                              : [...current, stone];
+                            const megaStones = { ...editing.megaStones, [key]: next };
+                            if (next.length === 0) delete megaStones[key];
+                            edit({ megaStones });
+                          }}
+                          className={cn(
+                            "flex w-full items-center gap-2 rounded-lg border px-2 py-1 text-left text-xs transition-colors",
+                            on
+                              ? "border-zinc-700 bg-zinc-50 text-zinc-900"
+                              : "border-zinc-200 text-zinc-400 hover:border-zinc-400",
+                          )}
+                        >
+                          <PokemonSprite
+                            species={formatSpeciesDisplayName(key)}
+                            item={on ? stone : undefined}
+                            size={28}
+                          />
+                          <span className="flex min-w-0 flex-col">
+                            <span className="truncate font-medium">
+                              {formatSpeciesDisplayName(key)}
+                            </span>
+                            <span className="flex items-center gap-1 truncate">
+                              <ItemIcon item={stone} size={14} />
+                              {stone}
+                            </span>
+                          </span>
+                        </button>
+                      </li>
+                    );
+                  }),
+                )}
+              </ul>
+            </div>
+          )}
+
+          {tab === "items" && (
+            <div className="flex flex-col gap-3">
+              {itemResults.length > 0 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-xs text-zinc-500">Add:</span>
+                  {itemResults.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => {
+                        edit({ items: [...editing.items, name] });
+                        setItemQuery("");
+                      }}
+                      className="flex items-center gap-1 rounded-full border border-dashed border-zinc-400 px-2 py-0.5 text-sm text-zinc-700 hover:border-zinc-600 hover:bg-zinc-50"
+                    >
+                      <ItemIcon item={name} size={16} />+ {name}
+                    </button>
+                  ))}
+                </div>
+              )}
+              <ul className="grid grid-cols-[repeat(auto-fill,minmax(10rem,1fr))] gap-1.5">
+                {shownItems.map((name) => {
+                  const isNew = changes?.addedItems.includes(name);
+                  return (
+                    <li
+                      key={name}
+                      className={cn(
+                        "group relative flex items-center gap-1.5 rounded-lg border px-2 py-1 text-xs text-zinc-700",
+                        isNew ? "border-green-400 bg-green-50" : "border-zinc-200 bg-zinc-50",
+                      )}
+                    >
+                      <ItemIcon item={name} size={18} />
+                      <span className="min-w-0 flex-1 truncate">{name}</span>
+                      <button
+                        type="button"
+                        aria-label={`Remove ${name}`}
+                        onClick={() =>
+                          edit({ items: editing.items.filter((item) => item !== name) })
+                        }
+                        className="flex h-5 w-5 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover:opacity-100 hover:bg-red-100 hover:text-red-600 focus:opacity-100"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
         </section>
       )}
     </div>
