@@ -7,6 +7,8 @@ import { Toaster } from "@/components/Toast";
 import { FirebaseAnalytics } from "@/components/FirebaseAnalytics";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { RegulationConfigProvider } from "@/components/RegulationConfigProvider";
+import { loadRegulationConfig } from "@/lib/server/regulationConfig";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_URL, TAGLINE } from "@/lib/site";
 
 /**
@@ -88,11 +90,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const regulationConfig = await loadRegulationConfig();
   return (
     <html
       lang="en"
@@ -105,10 +108,13 @@ export default function RootLayout({
           strategy="beforeInteractive"
           dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }}
         />
-        <TooltipProvider>
-          {children}
-          <Footer />
-        </TooltipProvider>
+        {/* The admin's regulation settings (new regulations, the current one), applied before anything renders. */}
+        <RegulationConfigProvider config={regulationConfig}>
+          <TooltipProvider>
+            {children}
+            <Footer />
+          </TooltipProvider>
+        </RegulationConfigProvider>
         <Toaster />
         <FirebaseAnalytics />
       </body>

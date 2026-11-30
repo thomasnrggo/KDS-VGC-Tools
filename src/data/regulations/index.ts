@@ -17,9 +17,16 @@ import {
   megaStoneItemsForSpeciesMA,
 } from "./regulationMA";
 
+/** Where a regulation stands: the one in play, an earlier one, or one being prepared (staff only). */
+export type RegulationStatus = "current" | "past" | "draft";
+
 export interface Regulation {
   id: string;
   label: string;
+  /** Set from the admin's regulation settings (src/lib/regulationConfig.ts); the first in code is current. */
+  status?: RegulationStatus;
+  /** Made in Admin → Regulations rather than in code. */
+  custom?: boolean;
   /** src/data/species.json keys legal to add under this regulation. */
   speciesKeys: string[];
   /** Legal non-Mega-Stone held items (regular held items + Berries) — Mega Stones are handled separately per-species, see megaStoneItemsForSpecies below. */

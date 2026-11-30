@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { HomeGate } from "@/components/HomeGate";
 import { MetagamePage } from "@/components/MetagamePage";
 import { REGULATIONS } from "@/data/regulations";
+import { loadRegulationConfig } from "@/lib/server/regulationConfig";
 import { getMetaSnapshot } from "@/lib/meta/serverMeta";
 import { PAGES, SITE_ABOUT, SITE_NAME, SITE_URL, pageMetadata } from "@/lib/site";
 
@@ -35,6 +36,8 @@ const STRUCTURED_DATA = {
  * a snapshot of the current regulation's metagame (see serverMeta).
  */
 export default async function Home() {
+  // The current regulation may be one set in Admin → Regulations.
+  await loadRegulationConfig();
   const initialMeta = await getMetaSnapshot(REGULATIONS[0]?.id ?? "");
   return (
     <>

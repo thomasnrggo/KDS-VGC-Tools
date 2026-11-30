@@ -17,6 +17,7 @@ export const es: Messages = {
     copied: "Copiado",
     poképaste: "Poképaste",
     regulation: "Regulación",
+    draftRegulation: (label) => `${label} (borrador)`,
     regulationLabel: (label) => label.replace(/^Regulation /, "Regulación "),
   },
   nav: {

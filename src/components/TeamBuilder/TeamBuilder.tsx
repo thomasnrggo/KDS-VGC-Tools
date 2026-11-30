@@ -18,6 +18,7 @@ import { Textarea } from "../Textarea";
 import { toast } from "../Toast";
 import { IconName } from "@/enums";
 import { REGULATIONS } from "@/data/regulations";
+import { pickableRegulations } from "@/lib/regulationConfig";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useIsPhone } from "@/hooks/useIsPhone";
@@ -489,12 +490,14 @@ export function TeamBuilder({
               onChange={setRegulation}
               ariaLabel={t.common.regulation}
               title={t.teamBuilder.regulationHint}
-              options={REGULATIONS.map((option) => ({
+              options={pickableRegulations(isStaff).map((option) => ({
                 value: option.id,
                 // Phones: just "M-C", leaving the team name room.
                 label: isPhone
                   ? shortRegulationLabel(option.label)
-                  : t.common.regulationLabel(option.label),
+                  : option.status === "draft"
+                    ? t.common.draftRegulation(t.common.regulationLabel(option.label))
+                    : t.common.regulationLabel(option.label),
               }))}
               className="h-8 w-auto shrink-0 rounded-md bg-field px-2.5"
             />

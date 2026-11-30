@@ -238,8 +238,9 @@ service cloud.firestore {
     // — staff keep.
     match /appConfig/{docId} {
       allow read: if true;
-      allow write: if (docId == "featureFlags" && isAdmin())
-        || (docId != "featureFlags" && isStaff());
+      // Feature flags and regulations (Admin → Regulations) are admins' only.
+      allow write: if (docId in ["featureFlags", "regulations"] && isAdmin())
+        || (!(docId in ["featureFlags", "regulations"]) && isStaff());
     }
 
     // The metagame summary per regulation (see PLANNING.md's "Metagame

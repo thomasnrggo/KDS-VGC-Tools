@@ -65,3 +65,9 @@ export {
   deleteCollabTeam,
 } from "./collabTeams";
 export { logTeamActivity, subscribeTeamActivity, ACTIVITY_SHOWN } from "./teamActivity";
+export {
+  deleteRegulation,
+  getRegulationConfig,
+  saveRegulation,
+  setCurrentRegulation,
+} from "./regulationConfig";

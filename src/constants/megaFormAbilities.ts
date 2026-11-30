@@ -79,6 +79,8 @@ export const MEGA_FORM_ABILITY_BY_FORM_KEY: Record<string, string> = {
   "greninja-mega": "Protean",
   "gyarados-mega": "Mold Breaker",
   "hawlucha-mega": "No Guard",
+  // Champions (Regulation M-D, announced 2026-11-24): raises Defense by 2 when hit by a Water move.
+  "heatran-mega": "Water Compaction",
   "heracross-mega": "Skill Link",
   "houndoom-mega": "Solar Power",
   "kangaskhan-mega": "Parental Bond",

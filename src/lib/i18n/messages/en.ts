@@ -16,6 +16,7 @@ export const en = {
     poképaste: "Poképaste",
     regulation: "Regulation",
     /** A regulation's label ("Regulation M-C") in this language. */
+    draftRegulation: (label: string) => `${label} (draft)`,
     regulationLabel: (label: string) => label,
   },
   nav: {

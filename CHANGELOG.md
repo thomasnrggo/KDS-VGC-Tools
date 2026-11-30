@@ -10,6 +10,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.36 — 2026-11-30
+
+### Added
+
+- **Admin → Regulations.** Prepare a new regulation before it starts: create it as a draft copied from another (the current one, usually), then set its legal Pokémon (search to add; new ones are marked against the regulation it was copied from), held items and Berries, and which Mega Stones are on — every Pokémon with a Mega Evolution in the data offers its stone. A draft only shows to admins and moderators (marked "(draft)" in the regulation pickers); "Make current" makes it the regulation the whole app defaults to, on the day. The regulations in code (M-A, M-B, M-C) stay as they are and can be made current too. Saved to one settings doc the site reads on the server, so pages pick changes up within about 10 minutes.
+
+### Changed
+
+- **Mega Heatran's ability is Water Compaction** (Defense +2 when hit by a Water move), as announced for Regulation M-D. Mega Tatsugiri's new ability (Special Attack +1 on entry) isn't named officially yet, so it keeps its base ability for now.
+
 ## 0.3.35 — 2026-11-30
 
 ### Added

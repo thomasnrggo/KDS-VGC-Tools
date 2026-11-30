@@ -4,7 +4,8 @@ import { Select } from "@/components/Select";
 import { useState, type FormEvent } from "react";
 import { Modal } from "../Modal";
 import { useMessages } from "@/hooks/useLanguage";
-import { REGULATIONS } from "@/data/regulations";
+import { pickableRegulations } from "@/lib/regulationConfig";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { Button } from "@/components/Button";
 
 const INPUT_CLASSES =
@@ -24,6 +25,7 @@ export function CreateGroupDialog({
   onClose,
 }: CreateGroupDialogProps) {
   const t = useMessages();
+  const { isStaff } = useIsAdmin();
   const [name, setName] = useState("");
   const [regulationId, setRegulationId] = useState(defaultRegulationId);
   const [isSaving, setIsSaving] = useState(false);
@@ -66,7 +68,7 @@ export function CreateGroupDialog({
             variant="field"
             value={regulationId}
             onChange={setRegulationId}
-            options={REGULATIONS.map((regulation) => ({
+            options={pickableRegulations(isStaff).map((regulation) => ({
               value: regulation.id,
               label: t.common.regulationLabel(regulation.label),
             }))}

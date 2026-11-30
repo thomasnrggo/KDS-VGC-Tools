@@ -69,6 +69,13 @@ export const ADMIN_GROUPS: AdminGroup[] = [
     label: "Site",
     sections: [
       {
+        href: "/admin/regulations",
+        label: "Regulations",
+        description:
+          "Prepare a new regulation as a draft — its Pokémon, items and Mega Stones — and choose the current one.",
+        adminOnly: true,
+      },
+      {
         href: "/admin/features",
         label: "Features",
         description: "Turn sections and previews on or off for everyone.",
