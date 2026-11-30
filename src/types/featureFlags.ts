@@ -21,6 +21,8 @@ export interface FeatureFlags {
   teamThreats: boolean;
   /** Not a section: the team page's archetype badge, a preview (docs/archetypes.md). */
   teamArchetype: boolean;
+  /** Not a section: the Damage Calculator's 2v2 mode, a preview (src/lib/damage/doublesTurn.ts). */
+  calc2v2: boolean;
 }
 
 /**
@@ -38,4 +40,5 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   teamLibrary: false,
   teamThreats: false,
   teamArchetype: false,
+  calc2v2: false,
 };

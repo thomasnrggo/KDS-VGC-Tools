@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.35 — 2026-11-30
+
+### Added
+
+- **Damage Calculator: 2v2 mode (preview, behind the `calc2v2` flag).** A 1v1 / 2v2 switch over the calculator; 2v2 takes two of each side's roster and plays one turn: the four in move order (priority, then Speed — Tailwind from the Field, a Trick Room switch), what each side's two do together to each of the other's ("Both on Incineroar: Close Combat + Wave Crash, together 106 – 125% — KO"), and the turn as it goes — Fake Out first (its target doesn't move), Intimidate on entry (White Herb and the abilities that block it counted), spread moves hitting both at ×0.75, each side on its target (auto: one it can KO, the faster first) and a Pokémon fainted before its turn not moving — with the HP left. A Roll switch picks the damage roll. Protect, switching, redirection and recovery aren't modelled. Staff see it (with the "in development" banner) until the flag is turned on in Admin → Features.
+
 ## 0.3.34 — 2026-11-29
 
 ### Added

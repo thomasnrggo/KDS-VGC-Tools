@@ -9,6 +9,10 @@ import { useGroupOpponents } from "@/hooks/useGroupOpponents";
 import { useCalcSets, type SavedSetRef } from "@/hooks/useCalcSets";
 import { readDefenderDraft, writeDefenderDraft } from "./defenderDraftStore";
 import { MobileRosterBar } from "./MobileRosterBar";
+import { DoublesTurnPanel } from "./DoublesTurnPanel";
+import { useFeatureFlags } from "@/hooks/useFeatureFlags";
+import { useIsAdmin } from "@/hooks/useIsAdmin";
+import { useStaffPreview } from "@/hooks/useStaffPreview";
 import { speciesIdentity } from "@/lib/teamIdentity";
 import { hasSavedCalc } from "@/lib/teamCalcs";
 import { generateId } from "@/lib/id";
@@ -200,6 +204,13 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
     if (auraFromMega && !otherSideHasAura) setFairyAura(false);
   }
   const [gravity, setGravity] = useState(false);
+  // 1v1 (the calculator) or 2v2 (one turn of two each — a preview behind its flag).
+  const [calcMode, setCalcMode] = useState<"1v1" | "2v2">("1v1");
+  const { flags } = useFeatureFlags();
+  const { isStaff } = useIsAdmin();
+  const can2v2 = flags.calc2v2 || isStaff;
+  const is2v2 = can2v2 && calcMode === "2v2";
+  useStaffPreview(is2v2 && !flags.calc2v2);
   const [isFieldOpen, setIsFieldOpen] = useState(false);
   // Below lg the two sides are tabs: only the open side's moves and panel show.
   const [openSide, setOpenSide] = useState<"attacker" | "defender">("attacker");
@@ -1056,7 +1067,33 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
         </Drawer>
       </nav>
 
-      {(attackerPokemon || defenderPokemon) && (
+      {can2v2 && (
+        <div role="radiogroup" aria-label={t.calc.modeLabel} className="flex gap-1.5 self-start">
+          {(["1v1", "2v2"] as const).map((mode) => (
+            <TogglePill
+              key={mode}
+              role="radio"
+              aria-checked={calcMode === mode}
+              active={calcMode === mode}
+              onClick={() => setCalcMode(mode)}
+              className="px-3.5 py-1 text-sm"
+            >
+              {mode === "1v1" ? t.calc.mode1v1 : t.calc.mode2v2}
+            </TogglePill>
+          ))}
+        </div>
+      )}
+
+      {is2v2 && (
+        <DoublesTurnPanel
+          yourRoster={attackerSidebar.map((entry) => entry.pokemon)}
+          theirRoster={defenderSidebar.map((entry) => entry.pokemon)}
+          field={{ weather, terrain, fairyAura, gravity }}
+          tailwind={{ yours: attackerSide.tailwind, theirs: defenderSide.tailwind }}
+        />
+      )}
+
+      {!is2v2 && (attackerPokemon || defenderPokemon) && (
         <div className={cn("grid grid-cols-1 gap-4", THREE_COLUMNS)}>
           <MoveList
             className={moveListClass("attacker")}
