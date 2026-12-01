@@ -10,6 +10,22 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.38 — 2026-12-01
+
+### Added
+
+- **Team Builder: calcs travel with your sets.** Using one of "Your sets" (a Pokémon as you built it on another team) now also brings the calcs that team saved for it — each line once, flagged "Set changed" if they don't match the set you end up with; the set's row says how many ("· 5 calcs") and a toast confirms what came over.
+- **Team Builder: a Calcs view.** Beside Analysis and Calculator, the builder's panel has "Calcs": the Pokémon you're editing in the grouped By KO view from the team page — offensive and defensive, OHKO to 4HKO+ one under another (empty groups left out), with the roll switch, "Set changed" flags and the tile popover — following whichever Pokémon you open. Your saved calcs first: Meta calcs start off there (one tap turns them on).
+- **Team Builder: several opponents in the calculator panel.** The opponent now has a roster strip like the Damage Calculator's: "+" adds another, the save icon keeps a copy, and each opponent keeps its own set, boosts and Mega toggle while you switch between them (Rillaboom and Sneasler for your Incineroar, say). Import of a whole team fills the strip. Kept for the session.
+
+### Changed
+
+- **The team switcher moved from the header to the Matchup Planner.** The header no longer shows your active team's six Pokémon; on the Matchup Planner the toolbar now reads "Planning [your team] vs [My opponents] [Regulation]" — the team pill opens your teams for the page's regulation (plus "Manage teams in My Teams"). Phones keep the bottom team bar there.
+
+### Fixed
+
+- **Calc tiles keep one height.** A long move name ("High Horsepower") now stays on one line, cut with "…", instead of making its tile taller than the others; the full name shows on hover and in the tile's popover.
+
 ## 0.3.37 — 2026-11-30
 
 ### Changed

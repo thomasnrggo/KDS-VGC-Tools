@@ -40,6 +40,7 @@ export const en = {
     switchTeamCurrent: (name: string) => `Switch team (currently ${name})`,
     mobileTeamSwitcher: "Mobile team switcher",
     noTeamsForRegulation: "No teams for this regulation yet.",
+    manageTeams: "Manage teams in My Teams",
     editNamed: (name: string) => `Edit ${name}`,
     removeNamed: (name: string) => `Remove ${name}`,
     regulationMismatch: (name: string) =>
@@ -782,6 +783,8 @@ export const en = {
     choiceScarfSpeed: (item: string) => `Includes ${item}'s ×1.5 Speed boost`,
   },
   opponents: {
+    planning: "Planning",
+    versus: "vs",
     title: "Opposing Teams",
     moreOptions: "More opponent options",
     loadDefaultSet: (label: string, isCurrent: boolean) =>
@@ -1733,6 +1736,10 @@ export const en = {
     noSuperEffective: "Can't hit SE",
     coverageFine: "No typing holes",
     ownSetsCount: (count: number) => `Your sets · ${count}`,
+    setCalcs: (count: number) => `${count} calc${count === 1 ? "" : "s"}`,
+    setCalcsCarried: (count: number) =>
+      `Set used — its ${count} calc${count === 1 ? "" : "s"} came with it`,
+    calcsHint: "The open Pokémon's saved calcs and meta calcs, grouped by hits to KO",
     ownSets: "Your sets",
     ownSetsHint: "— this Pokémon on your other teams",
     noItem: "No item",
@@ -1812,7 +1819,7 @@ export const en = {
     calculator: "Calculator",
     calculatorHint: "Calc the Pokémon you're editing against an opponent you set up",
     panel: "Panel",
-    panelModes: { analysis: "Analysis", calculator: "Calculator" },
+    panelModes: { analysis: "Analysis", calculator: "Calculator", calcs: "Calcs" },
     panelTitle: (team: string) => `${team}: analysis and calculator`,
     calcPickPokemon: "Pick a Pokémon in the builder: it's your side of the calc.",
     calcYourMoves: (name: string) => `${name}'s moves`,

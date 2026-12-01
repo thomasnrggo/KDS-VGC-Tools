@@ -7,7 +7,6 @@ import { useMessages, usePokemonText } from "@/hooks/useLanguage";
 import { calculateDamage } from "@/lib/damage/calculateDamage";
 import { generateId } from "@/lib/id";
 import { hasSavedCalc } from "@/lib/teamCalcs";
-import { speciesIdentity } from "@/lib/teamIdentity";
 import type { StatOverrides } from "@/lib/stats/applyStatOverrides";
 import { IconName } from "@/enums";
 import { TogglePill } from "../Button";
@@ -16,6 +15,7 @@ import { toast } from "../Toast";
 import { DEFAULT_SPECIES_KEY, buildCustomPokemon } from "../PokemonEditor";
 import {
   DEFAULT_BATTLE_STATE,
+  MAX_SIDEBAR_POKEMON,
   RosterPokemonPicker,
   type PokemonBattleState,
   type SidebarEntry,
@@ -35,10 +35,28 @@ import {
   type SaveCalcTarget,
   type SideConditions,
 } from "../DamageCalculator/calcShared";
+import { speciesIdentity } from "@/lib/teamIdentity";
 
 const NO_OVERRIDES: StatOverrides = {};
 
 type Selection = { side: "attacker" | "defender"; move: string };
+
+/** One opponent in the panel's roster: its set, and its own Mega toggle, boosts and stat overrides. */
+interface OpponentSlot {
+  entry: SidebarEntry;
+  mega: boolean;
+  state: PokemonBattleState;
+  overrides: StatOverrides;
+}
+
+function newOpponentSlot(): OpponentSlot {
+  return {
+    entry: { pokemon: buildCustomPokemon(DEFAULT_SPECIES_KEY), isCustom: true },
+    mega: true,
+    state: DEFAULT_BATTLE_STATE,
+    overrides: NO_OVERRIDES,
+  };
+}
 
 interface BuilderCalculatorProps {
   team: Team;
@@ -62,13 +80,31 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
   const text = usePokemonText();
   const calcSets = useCalcSets();
 
-  const [opponent, setOpponent] = useState<SidebarEntry>(() => ({
-    pokemon: buildCustomPokemon(DEFAULT_SPECIES_KEY),
-    isCustom: true,
-  }));
-  const [opponentMega, setOpponentMega] = useState(true);
-  const [opponentState, setOpponentState] = useState<PokemonBattleState>(DEFAULT_BATTLE_STATE);
-  const [opponentOverrides, setOpponentOverrides] = useState<StatOverrides>(NO_OVERRIDES);
+  // The opponents (up to MAX_SIDEBAR_POKEMON), each with its own set, boosts
+  // and Mega toggle — kept while you switch between them in the roster strip.
+  const [opponents, setOpponents] = useState<OpponentSlot[]>(() => [newOpponentSlot()]);
+  const [opponentIndex, setOpponentIndex] = useState(0);
+  const currentIndex = Math.min(opponentIndex, opponents.length - 1);
+  const current = opponents[currentIndex];
+  const opponent = current.entry;
+  const opponentMega = current.mega;
+  const opponentState = current.state;
+  const opponentOverrides = current.overrides;
+  function patchCurrent(patch: Partial<OpponentSlot>) {
+    setOpponents((list) =>
+      list.map((slot, index) => (index === currentIndex ? { ...slot, ...patch } : slot)),
+    );
+  }
+  function setOpponent(update: (entry: SidebarEntry) => SidebarEntry) {
+    setOpponents((list) =>
+      list.map((slot, index) =>
+        index === currentIndex ? { ...slot, entry: update(slot.entry) } : slot,
+      ),
+    );
+  }
+  const setOpponentMega = (mega: boolean) => patchCurrent({ mega });
+  const setOpponentState = (state: PokemonBattleState) => patchCurrent({ state });
+  const setOpponentOverrides = (overrides: StatOverrides) => patchCurrent({ overrides });
   const [selectedMove, setSelectedMove] = useState<Selection | null>(null);
 
   // Your side's crits and hit counts (set on its move rows) belong to the
@@ -104,10 +140,12 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
   }
 
   function setOpponentPokemon(next: ParsedPokemon, fromSet?: SavedSetRef) {
-    setOpponent({ pokemon: next, isCustom: true, fromSet });
+    patchCurrent({
+      entry: { pokemon: next, isCustom: true, fromSet },
+      state: DEFAULT_BATTLE_STATE,
+      overrides: NO_OVERRIDES,
+    });
     setSelectedMove(null);
-    setOpponentState(DEFAULT_BATTLE_STATE);
-    setOpponentOverrides(NO_OVERRIDES);
     applyEntryAbility(next, opponentMega);
   }
 
@@ -230,17 +268,53 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
           {t.teamBuilder.calcOpponent}
         </h3>
         <RosterPokemonPicker
-          single
           title={t.teamBuilder.calcOpponent}
-          sidebar={[opponent]}
-          selectedIndex={0}
-          onSelectIndex={() => {}}
-          onAddPokemon={setOpponentPokemon}
+          sidebar={opponents.map((slot) => slot.entry)}
+          selectedIndex={currentIndex}
+          onSelectIndex={(index) => {
+            setOpponentIndex(index);
+            setSelectedMove(null);
+          }}
+          // A new opponent beside the others (the roster strip's "+").
+          onAddPokemon={(mon, fromSet) => {
+            if (opponents.length >= MAX_SIDEBAR_POKEMON) return;
+            setOpponents([
+              ...opponents,
+              { ...newOpponentSlot(), entry: { pokemon: mon, isCustom: true, fromSet } },
+            ]);
+            setOpponentIndex(opponents.length);
+            setSelectedMove(null);
+            applyEntryAbility(mon, true);
+          }}
           onReplacePokemon={setOpponentPokemon}
           onLinkSet={(fromSet) => setOpponent((entry) => ({ ...entry, fromSet }))}
-          onSaveToSidebar={() => {}}
-          onImportTeam={([first]) => first && setOpponentPokemon(first)}
-          onRemovePokemon={() => {}}
+          // Keeps a copy of this opponent beside it, to switch between them.
+          onSaveToSidebar={() => {
+            if (opponents.length >= MAX_SIDEBAR_POKEMON) return;
+            setOpponents([
+              ...opponents,
+              { ...current, entry: { ...current.entry, fromSet: undefined } },
+            ]);
+            setOpponentIndex(opponents.length);
+            setSelectedMove(null);
+          }}
+          onImportTeam={(list) => {
+            if (list.length === 0) return;
+            setOpponents(
+              list
+                .slice(0, MAX_SIDEBAR_POKEMON)
+                .map((mon) => ({ ...newOpponentSlot(), entry: { pokemon: mon, isCustom: true } })),
+            );
+            setOpponentIndex(0);
+            setSelectedMove(null);
+          }}
+          onRemovePokemon={(index) => {
+            setOpponents(
+              opponents.length <= 1 ? [newOpponentSlot()] : opponents.filter((_, i) => i !== index),
+            );
+            setOpponentIndex(Math.max(0, currentIndex >= index ? currentIndex - 1 : currentIndex));
+            setSelectedMove(null);
+          }}
           mega={opponentMega}
           onMegaChange={(mega) => {
             setOpponentMega(mega);

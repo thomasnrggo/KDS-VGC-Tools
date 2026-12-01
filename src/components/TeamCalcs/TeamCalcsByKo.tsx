@@ -141,8 +141,12 @@ function KoTile({
           <NoSpriteTitles>
             <PokemonSprite species={entry.species} size={40} />
           </NoSpriteTitles>
-          <span className="line-clamp-2 text-[11px] leading-tight text-zinc-700">
-            {entry.move ? text.move(entry.move) : ""}
+          {/* One line, so every tile is the same height; the full name is in the title and popover. */}
+          <span
+            title={entry.move ? text.move(entry.move) : undefined}
+            className="w-full truncate px-1 text-[11px] leading-tight text-zinc-700"
+          >
+            {entry.move ? text.move(entry.move) : "\u00a0"}
           </span>
           <span className="h-2 w-[4.5rem] overflow-hidden rounded-full bg-zinc-300">
             <span className={cn("block h-full", hpTone(left))} style={{ width: `${left}%` }} />
@@ -188,26 +192,29 @@ function KoColumns({
   side,
   roll,
   onRemove,
+  embedded,
 }: {
   entries: KoEntry[];
   side: TeamCalcSide;
   roll: Roll;
   onRemove?: (id: string) => void;
+  /** In a panel: the groups one under another, empty ones left out. */
+  embedded?: boolean;
 }) {
   const t = useMessages();
   return (
-    <div className="grid grid-cols-1 gap-2 md:grid-cols-4">
+    <div className={cn("grid gap-2", embedded ? "grid-cols-1" : "grid-cols-1 md:grid-cols-4")}>
       {KO_GROUPS.map((group) => {
         const inGroup = entries
           .filter((entry) => rollGroup(entry, roll) === group)
           .sort((a, b) => rollPercent(b.min, b.max, roll) - rollPercent(a.min, a.max, roll));
         return (
-          // Empty groups take no room on phones, where the groups stack.
+          // Empty groups take no room where the groups stack (phones, a panel).
           <div
             key={group}
             className={cn(
               "min-w-0 flex-col gap-2",
-              inGroup.length === 0 ? "hidden md:flex" : "flex",
+              inGroup.length > 0 ? "flex" : embedded ? "hidden" : "hidden md:flex",
             )}
           >
             <h5 className={cn("rounded px-2 py-0.5 text-xs font-semibold", SIDE_TONE[side].column)}>
@@ -271,6 +278,13 @@ interface TeamCalcsByKoProps {
   onClearCalcs?: (ids: string[], name: string | null) => void;
   /** Removes a saved calc — offered in its tile's popover when given. */
   onRemoveCalc?: (id: string) => void;
+  /**
+   * Inside another view (the Team Builder's panel): the Pokémon shown is
+   * `pickedIndex` (the one open there) — no roster picker or phone bar of
+   * its own, no sprite or name — and the KO groups one under another.
+   */
+  embedded?: boolean;
+  pickedIndex?: number;
 }
 
 /** How one of yours fares against the searched Pokémon: it can OHKO it, it can be OHKO'd by it — each with what says so. */
@@ -301,6 +315,8 @@ export function TeamCalcsByKo({
   onShowMetaChange,
   onClearCalcs,
   onRemoveCalc,
+  embedded = false,
+  pickedIndex,
 }: TeamCalcsByKoProps) {
   const t = useMessages();
   const text = usePokemonText();
@@ -315,7 +331,7 @@ export function TeamCalcsByKo({
   );
   // The roster, then "Other" when some calcs are filed under no team Pokémon.
   const choices = others.length > 0 ? teamPokemon.length + 1 : teamPokemon.length;
-  const index = Math.min(picked, Math.max(0, choices - 1));
+  const index = Math.min(pickedIndex ?? picked, Math.max(0, choices - 1));
   const mon: ParsedPokemon | null = teamPokemon[index] ?? null;
 
   const ownCalcs = mon ? calcs.filter((calc) => calc.species === rosterIdentities[index]) : others;
@@ -429,12 +445,17 @@ export function TeamCalcsByKo({
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 md:items-start md:justify-between md:gap-x-4">
           <div className="ml-auto flex min-w-0 items-center gap-3 md:ml-0 md:flex-1">
             {mon && (
-              <span className="hidden md:block">
+              <span className={cn("hidden", !embedded && "md:block")}>
                 <PokemonSprite species={mon.species} item={mon.item} size={64} />
               </span>
             )}
             <div className="flex min-w-0 flex-col gap-1.5">
-              <h3 className="hidden flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm font-semibold tracking-wide text-zinc-700 uppercase md:flex">
+              <h3
+                className={cn(
+                  "hidden flex-wrap items-baseline gap-x-2 gap-y-0.5 text-sm font-semibold tracking-wide text-zinc-700 uppercase",
+                  !embedded && "md:flex",
+                )}
+              >
                 {mon ? text.species(mon.species) : t.pokemonCard.otherPokemon}
                 {showMeta && mon && (
                   <span className="hidden text-xs font-normal tracking-normal text-zinc-500 normal-case sm:inline">
@@ -514,7 +535,7 @@ export function TeamCalcsByKo({
                 ))}
               </div>
               <div
-                className="hidden gap-1.5 md:flex md:flex-wrap"
+                className={cn("hidden gap-1.5 md:flex md:flex-wrap", embedded && "md:hidden")}
                 role="radiogroup"
                 aria-label={t.pokemonCard.calcsPickPokemon}
               >
@@ -616,7 +637,13 @@ export function TeamCalcsByKo({
                       : t.pokemonCard.defensiveDirection(text.species(mon.species)))}
                 </span>
               </h4>
-              <KoColumns entries={sideEntries} side={side} roll={roll} onRemove={onRemoveCalc} />
+              <KoColumns
+                entries={sideEntries}
+                side={side}
+                roll={roll}
+                onRemove={onRemoveCalc}
+                embedded={embedded}
+              />
             </div>
           );
         })}
@@ -637,13 +664,15 @@ export function TeamCalcsByKo({
           </div>
         )}
       </section>
-      <MobileCalcsRosterBar
-        teamPokemon={teamPokemon}
-        verdicts={verdicts}
-        selected={index}
-        hasOther={others.length > 0}
-        onSelect={setPicked}
-      />
+      {!embedded && (
+        <MobileCalcsRosterBar
+          teamPokemon={teamPokemon}
+          verdicts={verdicts}
+          selected={index}
+          hasOther={others.length > 0}
+          onSelect={setPicked}
+        />
+      )}
     </div>
   );
 }

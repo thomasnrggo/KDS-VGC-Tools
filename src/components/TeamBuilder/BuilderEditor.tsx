@@ -329,6 +329,8 @@ interface BuilderEditorProps {
   actions?: ReactNode;
   /** Your sets of this Pokémon from your other teams — offered above the form (see OwnSets). */
   ownSets?: OwnTeamSet[];
+  /** Uses one of them: the set, and its calcs onto this team. Omitted: just the set. */
+  onUseOwnSet?: (set: OwnTeamSet) => void;
 }
 
 /**
@@ -347,6 +349,7 @@ export function BuilderEditor({
   onChange,
   actions,
   ownSets = [],
+  onUseOwnSet,
 }: BuilderEditorProps) {
   const t = useMessages();
   const text = usePokemonText();
@@ -1157,7 +1160,13 @@ export function BuilderEditor({
   );
   // Its nickname: free text, saved as typed (empty removes it) — not part of the Enter flow.
   // Your sets of this Pokémon on your other teams — a chip that opens them, when there are any.
-  const ownSetsButton = <OwnSetsButton sets={ownSets} current={pokemon} onUse={onChange} />;
+  const ownSetsButton = (
+    <OwnSetsButton
+      sets={ownSets}
+      current={pokemon}
+      onUse={(set) => (onUseOwnSet ? onUseOwnSet(set) : onChange(set.pokemon))}
+    />
+  );
   const abilityField = (
     <label className={fieldRow}>
       <span className={rowTitle}>{t.editor.ability}</span>

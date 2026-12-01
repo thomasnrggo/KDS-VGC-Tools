@@ -9,6 +9,7 @@ import { useGroupOpponents } from "@/hooks/useGroupOpponents";
 import { useMessages } from "@/hooks/useLanguage";
 import { setPlannerSource, usePlannerSource } from "@/hooks/usePlannerSource";
 import { MyTeamHeader } from "@/components/MyTeamHeader";
+import { TeamPicker } from "@/components/TeamPicker";
 import { OpponentsSection } from "@/components/OpponentsSection";
 import {
   AddFromListDialog,
@@ -174,6 +175,14 @@ export default function MatchupPlanner() {
             key={group ? group.id : "personal"}
             source={group ? groupList : personal}
             title={title}
+            teamPicker={
+              <TeamPicker
+                teams={activeTeams}
+                activeTeamId={activeTeamId}
+                regulationId={selectedRegulationId}
+                onSelect={setActiveTeamId}
+              />
+            }
             banner={banner}
             regulationLocked={!!group}
             canClearAll={!group || group.ownerUid === user?.uid}

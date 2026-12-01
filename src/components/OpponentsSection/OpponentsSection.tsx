@@ -49,6 +49,8 @@ interface OpponentsSectionProps {
   source: OpponentListSource;
   /** Replaces the "Opposing Teams" heading — the planner puts its list switcher here. */
   title?: ReactNode;
+  /** The team you plan with (TeamPicker): the header row reads "Planning [team] vs [list]" — wide screens; phones have the bottom bar. */
+  teamPicker?: ReactNode;
   /** Shown under the header row — a prep group's bar. */
   banner?: ReactNode;
   /** A prep group belongs to one regulation: shown, not switchable. */
@@ -212,6 +214,7 @@ function OpponentsMoreMenu({
 export function OpponentsSection({
   source,
   title,
+  teamPicker,
   banner,
   regulationLocked = false,
   canClearAll = true,
@@ -716,12 +719,20 @@ export function OpponentsSection({
 
       {/* Desktop: unchanged single-row layout. */}
       <div className="hidden items-center justify-between md:flex">
+        {/* "Planning [your team] vs [this list]" — what the cards below plan. */}
         <div className="flex items-center gap-3">
+          {teamPicker && (
+            <>
+              <span className="text-xl font-semibold text-zinc-500">{t.opponents.planning}</span>
+              {teamPicker}
+              <span className="text-xl font-semibold text-zinc-500">{t.opponents.versus}</span>
+            </>
+          )}
           <h2 className="text-xl font-semibold text-zinc-900">{title ?? t.opponents.title}</h2>
           {regulationControl}
         </div>
         {!isAdding && !isBulkImporting && (
-          <div className="flex gap-2">
+          <div className="flex items-center gap-2">
             {reverseButton}
             <Button onClick={startAdding}>{t.opponents.add}</Button>
             <OpponentsMoreMenu

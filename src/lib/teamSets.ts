@@ -1,13 +1,17 @@
 import { speciesIdentity } from "@/lib/teamIdentity";
 import { normalizeSpeciesKey } from "@/lib/species/normalize";
 import { parseStatPoints } from "@/lib/stats/calculateFinalStats";
-import type { ParsedPokemon, Team } from "@/types";
+import type { ParsedPokemon, Team, TeamCalc } from "@/types";
 
 /** One of your sets of a Pokémon, from your teams — the same set on several teams once. */
 export interface OwnTeamSet {
   pokemon: ParsedPokemon;
   /** The teams it's on (names), the most recently edited first. */
   teams: string[];
+  /** The same teams' ids. */
+  teamIds: string[];
+  /** The calcs those teams saved for this Pokémon (each line once) — carried over when the set is used. */
+  calcs: TeamCalc[];
   /** Whether all of them are archived (listed after the active ones). */
   archived: boolean;
 }
@@ -74,13 +78,20 @@ export function setsFromOwnTeams(
       if (!(mon.moves ?? []).some(Boolean)) continue;
       const signature = setSignature(mon);
       const found = bySignature.get(signature);
+      const teamCalcs = (team.calcs ?? []).filter((calc) => calc.species === identity);
       if (found) {
-        if (!found.teams.includes(team.name)) found.teams.push(team.name);
+        if (!found.teamIds.includes(team.id)) {
+          found.teams.push(team.name);
+          found.teamIds.push(team.id);
+          found.calcs.push(...teamCalcs);
+        }
         found.archived &&= !!team.archivedAt;
       } else {
         bySignature.set(signature, {
           pokemon: mon,
           teams: [team.name],
+          teamIds: [team.id],
+          calcs: [...teamCalcs],
           archived: !!team.archivedAt,
           updatedAt: team.updatedAt,
         });
@@ -91,7 +102,24 @@ export function setsFromOwnTeams(
     .sort(
       (a, b) => Number(a.archived) - Number(b.archived) || b.updatedAt.localeCompare(a.updatedAt),
     )
-    .map(({ pokemon, teams: names, archived }) => ({ pokemon, teams: names, archived }));
+    .map(({ pokemon, teams: names, teamIds, calcs, archived }) => ({
+      pokemon,
+      teams: names,
+      teamIds,
+      calcs: uniqueCalcs(calcs),
+      archived,
+    }));
+}
+
+/** Calcs with each line once (the same calc saved on two teams). */
+function uniqueCalcs(calcs: TeamCalc[]): TeamCalc[] {
+  const seen = new Set<string>();
+  return calcs.filter((calc) => {
+    const key = `${calc.side}|${calc.text.replace(/\s+/g, " ").trim()}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
 }
 
 /** Whether `mon` is that set already (the slot holds it). */

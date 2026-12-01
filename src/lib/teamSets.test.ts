@@ -63,3 +63,33 @@ describe("setsFromOwnTeams", () => {
     expect(isSameSet(null, INCINEROAR)).toBe(false);
   });
 });
+
+describe("calcs carried with a set", () => {
+  const calc = (id: string, text: string) => ({
+    id,
+    text,
+    species: "incineroar",
+    side: "offensive" as const,
+  });
+  it("brings each team's calcs for that Pokémon, each line once", () => {
+    const line =
+      "0 Atk Incineroar Flare Blitz vs. 0 HP / 0 Def Sneasler: 1-2 (73.2 - 86.6%) -- guaranteed 2HKO";
+    const teams = [
+      team("a", "One", [INCINEROAR], {
+        calcs: [calc("1", line)],
+        updatedAt: "2026-11-20T00:00:00Z",
+      }),
+      team("b", "Two", [{ ...INCINEROAR }], {
+        calcs: [
+          calc("2", line),
+          calc("3", line.replace("Sneasler", "Kingambit")),
+          { ...calc("4", "x"), species: "sneasler" },
+        ],
+        updatedAt: "2026-11-25T00:00:00Z",
+      }),
+    ];
+    const [set] = setsFromOwnTeams(teams, "Incineroar");
+    expect(set.teamIds).toEqual(["b", "a"]);
+    expect(set.calcs.map((c) => c.id)).toEqual(["2", "3"]);
+  });
+});

@@ -11,6 +11,7 @@ import { BuilderEditor } from "./BuilderEditor";
 import { BuilderCoverage } from "./BuilderCoverage";
 import { TeamThreats } from "../TeamThreats";
 import { BuilderCalculator } from "./BuilderCalculator";
+import { TeamCalcsByKo } from "../TeamCalcs";
 import { SidePanel } from "../SidePanel";
 import { PokemonSprite } from "../PokemonSprite";
 import { shortRegulationLabel } from "../TeamRegulationTags";
@@ -25,6 +26,9 @@ import { useIsPhone } from "@/hooks/useIsPhone";
 import { useMessages, usePokemonText } from "@/hooks/useLanguage";
 import { useMyTeams } from "@/hooks/useMyTeams";
 import { setsFromOwnTeams } from "@/lib/teamSets";
+import { generateId } from "@/lib/id";
+import { hasSavedCalc } from "@/lib/teamCalcs";
+import { speciesIdentity } from "@/lib/teamIdentity";
 import { formatPokemonPaste, formatTeamPaste } from "@/lib/formatPokemonPaste";
 import { parseTeam } from "@/lib/parseTeam";
 import { getRegulationLegalityIssues } from "@/lib/regulationLegality";
@@ -69,8 +73,8 @@ interface TeamBuilderProps {
  * keyboard (Ctrl/⌘+C and Ctrl/⌘+V outside a text field).
  */
 /** What the panel beside the builder shows. */
-type PanelMode = "analysis" | "calculator";
-const PANEL_MODES: PanelMode[] = ["analysis", "calculator"];
+type PanelMode = "analysis" | "calculator" | "calcs";
+const PANEL_MODES: PanelMode[] = ["analysis", "calculator", "calcs"];
 
 export function TeamBuilder({
   team,
@@ -114,6 +118,10 @@ export function TeamBuilder({
   // here) — a preview behind its flag, always there for the admin.
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [panelMode, setPanelMode] = useState<PanelMode>("analysis");
+  // The Calcs view's switches (as on the team page's Calcs tab).
+  const [showSavedCalcs, setShowSavedCalcs] = useState(true);
+  // Your saved calcs first: the meta's are off until asked for.
+  const [showMetaCalcs, setShowMetaCalcs] = useState(false);
   // Kept once opened, so the opponent set up there survives a look at the analysis.
   const [hasCalculator, setHasCalculator] = useState(false);
   const { flags } = useFeatureFlags();
@@ -438,6 +446,28 @@ export function TeamBuilder({
           <BuilderCalculator team={team} pokemon={selected} slot={index} onChange={onChange} />
         </div>
       )}
+      {/* The open Pokémon's calcs, grouped by KO — the team page's Calcs tab for this slot. */}
+      {panelMode === "calcs" && (
+        <TeamCalcsByKo
+          embedded
+          pickedIndex={index}
+          calcs={team.calcs ?? []}
+          allCalcs={team.calcs ?? []}
+          teamPokemon={pokemon}
+          searchTerms={[]}
+          regulationId={regulation.id}
+          showSaved={showSavedCalcs}
+          showMeta={showMetaCalcs}
+          onShowSavedChange={setShowSavedCalcs}
+          onShowMetaChange={setShowMetaCalcs}
+          onRemoveCalc={(id) =>
+            onChange((current) => ({
+              ...current,
+              calcs: (current.calcs ?? []).filter((calc) => calc.id !== id),
+            }))
+          }
+        />
+      )}
     </div>
   );
 
@@ -542,11 +572,19 @@ export function TeamBuilder({
                     aria-pressed={isShown}
                     onClick={() => togglePanel(mode)}
                     title={
-                      mode === "analysis" ? t.teamBuilder.analyzeHint : t.teamBuilder.calculatorHint
+                      mode === "analysis"
+                        ? t.teamBuilder.analyzeHint
+                        : mode === "calculator"
+                          ? t.teamBuilder.calculatorHint
+                          : t.teamBuilder.calcsHint
                     }
                     className="px-3 py-1"
                   >
-                    {mode === "analysis" ? t.teamBuilder.analyze : t.teamBuilder.calculator}
+                    {mode === "analysis"
+                      ? t.teamBuilder.analyze
+                      : mode === "calculator"
+                        ? t.teamBuilder.calculator
+                        : t.teamBuilder.panelModes.calcs}
                   </Button>
                 );
               })}
@@ -693,6 +731,22 @@ export function TeamBuilder({
             regulation={regulation}
             onChange={putSelected}
             ownSets={ownSets}
+            // A set from another team brings the calcs saved with it there (each line once).
+            onUseOwnSet={(set) => {
+              putSelected(set.pokemon);
+              const species = speciesIdentity(set.pokemon.species);
+              onChange((current) => {
+                const existing = current.calcs ?? [];
+                const carried = set.calcs
+                  .filter((calc) => !hasSavedCalc(existing, species, calc.text))
+                  .map((calc) => ({ ...calc, id: generateId(), species }));
+                return carried.length > 0
+                  ? { ...current, calcs: [...existing, ...carried] }
+                  : current;
+              });
+              if (set.calcs.length > 0)
+                toast.success(t.teamBuilder.setCalcsCarried(set.calcs.length));
+            }}
             // The slot's own actions (like Showdown's Copy / Import / Delete), beside the stats heading.
             actions={
               <div className="flex items-center gap-1">

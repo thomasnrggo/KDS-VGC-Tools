@@ -153,7 +153,6 @@ function TeamSwitcherRow({
 export function MyTeamHeader({
   teams,
   activeTeamId,
-  isLoading,
   addTeam,
   editTeam,
   removeTeam,
@@ -168,12 +167,9 @@ export function MyTeamHeader({
   const t = useMessages();
   const [modalMode, setModalMode] = useState<"add" | "edit" | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [isTeamMenuOpen, setIsTeamMenuOpen] = useState(false);
   const [isMobileTeamDrawerOpen, setIsMobileTeamDrawerOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
   const mobileTeamNavRef = useRef<HTMLElement>(null);
   const headerRef = useRef<HTMLElement>(null);
 
@@ -206,31 +202,6 @@ export function MyTeamHeader({
   const visibleNavLinks = NAV_LINKS.filter(
     (link) => link.flagKey === null || flags[link.flagKey] || isStaff,
   );
-
-  useEffect(() => {
-    if (!isTeamMenuOpen) return;
-
-    function handlePointerDown(event: PointerEvent) {
-      const target = event.target as Node;
-      const clickedTrigger = menuRef.current?.contains(target);
-      const clickedDropdown = dropdownRef.current?.contains(target);
-      if (!clickedTrigger && !clickedDropdown) {
-        setIsTeamMenuOpen(false);
-      }
-    }
-    function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") {
-        setIsTeamMenuOpen(false);
-      }
-    }
-
-    document.addEventListener("pointerdown", handlePointerDown);
-    document.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.removeEventListener("pointerdown", handlePointerDown);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [isTeamMenuOpen]);
 
   // The phone menu covers everything under the header row, so there's no
   // "outside" to click — only Escape, plus the menu button and the links.
@@ -296,21 +267,18 @@ export function MyTeamHeader({
 
   function selectTeam(id: string) {
     setActiveTeamId(id);
-    setIsTeamMenuOpen(false);
     setIsMobileTeamDrawerOpen(false);
   }
 
   function openAddModal() {
     setEditingId(null);
     setModalMode("add");
-    setIsTeamMenuOpen(false);
     setIsMobileTeamDrawerOpen(false);
   }
 
   function openEditModal(id: string) {
     setEditingId(id);
     setModalMode("edit");
-    setIsTeamMenuOpen(false);
     setIsMobileTeamDrawerOpen(false);
   }
 
@@ -332,7 +300,6 @@ export function MyTeamHeader({
 
   function requestRemove(id: string) {
     setConfirmDeleteId(id);
-    setIsTeamMenuOpen(false);
     setIsMobileTeamDrawerOpen(false);
   }
 
@@ -401,94 +368,6 @@ export function MyTeamHeader({
           </div>
 
           <div className="flex flex-1 items-center justify-end gap-2 lg:flex-none">
-            {isLoading || teams.length === 0 ? null : (
-              <>
-                {activeTeam && (
-                  <>
-                    {/* Wide screens (1280px+) only — below that the team preview/switcher
-                    lives in the fixed bottom drawer instead (see below): with
-                    the page links inline from 1024px there's no room for both
-                    until 1280px (see PLANNING.md). */}
-                    <div ref={menuRef} className="relative hidden xl:block">
-                      <button
-                        type="button"
-                        onClick={() => setIsTeamMenuOpen((open) => !open)}
-                        aria-haspopup="listbox"
-                        aria-expanded={isTeamMenuOpen}
-                        className="flex flex-col items-center gap-1"
-                      >
-                        <span className="flex items-end gap-1">
-                          {activeTeamMismatched && (
-                            <span
-                              title={t.header.regulationMismatch(activeTeam.name)}
-                              className="flex h-5 w-5 shrink-0 items-center justify-center self-center rounded-full bg-amber-500 text-white"
-                            >
-                              <Icon name={IconName.Warning} size={13} />
-                            </span>
-                          )}
-                          <span className="flex gap-1">
-                            {activeTeam.pokemon.map((mon, index) => (
-                              <span
-                                key={index}
-                                className="relative h-8 w-8 shrink-0 lg:h-12 lg:w-12"
-                              >
-                                <span className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-chrome-100/50">
-                                  <PokemonSprite species={mon.species} fill />
-                                </span>
-                                {mon.item && (
-                                  <span className="absolute -right-1 -bottom-1">
-                                    <ItemIcon item={mon.item} size={16} />
-                                  </span>
-                                )}
-                              </span>
-                            ))}
-                          </span>
-                          <Icon
-                            name={IconName.ExpandMore}
-                            size={28}
-                            className="mb-2 h-5 w-5 cursor-pointer text-chrome-100 lg:mb-3 lg:h-7 lg:w-7"
-                          />
-                        </span>
-                      </button>
-                    </div>
-
-                    {isTeamMenuOpen && (
-                      <div
-                        ref={dropdownRef}
-                        role="listbox"
-                        aria-label={t.header.selectTeam}
-                        className="absolute top-full right-6 z-20 mt-2 hidden w-96 overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50 py-1 shadow-lg xl:block"
-                      >
-                        {regulationTeams.length === 0 ? (
-                          <p className="px-3 py-2 text-sm text-zinc-500">
-                            {t.header.noTeamsForRegulation}
-                          </p>
-                        ) : (
-                          regulationTeams.map((team) => (
-                            <TeamSwitcherRow
-                              key={team.id}
-                              team={team}
-                              isSelected={team.id === activeTeamId}
-                              onSelect={() => selectTeam(team.id)}
-                              onEdit={() => openEditModal(team.id)}
-                              onRemove={() => requestRemove(team.id)}
-                            />
-                          ))
-                        )}
-                        <button
-                          type="button"
-                          onClick={openAddModal}
-                          className="flex w-full items-center gap-2 border-t border-zinc-200 px-3 py-2 text-left text-sm text-zinc-700 hover:bg-zinc-100"
-                        >
-                          <Icon name={IconName.Add} size={16} />
-                          {t.header.addTeam}
-                        </button>
-                      </div>
-                    )}
-                  </>
-                )}
-              </>
-            )}
             {/* Phones and tablets: a menu button that opens MobileMenu, a full
             screen under this header row holding the page links, account and
             settings (see PLANNING.md). */}
@@ -596,7 +475,7 @@ export function MyTeamHeader({
         <nav
           ref={mobileTeamNavRef}
           aria-label={t.header.mobileTeamSwitcher}
-          className="fixed inset-x-0 bottom-0 z-40 border-t border-chrome-700 bg-chrome-800 pb-[env(safe-area-inset-bottom)] xl:hidden"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-chrome-700 bg-chrome-800 pb-[env(safe-area-inset-bottom)] md:hidden"
         >
           <Drawer
             open={isMobileTeamDrawerOpen}

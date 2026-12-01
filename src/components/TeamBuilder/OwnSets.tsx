@@ -16,7 +16,8 @@ interface OwnSetsProps {
   sets: OwnTeamSet[];
   /** The slot's Pokémon now — the set it already holds is marked, not offered. */
   current: ParsedPokemon | null;
-  onUse: (pokemon: ParsedPokemon) => void;
+  /** Fills the slot with the set (and brings its calcs, see setsFromOwnTeams). */
+  onUse: (set: OwnTeamSet) => void;
 }
 
 /**
@@ -65,13 +66,14 @@ export function OwnSets({ sets, current, onUse }: OwnSetsProps) {
                 <span className="ml-auto text-xs text-zinc-500">
                   {t.teamBuilder.onTeams(set.teams.join(", "))}
                   {set.archived && ` · ${t.teamBuilder.archived}`}
+                  {set.calcs.length > 0 && ` · ${t.teamBuilder.setCalcs(set.calcs.length)}`}
                 </span>
                 {inUse ? (
                   <span className="text-xs font-medium text-green-700">
                     {t.teamBuilder.setInUse}
                   </span>
                 ) : (
-                  <TextAction className="text-xs" onClick={() => onUse(pokemon)}>
+                  <TextAction className="text-xs" onClick={() => onUse(set)}>
                     {t.teamBuilder.useSet}
                   </TextAction>
                 )}
@@ -122,8 +124,8 @@ export function OwnSetsButton({ sets, current, onUse }: OwnSetsProps) {
             <OwnSets
               sets={sets}
               current={current}
-              onUse={(pokemon) => {
-                onUse(pokemon);
+              onUse={(set) => {
+                onUse(set);
                 setOpen(false);
               }}
             />
