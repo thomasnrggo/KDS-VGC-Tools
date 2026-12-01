@@ -583,6 +583,21 @@ export const en = {
     done: "Done",
   },
   combination: {
+    suggested: {
+      title: "Suggested",
+      hint: (count: number) =>
+        `from how your Pokémon do against the ${count} most-used sets — rules, not AI`,
+      loading: "Working out suggestions…",
+      answers: (answered: number, total: number, kos: number) =>
+        `Has an answer to ${answered} of the ${total} most-used Pokémon — KOs ${kos} of them`,
+      turnOne: (roles: string) => `Turn one: ${roles}`,
+      mega: (name: string) => `Mega Evolve ${name}`,
+      noAnswer: (names: string) => `No answer to ${names}`,
+      add: "Add",
+      label: "Suggested",
+      preview: "Preview · staff only",
+      name: (a: string, b: string) => `${a} + ${b} lead`,
+    },
     leads: "Leads",
     back: "Back",
     lead: (n: number) => `Lead ${n}`,

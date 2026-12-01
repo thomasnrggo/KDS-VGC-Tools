@@ -6,3 +6,4 @@ export * from "./speedControl";
 export * from "./teamStyle";
 export * from "./metaTeamMatchups";
 export * from "./benchmarks";
+export * from "./suggestCombinations";

@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.42 — 2026-12-01
+
+### Added
+
+- **Team page: suggested lead/back combinations — built, but hidden** (from everyone, staff included) until it's revisited; turning on the `suggestedCombinations` flag in Admin → Features shows it. On the Strategy tab it scores every four of your six and every lead pair against the 20 most-used meta sets by rules (answers, turn-one roles, one Mega per four) and offers the best three to add as combinations.
+
 ## 0.3.41 — 2026-12-01
 
 ### Changed

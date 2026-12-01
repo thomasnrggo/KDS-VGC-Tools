@@ -15,6 +15,7 @@ import { useStaffPreview } from "@/hooks/useStaffPreview";
 import { useLanguageSettings, useMessages, usePokemonText } from "@/hooks/useLanguage";
 import { MyTeamHeader } from "@/components/MyTeamHeader";
 import { PokemonReportCard } from "@/components/PokemonReportCard";
+import { SuggestedCombinations } from "@/components/SuggestedCombinations";
 import { TeamCombinationCard } from "@/components/TeamCombinationCard";
 import { TeamCoverage } from "@/components/TeamCoverage";
 import { TeamThreats } from "@/components/TeamThreats";
@@ -947,6 +948,22 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
                       </TextAction>
                     )}
                   </div>
+                  {/* Suggested combinations from the metagame (rules, not AI): hidden —
+                      even from staff — until it's revisited; only its flag shows it. */}
+                  {flags.suggestedCombinations && (
+                    <SuggestedCombinations
+                      pokemon={team.pokemon}
+                      regulationId={team.regulationIds[0]}
+                      saved={team.combinations ?? []}
+                      isPreview={!flags.suggestedCombinations}
+                      onAdd={(combination) =>
+                        updateTeam(teamId, (current) => ({
+                          ...current,
+                          combinations: [...(current.combinations ?? []), combination],
+                        }))
+                      }
+                    />
+                  )}
                   {(team.combinations ?? []).length === 0 ? (
                     <p className="text-sm text-zinc-500">{t.teamPage.noCombinations}</p>
                   ) : (

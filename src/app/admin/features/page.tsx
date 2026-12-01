@@ -18,6 +18,10 @@ const SECTION_FLAGS: { flagKey: keyof FeatureFlags; label: string }[] = [
   { flagKey: "teamThreats", label: "Team analysis: Threats tab + Team Builder panel (preview)" },
   { flagKey: "teamArchetype", label: "Team archetype on the team page (preview)" },
   { flagKey: "calc2v2", label: "Damage Calculator: 2v2 mode (preview)" },
+  {
+    flagKey: "suggestedCombinations",
+    label: "Team page: suggested lead/back combinations (preview)",
+  },
 ];
 
 function FlagToggle({

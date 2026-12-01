@@ -581,6 +581,21 @@ export const es: Messages = {
     done: "Listo",
   },
   combination: {
+    suggested: {
+      title: "Sugeridas",
+      hint: (count: number) =>
+        `según cómo les va a tus Pokémon contra los ${count} sets más usados — reglas, no IA`,
+      loading: "Calculando sugerencias…",
+      answers: (answered: number, total: number, kos: number) =>
+        `Tiene respuesta para ${answered} de los ${total} Pokémon más usados — hace KO a ${kos}`,
+      turnOne: (roles: string) => `Primer turno: ${roles}`,
+      mega: (name: string) => `Megaevolucionar a ${name}`,
+      noAnswer: (names: string) => `Sin respuesta para ${names}`,
+      add: "Añadir",
+      label: "Sugerida",
+      preview: "Vista previa · solo staff",
+      name: (a: string, b: string) => `Lead ${a} + ${b}`,
+    },
     title: (n) => `Combinación ${n}`,
     nameLabel: "Nombre de la combinación",
     collapse: (name) => `Contraer ${name}`,

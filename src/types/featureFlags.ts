@@ -23,6 +23,8 @@ export interface FeatureFlags {
   teamArchetype: boolean;
   /** Not a section: the Damage Calculator's 2v2 mode, a preview (src/lib/damage/doublesTurn.ts). */
   calc2v2: boolean;
+  /** Not a section: suggested lead/back combinations on the team's Strategy tab, a preview (src/lib/threats/suggestCombinations.ts). */
+  suggestedCombinations: boolean;
 }
 
 /**
@@ -41,4 +43,5 @@ export const DEFAULT_FEATURE_FLAGS: FeatureFlags = {
   teamThreats: false,
   teamArchetype: false,
   calc2v2: false,
+  suggestedCombinations: false,
 };
