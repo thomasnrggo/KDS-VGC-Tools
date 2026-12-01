@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { Team } from "@/types";
 import { useTeamFolders } from "@/hooks/useTeamFolders";
+import { useTeamFoldersCollapsed } from "@/hooks/useTeamFoldersCollapsed";
 import { folderOf, sortedFolders, teamsInFolder } from "@/lib/myTeamFolders";
 import { RowActionsMenu } from "../RowActionsMenu";
 import { toast } from "../Toast";
@@ -72,6 +73,8 @@ export function MyTeamsSection({
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const { isCollapsed: foldersCollapsed, toggleCollapsed: toggleFoldersCollapsed } =
+    useTeamFoldersCollapsed();
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
   // Folders (docs/team-folders.md): yours, the team being moved, and the
@@ -452,6 +455,7 @@ export function MyTeamsSection({
     return (
       <RowActionsMenu
         label={t.teamFolders.options(name)}
+        triggerClassName="flex h-7 w-7 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-300/60 hover:text-zinc-800 aria-expanded:bg-zinc-300/60"
         extraActions={[
           {
             label: t.teamFolders.rename,
@@ -500,12 +504,17 @@ export function MyTeamsSection({
     droppable: boolean;
   }) {
     const { isOver, ...drop } = folderDropProps(entry.folderId);
+    const hasMenu = !!entry.folderId && entry.folderId !== ARCHIVED && !foldersCollapsed;
+    // A folder's ⋮ shows in place of its count on hover or focus, on the picked
+    // folder, and while its menu is open — not a bordered circle on every row.
+    const menuShown =
+      "group-hover:flex group-focus-within:flex group-has-[[aria-expanded=true]]:flex";
     return (
       <li
         key={entry.key}
         {...(entry.droppable ? drop : {})}
         className={cn(
-          "flex items-center rounded-lg",
+          "group flex items-center rounded-lg",
           entry.isPicked ? "bg-zinc-200" : "hover:bg-zinc-100",
           entry.droppable && isOver && "outline outline-2 -outline-offset-2 outline-zinc-500",
         )}
@@ -514,20 +523,45 @@ export function MyTeamsSection({
           type="button"
           onClick={() => pickFolder(entry.pick)}
           aria-current={entry.isPicked ? "true" : undefined}
-          className="flex min-w-0 flex-1 items-center gap-2 px-3 py-2 text-left text-sm"
+          aria-label={foldersCollapsed ? `${entry.name} · ${entry.count}` : undefined}
+          title={foldersCollapsed ? `${entry.name} · ${entry.count}` : undefined}
+          className={cn(
+            "flex min-w-0 flex-1 items-center gap-2 py-2 text-left text-sm",
+            foldersCollapsed ? "justify-center px-0" : "px-3",
+          )}
         >
           <Icon name={entry.icon} size={18} className="shrink-0 text-zinc-500" />
-          <span
-            className={cn(
-              "min-w-0 flex-1 truncate",
-              entry.isPicked ? "font-semibold text-zinc-900" : "text-zinc-700",
-            )}
-          >
-            {entry.name}
-          </span>
-          <span className="shrink-0 text-xs text-zinc-500">{entry.count}</span>
+          {!foldersCollapsed && (
+            <>
+              <span
+                className={cn(
+                  "min-w-0 flex-1 truncate",
+                  entry.isPicked ? "font-semibold text-zinc-900" : "text-zinc-700",
+                )}
+              >
+                {entry.name}
+              </span>
+              <span
+                className={cn(
+                  "shrink-0 text-xs text-zinc-500 tabular-nums",
+                  hasMenu &&
+                    (entry.isPicked
+                      ? "hidden"
+                      : "group-focus-within:hidden group-hover:hidden group-has-[[aria-expanded=true]]:hidden"),
+                )}
+              >
+                {entry.count}
+              </span>
+            </>
+          )}
         </button>
-        {entry.folderId && entry.folderId !== ARCHIVED && folderMenu(entry.folderId, entry.name)}
+        {hasMenu && (
+          <span
+            className={cn("mr-1 items-center", entry.isPicked ? "flex" : cn("hidden", menuShown))}
+          >
+            {folderMenu(entry.folderId!, entry.name)}
+          </span>
+        )}
       </li>
     );
   }
@@ -540,7 +574,8 @@ export function MyTeamsSection({
       name: t.teamFolders.allTeams,
       count: activeRegulationTeams.length,
       isPicked: !isFiltered,
-      icon: IconName.Folder,
+      // Not a folder icon: told apart from the folders in the collapsed rail.
+      icon: IconName.FormatListBulleted,
       droppable: false,
     },
     ...orderedFolders.map((folder) => ({
@@ -587,10 +622,15 @@ export function MyTeamsSection({
     <button
       type="button"
       onClick={() => setFolderDraft({ name: "" })}
-      className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+      aria-label={t.teamFolders.newFolder}
+      title={foldersCollapsed ? t.teamFolders.newFolder : undefined}
+      className={cn(
+        "flex shrink-0 items-center gap-2 rounded-lg py-2 text-sm font-medium whitespace-nowrap text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
+        foldersCollapsed ? "justify-center px-0" : "px-3",
+      )}
     >
       <Icon name={IconName.Add} size={18} />
-      {t.teamFolders.newFolder}
+      {!foldersCollapsed && t.teamFolders.newFolder}
     </button>
   );
 
@@ -650,7 +690,10 @@ export function MyTeamsSection({
           same columns as below: search across the list, Create team across the panel. */}
       <div
         className={cn(
-          "hidden items-center gap-6 md:grid md:grid-cols-[minmax(0,1fr)_15rem]",
+          "hidden items-center gap-6 md:grid",
+          foldersCollapsed
+            ? "md:grid-cols-[minmax(0,1fr)_auto]"
+            : "md:grid-cols-[minmax(0,1fr)_15rem]",
           isEmpty && "md:hidden",
         )}
       >
@@ -813,7 +856,13 @@ export function MyTeamsSection({
       <div
         className={cn(
           "flex flex-col gap-6",
-          !isEmpty && "md:grid md:grid-cols-[minmax(0,1fr)_15rem] md:items-start",
+          !isEmpty &&
+            cn(
+              "md:grid md:items-start",
+              foldersCollapsed
+                ? "md:grid-cols-[minmax(0,1fr)_2.75rem]"
+                : "md:grid-cols-[minmax(0,1fr)_15rem]",
+            ),
         )}
       >
         <div className="min-w-0">
@@ -853,9 +902,32 @@ export function MyTeamsSection({
             aria-label={t.teamFolders.folders}
             className="hidden flex-col gap-1 md:sticky md:top-4 md:flex"
           >
-            <h3 className="px-3 pb-1 text-xs font-semibold tracking-wide text-zinc-500 uppercase">
-              {t.teamFolders.folders}
-            </h3>
+            {/* Collapses the panel to a rail of icons (remembered in this browser). */}
+            <div
+              className={cn(
+                "flex items-center pb-1",
+                foldersCollapsed ? "justify-center" : "justify-between pl-3",
+              )}
+            >
+              {!foldersCollapsed && (
+                <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
+                  {t.teamFolders.folders}
+                </h3>
+              )}
+              <IconButton
+                variant="ghost"
+                onClick={toggleFoldersCollapsed}
+                aria-expanded={!foldersCollapsed}
+                aria-label={foldersCollapsed ? t.teamFolders.expand : t.teamFolders.collapse}
+                title={foldersCollapsed ? t.teamFolders.expand : t.teamFolders.collapse}
+                className="h-7 w-7 text-zinc-500"
+              >
+                <Icon
+                  name={foldersCollapsed ? IconName.ChevronLeft : IconName.ChevronRight}
+                  size={18}
+                />
+              </IconButton>
+            </div>
             <ul className="flex flex-col gap-0.5">{panelEntries.map(renderPanelEntry)}</ul>
             {newFolderButton}
           </aside>

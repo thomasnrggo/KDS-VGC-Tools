@@ -118,6 +118,8 @@ export const es: Messages = {
     back: "← Volver al planificador",
   },
   teamFolders: {
+    collapse: "Ocultar carpetas",
+    expand: "Mostrar carpetas",
     newFolder: "Nueva carpeta",
     newFolderTitle: "Nueva carpeta",
     renameTitle: "Renombrar carpeta",

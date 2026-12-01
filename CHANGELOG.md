@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.41 — 2026-12-01
+
+### Changed
+
+- **My Teams: a cleaner folder panel.** A folder's ⋮ no longer sits on every row as a bordered circle: it takes the count's place on hover (and on the open folder). The panel collapses to a slim rail of icons with the › beside "Folders" (‹ brings it back; remembered in this browser), and All teams has its own list icon so it isn't mistaken for a folder.
+
 ## 0.3.40 — 2026-12-01
 
 ### Changed

@@ -115,6 +115,8 @@ export const en = {
     back: "← Back to Matchup Planner",
   },
   teamFolders: {
+    collapse: "Collapse folders",
+    expand: "Show folders",
     newFolder: "New folder",
     newFolderTitle: "New folder",
     renameTitle: "Rename folder",
