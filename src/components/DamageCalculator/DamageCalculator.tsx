@@ -1067,22 +1067,27 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
         </Drawer>
       </nav>
 
-      {can2v2 && (
-        <div role="radiogroup" aria-label={t.calc.modeLabel} className="flex gap-1.5 self-start">
-          {(["1v1", "2v2"] as const).map((mode) => (
-            <TogglePill
-              key={mode}
-              role="radio"
-              aria-checked={calcMode === mode}
-              active={calcMode === mode}
-              onClick={() => setCalcMode(mode)}
-              className="px-3.5 py-1 text-sm"
-            >
-              {mode === "1v1" ? t.calc.mode1v1 : t.calc.mode2v2}
-            </TogglePill>
-          ))}
-        </div>
-      )}
+      {/* The title (wide screens — below xl it's in the sticky bar above) and,
+          on its right, the 1v1 / 2v2 switch. */}
+      <div className={cn("flex items-center gap-3", !can2v2 && "hidden xl:flex")}>
+        <h2 className="hidden text-xl font-semibold text-zinc-900 xl:block">{t.calc.title}</h2>
+        {can2v2 && (
+          <div role="radiogroup" aria-label={t.calc.modeLabel} className="ml-auto flex gap-1.5">
+            {(["1v1", "2v2"] as const).map((mode) => (
+              <TogglePill
+                key={mode}
+                role="radio"
+                aria-checked={calcMode === mode}
+                active={calcMode === mode}
+                onClick={() => setCalcMode(mode)}
+                className="px-3.5 py-1 text-sm"
+              >
+                {mode === "1v1" ? t.calc.mode1v1 : t.calc.mode2v2}
+              </TogglePill>
+            ))}
+          </div>
+        )}
+      </div>
 
       {is2v2 && (
         <DoublesTurnPanel

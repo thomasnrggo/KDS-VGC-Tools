@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.40 — 2026-12-01
+
+### Changed
+
+- **Damage Calculator: the 1v1 / 2v2 switch sits on the title's row**, at its right, instead of on a row of its own.
+
 ## 0.3.39 — 2026-12-01
 
 ### Added
