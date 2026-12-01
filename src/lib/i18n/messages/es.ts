@@ -1281,6 +1281,10 @@ export const es: Messages = {
     scopeHint:
       "El metajuego cambia: los últimos torneos lo muestran como está ahora. Elige un torneo para ver solo ese.",
     latest: "Último",
+    latestColumnHint:
+      "Uso en el evento más reciente — la flecha es su cambio respecto al anterior, en puntos",
+    winRateColumnHint:
+      "Partidas ganadas por los equipos que lo llevan (atenuado con pocas partidas; con color si está claramente por encima o por debajo del 50%)",
     latestHint: (event, usage, previous, before) =>
       previous
         ? `${event}: ${usage} de los equipos (${previous}: ${before})`
@@ -1748,6 +1752,20 @@ export const es: Messages = {
       `Set usado — ${count === 1 ? "su cálculo vino" : `sus ${count} cálculos vinieron`} con él`,
     calcsHint:
       "Los cálculos guardados y del meta del Pokémon abierto, agrupados por golpes para el KO",
+    benchmarks: {
+      title: "Benchmarks",
+      hint: (count: number, free: number) =>
+        `contra los sets comunes de los ${count} Pokémon más usados · ${free} SP libres`,
+      none: "Unos puntos más no cambiarían nada contra los sets más usados.",
+      ohko: (name: string, move: string) => `OHKO a ${name} con ${move}`,
+      twoHko: (name: string, move: string) => `2HKO a ${name} con ${move}`,
+      survive: (name: string, move: string) => `Aguantar ${move} de ${name}`,
+      outspeed: (name: string, speed: number) => `Superar en velocidad a ${name} (${speed})`,
+      apply: "Aplicar",
+      applyHint: (points: string) => `Añadir ${points}`,
+      needsFree: (cost: number, free: number) =>
+        `Necesita ${cost} SP y hay ${free} libres — baja otra estadística primero`,
+    },
     ownSets: "Tus sets",
     ownSetsHint: "— este Pokémon en tus otros equipos",
     noItem: "Sin objeto",

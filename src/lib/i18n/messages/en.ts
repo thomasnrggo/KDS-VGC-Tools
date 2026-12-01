@@ -1274,6 +1274,10 @@ export const en = {
     scopeHint:
       "The metagame moves: the last few events show it as it is now. Pick an event to see just that one.",
     latest: "Latest",
+    latestColumnHint:
+      "Usage at the newest event — the arrow is its change from the one before, in points",
+    winRateColumnHint:
+      "Games won by teams with it (faded with few games; coloured when clearly above or below 50%)",
     latestHint: (event: string, usage: string, previous: string | null, before: string | null) =>
       previous
         ? `${event}: ${usage} of teams (${previous}: ${before})`
@@ -1740,6 +1744,20 @@ export const en = {
     setCalcsCarried: (count: number) =>
       `Set used — its ${count} calc${count === 1 ? "" : "s"} came with it`,
     calcsHint: "The open Pokémon's saved calcs and meta calcs, grouped by hits to KO",
+    benchmarks: {
+      title: "Benchmarks",
+      hint: (count: number, free: number) =>
+        `vs the ${count} most-used Pokémon's common sets · ${free} free SP`,
+      none: "Nothing a few more points would change against the top meta sets.",
+      ohko: (name: string, move: string) => `OHKO ${name} with ${move}`,
+      twoHko: (name: string, move: string) => `2HKO ${name} with ${move}`,
+      survive: (name: string, move: string) => `Survive ${name}'s ${move}`,
+      outspeed: (name: string, speed: number) => `Outspeed ${name} (${speed})`,
+      apply: "Apply",
+      applyHint: (points: string) => `Add ${points}`,
+      needsFree: (cost: number, free: number) =>
+        `Needs ${cost} SP and ${free} are free — lower another stat first`,
+    },
     ownSets: "Your sets",
     ownSetsHint: "— this Pokémon on your other teams",
     noItem: "No item",

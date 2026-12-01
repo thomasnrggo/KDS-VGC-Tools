@@ -44,11 +44,12 @@ export interface Trend {
   previous: number | null;
 }
 
-/** Green for a good win rate, red for a poor one, faded when there are too few rounds to tell. */
+/** Green for a clearly good win rate, red for a clearly poor one, faded when there are too few rounds to tell. */
 export function winRateTone(winRate: number | null, rounds: number): string {
   if (rounds < MIN_ROUNDS) return "text-zinc-400";
-  if (winRate !== null && winRate >= 0.53) return "text-green-700 dark:text-green-300";
-  if (winRate !== null && winRate <= 0.47) return "text-red-600 dark:text-red-300";
+  // Only clearly off 50% (by more than 3 points) — 47–53% is the field's normal spread.
+  if (winRate !== null && winRate > 0.535) return "text-green-700 dark:text-green-300";
+  if (winRate !== null && winRate < 0.465) return "text-red-600 dark:text-red-300";
   return "text-zinc-700";
 }
 
@@ -77,6 +78,10 @@ export function eventDate(event: MetaTournament, language: string): string {
   });
 }
 
-/** Rank · sprite · name · usage · top 32 (from sm) · latest · win rate. */
+/**
+ * Rank · sprite · name · usage · top 32 (from sm) · latest · win rate. From
+ * sm the numbers sit right after the name (a fixed width), and a last empty
+ * column takes the rest — read across without a jump over the page.
+ */
 export const ROW_GRID =
-  "grid grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_3.5rem_3.75rem_3rem] items-center gap-x-2 px-3 sm:grid-cols-[2rem_3rem_minmax(0,1fr)_8rem_5rem_5rem_5rem] sm:gap-x-3";
+  "grid grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_3.5rem_3.75rem_3rem] items-center gap-x-2 px-3 sm:grid-cols-[2rem_2.25rem_13rem_8rem_5rem_5.5rem_5rem_minmax(0,1fr)] sm:gap-x-3";

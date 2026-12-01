@@ -10,6 +10,16 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.39 — 2026-12-01
+
+### Added
+
+- **Team Builder: Stat Point benchmarks.** Under the Stat Points table, what a few more points would buy against the 20 most-used Pokémon's common sets — "+3 Atk → OHKO Life Orb Modest 2 HP / 0 Def Gholdengo with Flare Blitz", "+2 Spe → Outspeed Bold 0 Spe Pelipper (85)" (their set named like a calc line: item, nature and the Stat Points that matter), or HP plus Def/SpD to survive a hit that OHKOs you — the fewest points for each, cheapest first, with Apply when your free points cover it.
+
+### Changed
+
+- **Metagame: tighter, easier-to-read lists.** In the Pokémon, Megas, Cores and Teams tabs the numbers now sit right after the Pokémon instead of across the page, rows are shorter (about 22 Pokémon per screen instead of 16), and Cores and Teams have a header row instead of a small label on every number. Each column header explains itself on hover (dotted underline). Win rate is coloured only when it's clearly off 50% (more than 3 points), the Top teams row puts the runner-up right after the winner, the search box shows its whole hint, and the usage-by-event chart's event names are bigger.
+
 ## 0.3.38 — 2026-12-01
 
 ### Added

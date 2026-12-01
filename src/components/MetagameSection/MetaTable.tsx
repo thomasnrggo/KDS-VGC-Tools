@@ -50,69 +50,93 @@ export function ComboList({
   if (visible.length === 0) {
     return <p className="py-10 text-center text-sm text-zinc-500">{emptyLabel}</p>;
   }
+  // From sm: fixed columns right after the Pokémon, under a header row
+  // (phones keep each number's small label instead).
+  const lead = isTeams ? "sm:w-[17.5rem]" : "sm:w-[24rem]";
+  const label = "text-[10px] text-zinc-400 uppercase sm:hidden";
+  const hinted = "cursor-help underline decoration-dotted decoration-zinc-400 underline-offset-2";
   return (
     <div className="flex flex-col gap-2">
       <p className="text-xs text-zinc-500">{hint}</p>
-      <ul className="flex flex-col divide-y divide-zinc-200 overflow-hidden rounded-lg border border-zinc-200">
-        {visible.map(({ combo, rank }) => {
-          const best = "best" in combo ? combo.best : undefined;
-          return (
-            <li
-              key={combo.species.join("|")}
-              className="flex flex-col gap-2 px-3 py-2.5 sm:flex-row sm:items-center sm:gap-4"
-            >
-              <div className="flex min-w-0 flex-1 items-center gap-2">
-                <span className="w-5 shrink-0 text-right text-xs text-zinc-500 tabular-nums">
-                  {rank}
-                </span>
-                <span className="flex shrink-0 gap-0.5">
-                  {combo.species.map((species) => (
-                    <span
-                      key={species}
-                      title={text.species(species)}
-                      className="relative h-9 w-9 sm:h-10 sm:w-10"
-                    >
-                      <PokemonSprite species={species} fill />
-                    </span>
-                  ))}
-                </span>
-                {!isTeams && (
-                  <span className="min-w-0 truncate text-sm font-medium text-zinc-900">
-                    {combo.species.map((species) => text.species(species)).join(" + ")}
+      <div className="flex flex-col overflow-hidden rounded-lg border border-zinc-200">
+        <div className="hidden items-center gap-4 bg-zinc-100 px-3 py-2 text-[10px] font-semibold tracking-wide text-zinc-500 uppercase sm:flex">
+          <span className={cn("shrink-0", lead)}>
+            {isTeams ? t.metagame.tabTeams : t.metagame.pokemon}
+          </span>
+          <span title={t.metagame.usageHint} className={cn("w-28 shrink-0", hinted)}>
+            {t.metagame.usage}
+          </span>
+          <span title={t.metagame.topHint} className={cn("w-16 shrink-0", hinted)}>
+            {t.metagame.top}
+          </span>
+          <span title={t.metagame.winRateColumnHint} className={cn("w-16 shrink-0", hinted)}>
+            {t.metagame.winRate}
+          </span>
+          {isTeams && <span>{t.metagame.best}</span>}
+        </div>
+        <ul className="flex flex-col divide-y divide-zinc-200">
+          {visible.map(({ combo, rank }) => {
+            const best = "best" in combo ? combo.best : undefined;
+            return (
+              <li
+                key={combo.species.join("|")}
+                className="flex flex-col gap-2 px-3 py-1.5 sm:flex-row sm:items-center sm:gap-4"
+              >
+                <div className={cn("flex min-w-0 items-center gap-2 sm:shrink-0", lead)}>
+                  <span className="w-5 shrink-0 text-right text-xs text-zinc-500 tabular-nums">
+                    {rank}
                   </span>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-7 text-sm tabular-nums sm:pl-0">
-                <span title={t.metagame.usageHint}>
-                  <span className="font-semibold text-zinc-900">{percent(combo.usage, 1)}</span>
-                  {isTeams && (
-                    <span className="ml-1 text-xs text-zinc-500">
-                      {t.metagame.teamsCount(combo.teams)}
+                  <span className="flex shrink-0 gap-0.5">
+                    {combo.species.map((species) => (
+                      <span
+                        key={species}
+                        title={text.species(species)}
+                        className="relative h-9 w-9"
+                      >
+                        <PokemonSprite species={species} fill />
+                      </span>
+                    ))}
+                  </span>
+                  {!isTeams && (
+                    <span className="min-w-0 truncate text-sm font-medium text-zinc-900">
+                      {combo.species.map((species) => text.species(species)).join(" + ")}
                     </span>
                   )}
-                </span>
-                <span title={t.metagame.topHint} className="text-zinc-600">
-                  <span className="text-[10px] text-zinc-400 uppercase">{t.metagame.top}</span>{" "}
-                  {percent(combo.topUsage)}
-                </span>
-                <span title={t.metagame.winRateHint(combo.rounds)} className="text-zinc-600">
-                  <span className="text-[10px] text-zinc-400 uppercase">{t.metagame.winRate}</span>{" "}
-                  {combo.winRate === null ? "—" : percent(combo.winRate)}
-                </span>
-                {best && (
-                  <span className="text-zinc-600">
-                    <span className="text-[10px] text-zinc-400 uppercase">{t.metagame.best}</span>{" "}
-                    {t.metagame.bestFinish(
-                      t.metagame.placing(best.placing),
-                      shortTournamentName(best.tournament),
+                </div>
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-1 pl-7 text-sm tabular-nums sm:flex-nowrap sm:pl-0">
+                  <span title={t.metagame.usageHint} className="sm:w-28 sm:shrink-0">
+                    <span className="font-semibold text-zinc-900">{percent(combo.usage, 1)}</span>
+                    {isTeams && (
+                      <span className="ml-1 text-xs text-zinc-500">
+                        {t.metagame.teamsCount(combo.teams)}
+                      </span>
                     )}
                   </span>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                  <span title={t.metagame.topHint} className="text-zinc-600 sm:w-16 sm:shrink-0">
+                    <span className={label}>{t.metagame.top}</span> {percent(combo.topUsage)}
+                  </span>
+                  <span
+                    title={t.metagame.winRateHint(combo.rounds)}
+                    className={cn("sm:w-16 sm:shrink-0", winRateTone(combo.winRate, combo.rounds))}
+                  >
+                    <span className={label}>{t.metagame.winRate}</span>{" "}
+                    {combo.winRate === null ? "—" : percent(combo.winRate)}
+                  </span>
+                  {best && (
+                    <span className="min-w-0 truncate text-zinc-600">
+                      <span className={label}>{t.metagame.best}</span>{" "}
+                      {t.metagame.bestFinish(
+                        t.metagame.placing(best.placing),
+                        shortTournamentName(best.tournament),
+                      )}
+                    </span>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </div>
   );
 }
@@ -157,10 +181,10 @@ export function MetaRow({
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-label={isOpen ? t.metagame.hideDetails(name) : t.metagame.showDetails(name)}
-        className={cn(ROW_GRID, "w-full py-1.5 text-left text-sm hover:bg-zinc-100")}
+        className={cn(ROW_GRID, "w-full py-1 text-left text-sm hover:bg-zinc-100")}
       >
         <span className="text-right text-xs text-zinc-500 tabular-nums">{rank}</span>
-        <span className="relative h-10 w-10 sm:h-12 sm:w-12">
+        <span className="relative h-10 w-10 sm:h-9 sm:w-9">
           <PokemonSprite species={mon.species} fill />
         </span>
         <span className="flex min-w-0 items-center gap-1">
@@ -287,7 +311,7 @@ export function MetaDetails({
       toast.error(t.opponentCard.copyFailed);
     }
   }
-  const padding = inset && "px-3 sm:pl-[5.75rem]";
+  const padding = inset && "px-3 sm:pl-[5.5rem]";
   const peak = Math.max(...history.map((point) => point.usage), 0.01);
 
   return (
@@ -310,7 +334,7 @@ export function MetaDetails({
                 <li
                   key={tournament.id}
                   title={`${tournament.title} · ${percent(point.usage, 1)}`}
-                  className="flex w-14 shrink-0 flex-col items-center gap-1"
+                  className="flex w-20 shrink-0 flex-col items-center gap-1"
                 >
                   <span className="text-[11px] text-zinc-700 tabular-nums">
                     {percent(point.usage)}
@@ -324,7 +348,7 @@ export function MetaDetails({
                       style={{ height: `${(point.usage / peak) * 100}%` }}
                     />
                   </span>
-                  <span className="w-full truncate text-center text-[10px] text-zinc-500">
+                  <span className="w-full truncate text-center text-[11px] text-zinc-600">
                     {shortTournamentName(tournament.title)}
                   </span>
                   <span className="text-[10px] text-zinc-400 tabular-nums">{tournament.teams}</span>

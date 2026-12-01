@@ -305,7 +305,7 @@ export function TopTeams({
                     {eventDate(event, appLanguage)} · {t.metagame.teamsCount(event.teams)}
                   </span>
                 </span>
-                <span className="grid min-w-0 flex-1 grid-cols-1 gap-1 lg:grid-cols-2 lg:gap-4">
+                <span className="flex min-w-0 flex-1 flex-col gap-1 lg:flex-row lg:gap-8">
                   {finalists.map((finalist) => {
                     const name = shortTournamentName(event.title);
                     const placing = t.metagame.finalistPlacing(finalist.placing);

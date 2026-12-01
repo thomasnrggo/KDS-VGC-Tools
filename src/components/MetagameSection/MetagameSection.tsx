@@ -51,6 +51,9 @@ const TAB_CLASS = (active: boolean) =>
     active ? "bg-chrome-600 text-white" : "bg-zinc-100 text-zinc-700 hover:bg-zinc-200",
   );
 
+/** A column header with a hover explanation. */
+const HINTED = "cursor-help underline decoration-dotted decoration-zinc-400 underline-offset-2";
+
 /**
  * The Metagame page: what official tournaments are bringing in a
  * regulation, from the metagame job's summaries (useMeta, and
@@ -60,6 +63,7 @@ const TAB_CLASS = (active: boolean) =>
  * from its species), only the Megas, cores (pairs, trios, quads) and full
  * teams.
  */
+
 export function MetagameSection({
   showIntro = false,
   initialMeta = null,
@@ -338,7 +342,7 @@ export function MetagameSection({
                 onQueryChange={setQuery}
                 placeholder={t.metagame.searchPlaceholder}
                 ariaLabel={t.metagame.searchLabel}
-                className="min-w-0 flex-1 md:w-56 md:flex-none"
+                className="min-w-0 flex-1 md:w-72 md:flex-none"
               />
               {(tab === "pokemon" || tab === "megas") && (
                 <Select
@@ -472,14 +476,22 @@ export function MetagameSection({
                 >
                   <span className="text-right">#</span>
                   <span className="col-span-2">{t.metagame.pokemon}</span>
-                  <span title={t.metagame.usageHint} className="text-right">
+                  {/* Each header says what its column is on hover (dotted: there's more). */}
+                  <span title={t.metagame.usageHint} className={cn("text-right", HINTED)}>
                     {t.metagame.usage}
                   </span>
-                  <span title={t.metagame.topHint} className="hidden text-right sm:block">
+                  <span
+                    title={t.metagame.topHint}
+                    className={cn("hidden text-right sm:block", HINTED)}
+                  >
                     {t.metagame.top}
                   </span>
-                  <span className="text-right">{t.metagame.latest}</span>
-                  <span className="text-right">{t.metagame.winRate}</span>
+                  <span title={t.metagame.latestColumnHint} className={cn("text-right", HINTED)}>
+                    {t.metagame.latest}
+                  </span>
+                  <span title={t.metagame.winRateColumnHint} className={cn("text-right", HINTED)}>
+                    {t.metagame.winRate}
+                  </span>
                 </div>
                 <ul className="flex flex-col divide-y divide-zinc-200">
                   {visible.map(({ mon, rank }) => (

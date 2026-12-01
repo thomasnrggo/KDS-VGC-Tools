@@ -25,6 +25,7 @@ import { OwnSetsButton } from "./OwnSets";
 import type { OwnTeamSet } from "@/lib/teamSets";
 import { PickerSheet, pickerSheetSearchClassName } from "../PickerSheet";
 import { PokemonSprite } from "../PokemonSprite";
+import { StatBenchmarks } from "./StatBenchmarks";
 import type { SearchableSelectOption } from "../SearchableSelect";
 import { TypeIcon } from "../TypeIcon";
 import { TYPE_COLORS } from "@/constants";
@@ -1515,6 +1516,7 @@ export function BuilderEditor({
                   mega={mega}
                   layout="stats"
                 />
+                <StatBenchmarks pokemon={pokemon} regulationId={regulation.id} onApply={onChange} />
               </div>
             )
           : results}
