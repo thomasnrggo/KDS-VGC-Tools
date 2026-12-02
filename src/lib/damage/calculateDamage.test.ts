@@ -282,6 +282,44 @@ describe("calculateDamage battle conditions (Full Singles Accuracy)", () => {
     expect(burnedWithGuts!.rolls[0]).toBeGreaterThan(unburned!.rolls[0]);
   });
 
+  it("Toxic Boost raises a poisoned attacker's physical power ×1.5", () => {
+    const zangoose = {
+      species: "Zangoose",
+      ability: "Toxic Boost",
+      item: "Toxic Orb",
+      nature: "Jolly",
+      evs: "32 Atk / 32 Spe",
+    };
+    const healthy = calculateDamage(zangoose, ditto, "Facade");
+    const poisoned = calculateDamage(zangoose, ditto, "Close Combat", {
+      attackerPoisoned: true,
+      attackerStatused: true,
+    });
+    const poisonedNoAbility = calculateDamage(
+      { ...zangoose, ability: "Immunity" },
+      ditto,
+      "Close Combat",
+      { attackerPoisoned: true, attackerStatused: true },
+    );
+    expect(healthy).not.toBeNull();
+    const ratio = poisoned!.rolls[15] / poisonedNoAbility!.rolls[15];
+    expect(ratio).toBeGreaterThan(1.45);
+    expect(ratio).toBeLessThan(1.55);
+  });
+
+  it("Flare Boost raises a burned attacker's special power, not its physical", () => {
+    const drifblim = {
+      species: "Drifblim",
+      ability: "Flare Boost",
+      nature: "Modest",
+      evs: "32 SpA",
+    };
+    const special = (opts: object) => calculateDamage(drifblim, garchomp, "Shadow Ball", opts)!;
+    expect(special({ attackerBurned: true }).rolls[15]).toBeGreaterThan(special({}).rolls[15]);
+    const physical = (opts: object) => calculateDamage(drifblim, garchomp, "Phantom Force", opts)!;
+    expect(physical({ attackerBurned: true }).rolls[15]).toBeLessThan(physical({}).rolls[15]);
+  });
+
   it("a critical hit increases damage", () => {
     const normal = calculateDamage(garchomp, ditto, "Earthquake");
     const crit = calculateDamage(garchomp, ditto, "Earthquake", { isCritical: true });

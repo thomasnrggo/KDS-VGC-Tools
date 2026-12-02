@@ -10,6 +10,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.43 — 2026-12-01
+
+### Added
+
+- **Regulation M-D support.**
+  - **Mega Tatsugiri** has its ability, **Premium Grade** (+1 Sp. Atk on switch-in; the English name from press coverage, Japanese 特上), on all three forms. Plain "Tatsugiri" (Curly, as Showdown writes it) holding Tatsugirinite now Mega Evolves too — it didn't find its Mega form before.
+  - **Battle Bond Greninja**: Showdown's "Greninja-Bond" is recognized, with normal Greninja's stats (Champions has no Ash form: Battle Bond raises Atk, Sp. Atk and Speed once after a KO) and a sprite.
+- **Damage Calculator: Toxic Boost and Flare Boost.** A poisoned Toxic Boost Pokémon's physical moves (Zangoose with Toxic Orb, new in M-D) and a burned Flare Boost Pokémon's special moves hit ×1.5.
+
 ## 0.3.42 — 2026-12-01
 
 ### Added

@@ -45,4 +45,10 @@ export const SPECIES_ALIASES: Record<string, string> = {
   // appends the mega suffix onto that full key, producing "floette-eternal-
   // mega" rather than "floette-mega".
   "floette-eternal-mega": "floette-mega",
+  // Showdown's name for Battle Bond Greninja. In Champions it keeps Greninja's
+  // stats (Battle Bond raises Atk/SpA/Spe after a KO, once) — no Ash form.
+  "greninja-bond": "greninja-battle-bond",
+  // Showdown writes Curly Tatsugiri as plain "Tatsugiri", so its Mega Stone
+  // makes "tatsugiri-mega"; species.json names that form by its pattern.
+  "tatsugiri-mega": "tatsugiri-curly-mega",
 };

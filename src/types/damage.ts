@@ -88,6 +88,8 @@ export interface DamageCalcOptions {
   attackerBurned?: boolean;
   /** Attacker has ANY status condition (burn, poison, paralysis, sleep, freeze) — separate from attackerBurned since abilities like Guts trigger on any status, not just burn specifically. */
   attackerStatused?: boolean;
+  /** Attacker is poisoned (either kind) — Toxic Boost's trigger. */
+  attackerPoisoned?: boolean;
   /** Defender has any status condition — doubles Hex's power. */
   defenderStatused?: boolean;
   /** How many of the attacker's allies have fainted this battle — Last Respects gains 50 power per ally (max 100 + 50×… up to 300 in practice). */

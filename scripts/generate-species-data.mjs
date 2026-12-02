@@ -25,8 +25,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { Dex } from "@pkmn/dex";
 
-const CSV_BASE =
-  "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv";
+const CSV_BASE = "https://raw.githubusercontent.com/PokeAPI/pokeapi/master/data/v2/csv";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const SPECIES_OUTPUT_PATH = path.join(__dirname, "../src/data/species.json");
@@ -141,9 +140,7 @@ async function main() {
     fetchCsv("ability_names.csv").then(parseCsv),
   ]);
 
-  const speciesIdentifierById = new Map(
-    speciesRows.map((row) => [row.id, row.identifier]),
-  );
+  const speciesIdentifierById = new Map(speciesRows.map((row) => [row.id, row.identifier]));
 
   const statKeyByStatId = new Map(
     statsRows
@@ -164,9 +161,7 @@ async function main() {
   // Only the 18 standard types have rows here (ids 1-18) — non-attacking
   // bookkeeping "types" like unknown/shadow/stellar never appear in
   // pokemon_types.csv, so no explicit filtering is needed.
-  const typeNameById = new Map(
-    typeRows.map((row) => [row.id, capitalize(row.identifier)]),
-  );
+  const typeNameById = new Map(typeRows.map((row) => [row.id, capitalize(row.identifier)]));
   const typesByPokemonId = new Map();
   for (const row of pokemonTypesRows) {
     const typeName = typeNameById.get(row.type_id);
@@ -272,9 +267,21 @@ async function main() {
       const dexAbility = Dex.abilities.get(name);
       abilityDescriptionsOutput[key] = {
         name,
-        shortDesc: dexAbility.exists ? (dexAbility.shortDesc || dexAbility.desc || "") : "",
+        shortDesc: dexAbility.exists ? dexAbility.shortDesc || dexAbility.desc || "" : "",
       };
     }
+  }
+
+  // Champions-only abilities that neither PokeAPI nor Showdown's dex has yet
+  // (a Mega's own, given in src/constants/megaFormAbilities.ts).
+  const CHAMPIONS_ABILITIES = {
+    "premium-grade": {
+      name: "Premium Grade",
+      shortDesc: "On switch-in, this Pokemon's Sp. Atk is raised by 1 stage.",
+    },
+  };
+  for (const [key, entry] of Object.entries(CHAMPIONS_ABILITIES)) {
+    if (!(key in abilityDescriptionsOutput)) abilityDescriptionsOutput[key] = entry;
   }
 
   function sorted(obj) {
@@ -293,10 +300,7 @@ async function main() {
 
   await writeFile(SPECIES_OUTPUT_PATH, JSON.stringify(sortedSpecies, null, 2) + "\n");
   await writeFile(BASE_STATS_OUTPUT_PATH, JSON.stringify(sortedBaseStats, null, 2) + "\n");
-  await writeFile(
-    SPECIES_TYPES_OUTPUT_PATH,
-    JSON.stringify(sortedSpeciesTypes, null, 2) + "\n",
-  );
+  await writeFile(SPECIES_TYPES_OUTPUT_PATH, JSON.stringify(sortedSpeciesTypes, null, 2) + "\n");
   await writeFile(ABILITIES_OUTPUT_PATH, JSON.stringify(sortedAbilities, null, 2) + "\n");
   await writeFile(
     ABILITY_DESCRIPTIONS_OUTPUT_PATH,

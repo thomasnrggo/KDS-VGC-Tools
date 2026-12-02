@@ -118,6 +118,12 @@ export const MEGA_FORM_ABILITY_BY_FORM_KEY: Record<string, string> = {
   "starmie-mega": "Huge Power",
   "steelix-mega": "Sand Force",
   "swampert-mega": "Swift Swim",
+  // Champions (Regulation M-D): +1 Sp. Atk on switch-in. English name from
+  // press coverage (Japanese 特上, "Tokujou") — not yet in an official English source.
+  "tatsugiri-curly-mega": "Premium Grade",
+  "tatsugiri-mega": "Premium Grade", // Curly, as Showdown writes it (see SPECIES_ALIASES)
+  "tatsugiri-droopy-mega": "Premium Grade",
+  "tatsugiri-stretchy-mega": "Premium Grade",
   "tyranitar-mega": "Sand Stream",
   "venusaur-mega": "Thick Fat",
   "victreebel-mega": "Innards Out",

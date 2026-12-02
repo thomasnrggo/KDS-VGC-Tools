@@ -936,7 +936,18 @@ export function calculateDamage(
   // rather than checking the move's raw listed power.
   const attackerAbilityBpModExceptTechnician =
     attackerAbility === "Technician" ? FIXED_POINT : abilityMod("attacker", "bp");
-  const bpModsBeforeTechnician = [...bpModsBase, attackerAbilityBpModExceptTechnician];
+  // Toxic Boost (physical, poisoned) and Flare Boost (special, burned): ×1.5
+  // power — Zangoose's Toxic Orb set. A base-power modifier, as in Showdown's calc.
+  const statusBoostMod =
+    (attackerAbility === "Toxic Boost" && isPhysical && !!options.attackerPoisoned) ||
+    (attackerAbility === "Flare Boost" && !isPhysical && !!options.attackerBurned)
+      ? 0x1800
+      : FIXED_POINT;
+  const bpModsBeforeTechnician = [
+    ...bpModsBase,
+    attackerAbilityBpModExceptTechnician,
+    statusBoostMod,
+  ];
   const tempBasePower = Math.max(
     1,
     pokeRound((rawMovePower * chainMods(bpModsBeforeTechnician)) / FIXED_POINT),

@@ -1,5 +1,6 @@
 import speciesData from "@/data/species.json";
 import { MEGA_STONE_SUFFIX_BY_ITEM } from "@/constants/megaStones";
+import { SPECIES_ALIASES } from "@/constants/speciesAliases";
 import { normalizeSpeciesKey } from "./normalize";
 
 /**
@@ -15,6 +16,10 @@ import { normalizeSpeciesKey } from "./normalize";
  * Champions-only trio Absol/Garchomp/Lucario — "-mega-z".
  */
 const MEGA_SUFFIX_PATTERN = /-mega(-[xyz])?$/;
+
+/** Whether species.json has this form — directly, or through an alias (Curly Tatsugiri's Mega). */
+const hasForm = (formKey: string) =>
+  formKey in speciesData || (SPECIES_ALIASES[formKey] ?? "") in speciesData;
 
 /** True when `species` itself already names a Mega form, as opposed to a base species that merely holds a Mega Stone item (see candidateFormKeys for that case). */
 export function speciesNamesMegaForm(species: string): boolean {
@@ -44,7 +49,7 @@ export function megaDisplayName(species: string, item?: string): string | null {
   const suffix = item ? MEGA_STONE_SUFFIX_BY_ITEM[normalizeSpeciesKey(item)] : undefined;
   if (!suffix) return null;
   const formKey = `${normalizeSpeciesKey(species)}-${normalizeSpeciesKey(suffix)}`;
-  if (!(formKey in speciesData)) return null;
+  if (!hasForm(formKey)) return null;
   const letter = suffix.match(/-([XYZ])$/i)?.[1];
   return `Mega ${species}${letter ? ` ${letter.toUpperCase()}` : ""}`;
 }
@@ -60,5 +65,5 @@ export function megaFormSpecies(species: string, item?: string): string | null {
   const suffix = item ? MEGA_STONE_SUFFIX_BY_ITEM[normalizeSpeciesKey(item)] : undefined;
   if (!suffix) return null;
   const formKey = `${normalizeSpeciesKey(species)}-${normalizeSpeciesKey(suffix)}`;
-  return formKey in speciesData ? `${species}-${suffix}` : null;
+  return hasForm(formKey) ? `${species}-${suffix}` : null;
 }

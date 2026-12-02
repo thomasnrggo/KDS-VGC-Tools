@@ -727,6 +727,10 @@
     "name": "Prankster",
     "shortDesc": "This Pokemon's Status moves have priority raised by 1, but Dark types are immune."
   },
+  "premium-grade": {
+    "name": "Premium Grade",
+    "shortDesc": "On switch-in, this Pokemon's Sp. Atk is raised by 1 stage."
+  },
   "pressure": {
     "name": "Pressure",
     "shortDesc": "If this Pokemon is the target of a foe's move, that move loses one additional PP."

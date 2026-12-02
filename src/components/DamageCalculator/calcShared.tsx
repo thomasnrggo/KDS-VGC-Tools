@@ -739,6 +739,9 @@ export function calcOptions(
     gravity,
     attackerBurned: attackingBattleState.status === "Burned",
     attackerStatused: attackingBattleState.status !== "Healthy",
+    attackerPoisoned:
+      attackingBattleState.status === "Poisoned" ||
+      attackingBattleState.status === "Badly Poisoned",
     defenderStatused: defendingBattleState.status !== "Healthy",
     attackerHelpingHand: attackingSide.helpingHand,
     attackerHitsMultipleTargets: doubles,
