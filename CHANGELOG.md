@@ -10,6 +10,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.44 — 2026-12-02
+
+### Fixed
+
+- Damage Calculator: Dragon Energy's power now drops with the attacker's HP, like Water Spout and
+  Eruption (set it with the current HP slider).
+
 ## 0.3.43 — 2026-12-01
 
 ### Added

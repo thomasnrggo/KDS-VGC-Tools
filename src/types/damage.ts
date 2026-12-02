@@ -120,7 +120,7 @@ export interface DamageCalcOptions {
   defenderStages?: StatStages;
   /** Defender's current HP as a percent of its max (0-100) — KO-chance text is computed against this, but minPercent/maxPercent stay relative to max HP (matching how real calculators report it). Defaults to 100 (full HP) when omitted. */
   defenderCurrentHpPercent?: number;
-  /** Attacker's current HP as a percent of its max (0-100) — only matters for the two HP-scaled-power moves (Water Spout, Eruption), whose base power is `floor(150 * currentHP / maxHP)`. Defaults to 100 (full HP, i.e. full 150 power) when omitted. */
+  /** Attacker's current HP as a percent of its max (0-100) — only matters for the HP-scaled-power moves (Water Spout, Eruption, Dragon Energy), whose base power is `floor(150 * currentHP / maxHP)`. Defaults to 100 (full HP, i.e. full 150 power) when omitted. */
   attackerCurrentHpPercent?: number;
   /** The attacker's move is being used against 2 targets this turn (both opposing Pokémon, or an ally too for an "all-other-pokemon"-targeted move) — only has an effect when the move itself is a spread move (`MoveData.isSpread`), in which case it applies the standard doubles ×0.75 reduction. A spread move used against a single remaining target (e.g. after its partner fainted) should leave this false/omitted. */
   attackerHitsMultipleTargets?: boolean;

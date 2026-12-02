@@ -285,6 +285,7 @@ const TARGET_ATTACK_STAT_MOVES = new Set(["foul-play"]);
 const VARIABLE_POWER_MOVES = new Set([
   "water-spout",
   "eruption",
+  "dragon-energy",
   "low-kick",
   "grass-knot",
   "heavy-slam",
@@ -319,7 +320,7 @@ interface PowerContext {
 /**
  * The move's power for this hit, before any modifier chain — the reference's
  * `basePowerFunc` step. Covers:
- * - Water Spout/Eruption: `floor(150 × HP%)`, min 1 (moves.json stores the full-HP 150).
+ * - Water Spout/Eruption/Dragon Energy: `floor(150 × HP%)`, min 1 (moves.json stores the full-HP 150).
  * - Flail/Reversal: higher the lower the attacker's HP.
  * - Low Kick/Grass Knot: the target's weight; Heavy Slam/Heat Crash: the weight ratio.
  * - Gyro Ball: faster targets take more; Electro Ball: the speed ratio.
@@ -332,6 +333,7 @@ function resolveMovePower(moveKey: string, basePower: number, ctx: PowerContext)
   switch (moveKey) {
     case "water-spout":
     case "eruption":
+    case "dragon-energy":
       return Math.max(1, Math.floor((basePower * ctx.attackerHp) / ctx.attackerMaxHp));
     case "flail":
     case "reversal": {

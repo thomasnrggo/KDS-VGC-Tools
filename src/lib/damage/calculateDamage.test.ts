@@ -772,7 +772,7 @@ describe("calculateDamage multi-hit moves and Focus Sash/Sturdy", () => {
   });
 });
 
-describe("calculateDamage HP-scaled power moves (Water Spout, Eruption)", () => {
+describe("calculateDamage HP-scaled power moves (Water Spout, Eruption, Dragon Energy)", () => {
   const blastoise = { species: "Blastoise", nature: "Modest", evs: "32 SpA" };
   const ditto = { species: "Ditto", nature: "Hardy" };
 
@@ -795,6 +795,16 @@ describe("calculateDamage HP-scaled power moves (Water Spout, Eruption)", () => 
     // list should also come out to roughly (integer-rounding aside) half.
     expect(halfHp!.rolls[0]).toBeLessThan(fullHp!.rolls[0]);
     expect(halfHp!.rolls[0]).toBeCloseTo(fullHp!.rolls[0] / 2, -1);
+  });
+
+  it("scales Dragon Energy with the attacker's HP too", () => {
+    const regidrago = { species: "Regidrago", nature: "Modest", evs: "32 SpA" };
+    const fullHp = calculateDamage(regidrago, ditto, "Dragon Energy");
+    const halfHp = calculateDamage(regidrago, ditto, "Dragon Energy", {
+      attackerCurrentHpPercent: 50,
+    });
+    expect(halfHp!.rolls[0]).toBeCloseTo(fullHp!.rolls[0] / 2, -1);
+    expect(halfHp!.rolls[0]).toBeLessThan(fullHp!.rolls[0]);
   });
 
   it("never drops power below 1, even at 0% HP", () => {
