@@ -39,6 +39,7 @@ export enum IconName {
   MoreVert = "more_vert",
   OpenInNew = "open_in_new",
   PersonAdd = "person_add",
+  Save = "save",
   Search = "search",
   Share = "share",
   Star = "star",

@@ -7,7 +7,13 @@ import { useOpponents } from "@/hooks/useOpponents";
 import { useGroups } from "@/hooks/useGroups";
 import { useGroupOpponents } from "@/hooks/useGroupOpponents";
 import { useCalcSets, type SavedSetRef } from "@/hooks/useCalcSets";
-import { readDefenderDraft, writeDefenderDraft } from "./defenderDraftStore";
+import {
+  readAttackerDraft,
+  readDefenderDraft,
+  refreshFromTeam,
+  writeAttackerDraft,
+  writeDefenderDraft,
+} from "./defenderDraftStore";
 import { MobileRosterBar } from "./MobileRosterBar";
 import { DoublesTurnPanel } from "./DoublesTurnPanel";
 import { useFeatureFlags } from "@/hooks/useFeatureFlags";
@@ -18,7 +24,8 @@ import { hasSavedCalc } from "@/lib/teamCalcs";
 import { generateId } from "@/lib/id";
 import { ensureSidebarSelection, removeSidebarEntry } from "@/lib/calcSidebar";
 import { calculateDamage } from "@/lib/damage/calculateDamage";
-import type { StatOverrides } from "@/lib/stats/applyStatOverrides";
+import { applyStatOverrides, type StatOverrides } from "@/lib/stats/applyStatOverrides";
+import { parseStatPoints } from "@/lib/stats/calculateFinalStats";
 import { resolveEffectiveAbility } from "@/lib/species/resolveEffectiveAbility";
 import {
   DEFAULT_BATTLE_STATE,
@@ -53,6 +60,7 @@ import {
   WEATHER_OPTIONS,
   calcOptions,
   forMove,
+  resolveAutoTerrain,
   resolveAutoWeather,
   resolveFieldAbility,
   toEffectivePokemon,
@@ -114,6 +122,31 @@ const THREE_COLUMNS = "lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.75f
 interface DamageCalculatorProps {
   /** The page's useMyTeams() — shared with its header (see the page). */
   myTeams: ReturnType<typeof useMyTeams>;
+}
+
+/** A Pokémon with its Stat Point/nature edits written in, its spread as a team keeps it (no zeros). */
+function withStatEdits(pokemon: ParsedPokemon, overrides: StatOverrides): ParsedPokemon {
+  const edited = applyStatOverrides(pokemon, overrides);
+  if (edited === pokemon) return pokemon;
+  const evs = (edited.evs ?? "")
+    .split(" / ")
+    .filter((part) => !/^0 /.test(part))
+    .join(" / ");
+  return { ...edited, evs: evs || undefined };
+}
+
+/** Whether two builds are the same where the calculator can change them. */
+function sameBuild(a: ParsedPokemon, b: ParsedPokemon): boolean {
+  const points = (mon: ParsedPokemon) => JSON.stringify(parseStatPoints(mon.evs));
+  const moves = (mon: ParsedPokemon) => (mon.moves ?? []).filter(Boolean).join("|");
+  return (
+    a.species === b.species &&
+    (a.item ?? "") === (b.item ?? "") &&
+    (a.ability ?? "") === (b.ability ?? "") &&
+    (a.nature ?? "") === (b.nature ?? "") &&
+    moves(a) === moves(b) &&
+    points(a) === points(b)
+  );
 }
 
 export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
@@ -184,11 +217,13 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
 
   // What a Pokémon's ability sets as it comes in (picked, switched to, loaded,
   // given its Mega Stone or Mega Evolved): the weather (Drizzle, Mega
-  // Charizard Y's Drought…) and Fairy Aura (Mega Floette). Only ever turns
-  // them on — they can still be turned off by hand.
+  // Charizard Y's Drought…), the terrain (Psychic Surge…) and Fairy Aura
+  // (Mega Floette). Only ever turns them on — they can still be turned off by hand.
   function applyEntryAbility(pokemon: ParsedPokemon | null | undefined, mega: boolean) {
     const autoWeather = resolveAutoWeather(pokemon, mega);
     if (autoWeather) setWeather(autoWeather);
+    const autoTerrain = resolveAutoTerrain(pokemon, mega);
+    if (autoTerrain) setTerrain(autoTerrain);
     if (resolveFieldAbility(pokemon, mega) === "Fairy Aura") setFairyAura(true);
   }
 
@@ -266,11 +301,16 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
   const [defenderStatOverrides, setDefenderStatOverrides] =
     useState<StatOverrides>(DEFAULT_STAT_OVERRIDES);
 
+  // The left side's team as it was loaded — what its entries are compared
+  // with to tell edits made here from later edits to the team (refreshFromTeam).
+  const [attackerBase, setAttackerBase] = useState<ParsedPokemon[]>([]);
+
   function loadAttackerTeam(team: Team) {
     if (team.pokemon.length === 0) return;
     const seeded = team.pokemon
       .slice(0, MAX_SIDEBAR_POKEMON)
       .map((pokemon): SidebarEntry => ({ pokemon, isCustom: false }));
+    setAttackerBase(team.pokemon.slice(0, MAX_SIDEBAR_POKEMON));
     setAttackerSidebar(seeded);
     setAttackerSelectedIndex(0);
     setSelectedMove(null);
@@ -289,7 +329,37 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
   // an explicit switch, so they replace whatever is there. With no active
   // team, the Attacker keeps that default species, like the Defender.
   const [attackerDefaultedFor, setAttackerDefaultedFor] = useState<string | null>(null);
-  if (activeTeamId !== attackerDefaultedFor) {
+
+  // The left side's saved work (see AttackerDraft), checked once your teams
+  // have loaded: kept while the team it was loaded from is still the active
+  // one — edits made here (a Pokémon added, a changed item, Stat Points)
+  // stay until another team is picked — else the active team loads as before.
+  const savedAttackerDraft = useSyncExternalStore(
+    subscribeNever,
+    readAttackerDraft,
+    () => undefined,
+  );
+  const [isAttackerDraftChecked, setIsAttackerDraftChecked] = useState(false);
+  if (!isAttackerDraftChecked && savedAttackerDraft !== undefined && !isLoading) {
+    setIsAttackerDraftChecked(true);
+    if (savedAttackerDraft && savedAttackerDraft.teamId === activeTeamId) {
+      const restored = ensureSidebarSelection(
+        activeTeam
+          ? refreshFromTeam(savedAttackerDraft.sidebar, savedAttackerDraft.base, activeTeam.pokemon)
+          : savedAttackerDraft.sidebar,
+        savedAttackerDraft.selectedIndex,
+        defaultSidebarEntry,
+      );
+      setAttackerSidebar(restored.sidebar);
+      setAttackerSelectedIndex(restored.selectedIndex);
+      setAttackerMega(savedAttackerDraft.mega);
+      setAttackerStatOverrides(savedAttackerDraft.statOverrides);
+      setAttackerBase(
+        activeTeam ? activeTeam.pokemon.slice(0, MAX_SIDEBAR_POKEMON) : savedAttackerDraft.base,
+      );
+      setAttackerDefaultedFor(activeTeamId);
+    }
+  } else if (isAttackerDraftChecked && activeTeamId !== attackerDefaultedFor) {
     setAttackerDefaultedFor(activeTeamId);
     const isUntouched = attackerSidebar === initialAttackerSidebar;
     if (activeTeam && (isUntouched || attackerDefaultedFor !== null)) loadAttackerTeam(activeTeam);
@@ -347,6 +417,26 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
     defenderSelectedIndex,
     defenderMega,
     defenderStatOverrides,
+  ]);
+
+  useEffect(() => {
+    if (!isAttackerDraftChecked) return;
+    writeAttackerDraft({
+      sidebar: attackerSidebar,
+      selectedIndex: attackerSelectedIndex,
+      mega: attackerMega,
+      statOverrides: attackerStatOverrides,
+      teamId: attackerDefaultedFor,
+      base: attackerBase,
+    });
+  }, [
+    isAttackerDraftChecked,
+    attackerSidebar,
+    attackerSelectedIndex,
+    attackerMega,
+    attackerStatOverrides,
+    attackerDefaultedFor,
+    attackerBase,
   ]);
 
   const effectiveAttacker = toEffectivePokemon(
@@ -562,6 +652,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
         i === attackerSelectedIndex ? { ...entry, pokemon: { ...entry.pokemon, ability } } : entry,
       ),
     );
+    applyEntryAbility(attackerPokemon ? { ...attackerPokemon, ability } : undefined, attackerMega);
   }
 
   function attackerItemChange(item: string | undefined) {
@@ -685,6 +776,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
         i === defenderSelectedIndex ? { ...entry, pokemon: { ...entry.pokemon, ability } } : entry,
       ),
     );
+    applyEntryAbility(defenderPokemon ? { ...defenderPokemon, ability } : undefined, defenderMega);
   }
 
   function defenderItemChange(item: string | undefined) {
@@ -847,6 +939,38 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
             );
           },
         };
+
+  // The left Pokémon as edited here — Stat Points and nature included — and
+  // whether it differs from its copy on the active team: then it can be
+  // saved back onto the team without going to the Team Builder.
+  const editedAttacker = attackerPokemon
+    ? withStatEdits(attackerPokemon, attackerStatOverrides)
+    : null;
+  const teamCopy = activeTeam && ourIndex !== -1 ? activeTeam.pokemon[ourIndex] : undefined;
+  const saveAttackerToTeam =
+    activeTeam && teamCopy && editedAttacker && !sameBuild(teamCopy, editedAttacker)
+      ? {
+          hint: t.calcPanel.saveToTeamHint(text.species(editedAttacker.species), activeTeam.name),
+          onSave: () => {
+            const saved = { ...teamCopy, ...editedAttacker };
+            updateTeam(activeTeam.id, (team) => ({
+              ...team,
+              pokemon: team.pokemon.map((mon, index) => (index === ourIndex ? saved : mon)),
+            }));
+            // The entry is the team's copy again: its edits are in it now.
+            setAttackerSidebar((sidebar) =>
+              sidebar.map((entry, index) =>
+                index === attackerSelectedIndex ? { ...entry, pokemon: saved } : entry,
+              ),
+            );
+            setAttackerStatOverrides(DEFAULT_STAT_OVERRIDES);
+            setAttackerBase((base) =>
+              base.map((mon) => (JSON.stringify(mon) === JSON.stringify(teamCopy) ? saved : mon)),
+            );
+            toast.success(t.calcPanel.savedToTeam(text.species(saved.species), activeTeam.name));
+          },
+        }
+      : undefined;
 
   function sideClass(side: "attacker" | "defender"): string {
     return side === openSide ? "" : "hidden lg:flex";
@@ -1176,6 +1300,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
             linkSelectedEntry(setAttackerSidebar, attackerSelectedIndex, fromSet)
           }
           onSaveToSidebar={attackerSaveCurrentToSidebar}
+          saveToTeam={saveAttackerToTeam}
           onImportTeam={attackerImportTeam}
           loadableTeams={{ teams: activeTeams, activeTeamId, onLoad: loadMyTeam }}
           onRemovePokemon={attackerRemovePokemon}

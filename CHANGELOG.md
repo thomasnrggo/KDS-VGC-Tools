@@ -10,6 +10,30 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.45 — 2026-12-03
+
+### Added
+
+- Damage Calculator: "Save to team" on your side — once you've changed one of your team's Pokémon
+  there (item, ability, moves, Stat Points, nature), save it back onto the team without going to
+  the Team Builder.
+- Calcs: saved calcs worked out with Helping Hand or a stat stage show it on their card ("HH",
+  "+2 Atk", "−1 Def").
+
+### Changed
+
+- Team Builder: the calculator panel remembers its opponents and field for the browser tab's
+  session — closing the panel, switching its view or leaving the page no longer resets it.
+- Team Builder: the calculator panel is laid out for the panel's width — the result across it, the
+  opponent's roster as a row on top, moves two by two, no card inside the card.
+- Damage Calculator: your side keeps your changes (Pokémon added, items, Stat Points…) when you
+  leave the page and come back, until you pick another team; Pokémon you left as loaded still pick
+  up later edits made in the Team Builder.
+- Damage Calculator and the Team Builder's calculator: a terrain-setting ability (Psychic Surge,
+  Electric Surge…) now sets the terrain, as weather abilities set the weather, and changing a
+  Pokémon's ability applies its weather or terrain too.
+- Calcs: a calc's delete button is a trash can, so it isn't mistaken for closing the popup.
+
 ## 0.3.44 — 2026-12-02
 
 ### Fixed

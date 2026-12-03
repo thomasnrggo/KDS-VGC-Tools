@@ -257,7 +257,7 @@ export const en = {
     roll: "Roll",
     rolls: { low: "Low", medium: "Medium", high: "High" },
     otherPokemon: "Other",
-    removeCalc: "Remove calc",
+    removeCalc: "Delete calc",
     ability: "Ability:",
     nature: "Nature:",
     speedWithItem: (item: string, value: number) => `${value} Speed with ${item}`,
@@ -1884,6 +1884,10 @@ export const en = {
     loadTeam: "Load Team",
     loadTeamHint: "Load a saved opponent's team",
     loadMyTeamHint: "Load one of your teams",
+    saveToTeam: "Save to team",
+    saveToTeamHint: (pokemon: string, team: string) =>
+      `Save ${pokemon}'s changes here (item, ability, moves, Stat Points, nature) to ${team}`,
+    savedToTeam: (pokemon: string, team: string) => `Saved ${pokemon} to ${team}`,
     loadMyTeamIntro:
       "Pick one of your teams to replace this side's whole roster. It also becomes your active team.",
     noTeams: "No teams saved yet — add one in My Teams first.",

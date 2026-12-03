@@ -15,7 +15,12 @@ import { applyStatOverrides, type StatOverrides } from "@/lib/stats/applyStatOve
 import { calculateStatBreakdown } from "@/lib/stats/calculateFinalStats";
 import { resolveEffectiveAbility } from "@/lib/species/resolveEffectiveAbility";
 import { megaDisplayName } from "@/lib/species/megaForm";
-import { NATURE_MODIFIERS, TYPE_COLORS, WEATHER_SETTING_ABILITIES } from "@/constants";
+import {
+  NATURE_MODIFIERS,
+  TERRAIN_SETTING_ABILITIES,
+  TYPE_COLORS,
+  WEATHER_SETTING_ABILITIES,
+} from "@/constants";
 import movesData from "@/data/moves.json";
 import { normalizeSpeciesKey } from "@/lib/species/normalize";
 import { EFFECT_MOVES, overriddenTypes, type PokemonBattleState } from "./RosterPokemonPicker";
@@ -243,7 +248,6 @@ export function toEffectivePokemon(
   return applyStatOverrides(megaApplied, statOverrides);
 }
 
-/** A Pokémon with a weather-setting ability (Drought, Drizzle, Sand Stream, Snow Warning) auto-sets the Field's weather when selected — doesn't clear it when switching to a Pokémon without one, only sets it forward. */
 /** The ability a Pokémon has on the field: its Mega form's when the Mega toggle is on. */
 export function resolveFieldAbility(
   pokemon: ParsedPokemon | null | undefined,
@@ -253,12 +257,22 @@ export function resolveFieldAbility(
   return resolveEffectiveAbility(pokemon.species, mega ? pokemon.item : undefined, pokemon.ability);
 }
 
+/** A Pokémon with a weather-setting ability (Drought, Drizzle, Sand Stream, Snow Warning) auto-sets the Field's weather when selected — doesn't clear it when switching to a Pokémon without one, only sets it forward. */
 export function resolveAutoWeather(
   pokemon: ParsedPokemon | null | undefined,
   mega: boolean,
 ): DamageCalcOptions["weather"] | undefined {
   const ability = resolveFieldAbility(pokemon, mega);
   return ability ? WEATHER_SETTING_ABILITIES[ability] : undefined;
+}
+
+/** A Pokémon with a terrain-setting ability (Electric/Grassy/Psychic/Misty Surge, Mega Raichu X) sets the Field's terrain the same way. */
+export function resolveAutoTerrain(
+  pokemon: ParsedPokemon | null | undefined,
+  mega: boolean,
+): DamageCalcOptions["terrain"] | undefined {
+  const ability = resolveFieldAbility(pokemon, mega);
+  return ability ? TERRAIN_SETTING_ABILITIES[ability] : undefined;
 }
 
 interface ResultPanelProps {
@@ -275,6 +289,8 @@ interface ResultPanelProps {
   result: DamageResult | null | undefined;
   /** Saving the calc onto the active team, or why it can't be. */
   saveCalc: SaveCalcTarget;
+  /** In a narrow panel (the Team Builder's): full width, no spacer, a smaller header. */
+  compact?: boolean;
 }
 
 export type SaveCalcTarget =
@@ -294,6 +310,7 @@ export function ResultPanel({
   options,
   result,
   saveCalc,
+  compact = false,
 }: ResultPanelProps) {
   const t = useMessages();
   const text = usePokemonText();
@@ -329,9 +346,11 @@ export function ResultPanel({
   }
 
   return (
-    <div className={cn("flex flex-col gap-1.5 self-start", className)}>
+    <div
+      className={cn("flex flex-col gap-1.5", compact ? "self-stretch" : "self-start", className)}
+    >
       {/* Invisible spacer matching MoveList's heading block exactly, so the visible card below starts level with the top move row instead of the "MOVES" heading above it — only needed when they sit side by side. */}
-      <div className="invisible hidden xl:block" aria-hidden="true">
+      <div className={cn("invisible hidden", !compact && "xl:block")} aria-hidden="true">
         <h3 className="text-xs font-semibold tracking-wide uppercase">{t.calc.result}</h3>
         <p className="text-[11px]">{t.calc.clickMove}</p>
       </div>
@@ -339,7 +358,8 @@ export function ResultPanel({
           soft amber as the app's other callouts (Speed Tiers' highlighted rows, the regulation badge). */}
       <div
         className={cn(
-          "flex flex-col justify-center gap-2 rounded-lg border p-3 sm:p-4",
+          "flex flex-col justify-center gap-2 rounded-lg border",
+          compact ? "p-3" : "p-3 sm:p-4",
           result
             ? "border-amber-300 bg-amber-50 dark:border-amber-800/70 dark:bg-amber-950/40"
             : "border-zinc-200 bg-zinc-50",
@@ -348,9 +368,17 @@ export function ResultPanel({
         {/* Desktop only — on phones the side tabs above already show both Pokémon. */}
         {leftPokemon && rightPokemon && (
           <div className="hidden items-center justify-center gap-3 lg:flex">
-            <PokemonSprite species={leftPokemon.species} item={leftPokemon.item} size={48} />
+            <PokemonSprite
+              species={leftPokemon.species}
+              item={leftPokemon.item}
+              size={compact ? 36 : 48}
+            />
             <span className="text-xs font-semibold text-zinc-400 uppercase">vs</span>
-            <PokemonSprite species={rightPokemon.species} item={rightPokemon.item} size={48} />
+            <PokemonSprite
+              species={rightPokemon.species}
+              item={rightPokemon.item}
+              size={compact ? 36 : 48}
+            />
           </div>
         )}
         {!selectedMove || !attacker || !defender ? (

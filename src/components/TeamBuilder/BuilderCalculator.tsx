@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { DamageCalcOptions, ParsedPokemon, Team, TeamCalcSide } from "@/types";
 import { useCalcSets, type SavedSetRef } from "@/hooks/useCalcSets";
 import { useMessages, usePokemonText } from "@/hooks/useLanguage";
@@ -29,6 +29,7 @@ import {
   WEATHER_OPTIONS,
   calcOptions,
   forMove,
+  resolveAutoTerrain,
   resolveAutoWeather,
   resolveFieldAbility,
   toEffectivePokemon,
@@ -36,18 +37,15 @@ import {
   type SideConditions,
 } from "../DamageCalculator/calcShared";
 import { speciesIdentity } from "@/lib/teamIdentity";
+import {
+  readBuilderCalcSession,
+  writeBuilderCalcSession,
+  type OpponentSlot,
+} from "./builderCalcSession";
 
 const NO_OVERRIDES: StatOverrides = {};
 
 type Selection = { side: "attacker" | "defender"; move: string };
-
-/** One opponent in the panel's roster: its set, and its own Mega toggle, boosts and stat overrides. */
-interface OpponentSlot {
-  entry: SidebarEntry;
-  mega: boolean;
-  state: PokemonBattleState;
-  overrides: StatOverrides;
-}
 
 function newOpponentSlot(): OpponentSlot {
   return {
@@ -80,10 +78,16 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
   const text = usePokemonText();
   const calcSets = useCalcSets();
 
+  // The work so far on this team (this browser tab's session), read once:
+  // closing the panel or leaving the page and coming back resumes it.
+  const [saved] = useState(() => readBuilderCalcSession(team.id));
+
   // The opponents (up to MAX_SIDEBAR_POKEMON), each with its own set, boosts
   // and Mega toggle — kept while you switch between them in the roster strip.
-  const [opponents, setOpponents] = useState<OpponentSlot[]>(() => [newOpponentSlot()]);
-  const [opponentIndex, setOpponentIndex] = useState(0);
+  const [opponents, setOpponents] = useState<OpponentSlot[]>(
+    () => saved?.opponents ?? [newOpponentSlot()],
+  );
+  const [opponentIndex, setOpponentIndex] = useState(saved?.opponentIndex ?? 0);
   const currentIndex = Math.min(opponentIndex, opponents.length - 1);
   const current = opponents[currentIndex];
   const opponent = current.entry;
@@ -115,27 +119,74 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
     setSelectedMove(null);
   }
 
-  const [doubles, setDoubles] = useState(true);
+  // A fresh start takes the field your Pokémon and the first opponent set
+  // (Drought's sun, Psychic Surge's terrain…); a resumed one keeps its own.
+  const firstOpponent = opponents[0]?.entry.pokemon;
+  const [doubles, setDoubles] = useState(saved?.doubles ?? true);
   const [weather, setWeather] = useState<DamageCalcOptions["weather"]>(() =>
-    resolveAutoWeather(pokemon, true),
+    saved
+      ? saved.weather
+      : (resolveAutoWeather(pokemon, true) ?? resolveAutoWeather(firstOpponent, true)),
   );
-  const [terrain, setTerrain] = useState<DamageCalcOptions["terrain"]>(undefined);
-  const [fairyAura, setFairyAura] = useState(false);
-  const [gravity, setGravity] = useState(false);
-  const [yourSide, setYourSide] = useState<SideConditions>(DEFAULT_SIDE_CONDITIONS);
-  const [theirSide, setTheirSide] = useState<SideConditions>(DEFAULT_SIDE_CONDITIONS);
+  const [terrain, setTerrain] = useState<DamageCalcOptions["terrain"]>(() =>
+    saved
+      ? saved.terrain
+      : (resolveAutoTerrain(pokemon, true) ?? resolveAutoTerrain(firstOpponent, true)),
+  );
+  const [fairyAura, setFairyAura] = useState(
+    () =>
+      saved?.fairyAura ??
+      [pokemon, firstOpponent].some((mon) => resolveFieldAbility(mon, true) === "Fairy Aura"),
+  );
+  const [gravity, setGravity] = useState(saved?.gravity ?? false);
+  const [yourSide, setYourSide] = useState<SideConditions>(
+    saved?.yourSide ?? DEFAULT_SIDE_CONDITIONS,
+  );
+  const [theirSide, setTheirSide] = useState<SideConditions>(
+    saved?.theirSide ?? DEFAULT_SIDE_CONDITIONS,
+  );
+
+  useEffect(() => {
+    writeBuilderCalcSession(team.id, {
+      opponents,
+      opponentIndex,
+      doubles,
+      weather,
+      terrain,
+      fairyAura,
+      gravity,
+      yourSide,
+      theirSide,
+    });
+  }, [
+    team.id,
+    opponents,
+    opponentIndex,
+    doubles,
+    weather,
+    terrain,
+    fairyAura,
+    gravity,
+    yourSide,
+    theirSide,
+  ]);
 
   // What a Pokémon's ability sets as it comes in — the weather (Drizzle, Mega
-  // Charizard Y's Drought…) and Fairy Aura — as on the calculator page: only
-  // ever turned on, and off by hand.
+  // Charizard Y's Drought…), the terrain (Psychic Surge…) and Fairy Aura — as
+  // on the calculator page: only ever turned on, and off by hand.
   function applyEntryAbility(mon: ParsedPokemon | null | undefined, mega: boolean) {
     const autoWeather = resolveAutoWeather(mon, mega);
     if (autoWeather) setWeather(autoWeather);
+    const autoTerrain = resolveAutoTerrain(mon, mega);
+    if (autoTerrain) setTerrain(autoTerrain);
     if (resolveFieldAbility(mon, mega) === "Fairy Aura") setFairyAura(true);
   }
-  const [appliedFor, setAppliedFor] = useState(slot);
-  if (appliedFor !== slot) {
-    setAppliedFor(slot);
+  // Your side comes in again when another Pokémon is opened, or when the open
+  // one's ability changes in the builder (a new ability, species or Mega Stone).
+  const yourEntry = `${slot}:${resolveFieldAbility(pokemon, true) ?? ""}`;
+  const [appliedFor, setAppliedFor] = useState(yourEntry);
+  if (appliedFor !== yourEntry) {
+    setAppliedFor(yourEntry);
     applyEntryAbility(pokemon, true);
   }
 
@@ -236,6 +287,7 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
         }
         result={selectedResult}
         saveCalc={saveCalc}
+        compact
       />
 
       <div className="grid gap-3 @xl:grid-cols-2">
@@ -263,11 +315,9 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
         />
       </div>
 
-      <section className="flex flex-col gap-2">
-        <h3 className="text-xs font-semibold tracking-wide text-zinc-500 uppercase">
-          {t.teamBuilder.calcOpponent}
-        </h3>
+      <section className="flex flex-col gap-2 border-t border-zinc-200 pt-3">
         <RosterPokemonPicker
+          compact
           title={t.teamBuilder.calcOpponent}
           sidebar={opponents.map((slot) => slot.entry)}
           selectedIndex={currentIndex}
@@ -327,7 +377,10 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
           onBattleStateChange={setOpponentState}
           statOverrides={opponentOverrides}
           onStatOverridesChange={setOpponentOverrides}
-          onAbilityChange={(ability) => updateOpponent({ ability })}
+          onAbilityChange={(ability) => {
+            updateOpponent({ ability });
+            applyEntryAbility({ ...opponent.pokemon, ability }, opponentMega);
+          }}
           onItemChange={(item) => {
             updateOpponent({ item });
             applyEntryAbility({ ...opponent.pokemon, item }, opponentMega);

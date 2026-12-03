@@ -371,6 +371,38 @@ export function calcPercentRange(text: string): { min: number; max: number } | n
   return Number.isFinite(min) && Number.isFinite(max) ? { min, max } : null;
 }
 
+/** What boosted a saved calc: Helping Hand, and each side's stat stage on the stats it used. */
+export interface CalcModifiers {
+  helpingHand: boolean;
+  /** The attacker's stage on its attacking stat ("+2 Atk"), when not 0. */
+  attackStage?: { stage: number; stat: string };
+  /** The defender's stage on the defense the hit targets ("-1 Def"), when not 0. */
+  defenseStage?: { stage: number; stat: string };
+}
+
+const STAGE_TOKEN = /^([+-]\d) \d+[+-]? (Atk|Def|SpA|SpD|Spe)\b/;
+
+/**
+ * Helping Hand and the stat stages a Showdown-calc line was worked out with
+ * — "+2 32+ Atk Garchomp Helping Hand Earthquake vs. 0 HP / -1 0 Def
+ * Incineroar: …" has Helping Hand, +2 Atk and -1 Def.
+ */
+export function calcModifiers(text: string): CalcModifiers {
+  const vsIndex = text.indexOf(" vs. ");
+  if (vsIndex === -1) return { helpingHand: false };
+  const attackerPart = text.slice(0, vsIndex);
+  const defenderPart = text.slice(vsIndex + " vs. ".length).replace(/^\d+ HP \/ /, "");
+  const stage = (part: string) => {
+    const match = STAGE_TOKEN.exec(part);
+    return match ? { stage: Number(match[1]), stat: match[2] } : undefined;
+  };
+  return {
+    helpingHand: / Helping Hand /.test(`${attackerPart} `),
+    attackStage: stage(attackerPart),
+    defenseStage: stage(defenderPart),
+  };
+}
+
 /** The KO groups of the "By KO" view: one hit, two, three, four or more. */
 export const KO_GROUPS = [1, 2, 3, 4] as const;
 export type KoGroup = (typeof KO_GROUPS)[number];

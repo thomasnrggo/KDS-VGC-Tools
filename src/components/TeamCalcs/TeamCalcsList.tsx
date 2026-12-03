@@ -107,9 +107,9 @@ export function TeamCalcRow({
           onClick={onRemove}
           aria-label={removeText}
           title={removeText}
-          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700"
+          className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 hover:bg-red-50 hover:text-red-600"
         >
-          <Icon name={IconName.Close} size={14} />
+          <Icon name={IconName.Delete} size={16} />
         </button>
       )}
     </li>

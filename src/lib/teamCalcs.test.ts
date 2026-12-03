@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calcModifiers,
   calcKoGroup,
   calcOutdated,
   calcMove,
@@ -355,5 +356,27 @@ describe("calcOutdated", () => {
         MEGANIUM,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("calcModifiers", () => {
+  it("reads Helping Hand and both sides' stat stages", () => {
+    expect(
+      calcModifiers(
+        "+2 32+ Atk Mega Garchomp Z Helping Hand Earthquake (spread) vs. 0 HP / -1 0 Def Incineroar: 90-106 (45.2 - 53.2%) -- 32% chance to 2HKO",
+      ),
+    ).toEqual({
+      helpingHand: true,
+      attackStage: { stage: 2, stat: "Atk" },
+      defenseStage: { stage: -1, stat: "Def" },
+    });
+  });
+
+  it("finds nothing in a plain calc", () => {
+    expect(
+      calcModifiers(
+        "32 SpA Choice Specs Flutter Mane Moonblast vs. 2 HP / 0 SpD Garchomp: 150-178 (81 - 96%) -- guaranteed 2HKO",
+      ),
+    ).toEqual({ helpingHand: false, attackStage: undefined, defenseStage: undefined });
   });
 });

@@ -50,6 +50,9 @@ export interface SidebarEntry {
 
 export const MAX_SIDEBAR_POKEMON = 6;
 
+/** A compact picker's title, on its actions row — like the panel's other section headings. */
+const COMPACT_TITLE = "text-xs font-semibold tracking-wide text-zinc-500 uppercase";
+
 /** The standard 7-value status list — only Burned (damage) and Paralyzed (Speed) currently change any computed number; the rest are tracked for reference only, same as the reference calculator's dropdown. */
 export type PokemonStatus =
   "Healthy" | "Burned" | "Poisoned" | "Badly Poisoned" | "Paralyzed" | "Asleep" | "Frozen";
@@ -169,6 +172,11 @@ interface RosterPokemonPickerProps {
   loadableTeams?: { teams: Team[]; activeTeamId: string | null; onLoad: (team: Team) => void };
   /** Saved sets (the user's own and public ones) — listed in the species picker, and where "Save set" writes. */
   calcSets: CalcSetsApi;
+  /**
+   * Writes the open Pokémon, as edited here, back onto your team — offered
+   * (and highlighted) only while it differs from the team's copy.
+   */
+  saveToTeam?: { hint: string; onSave: () => void };
   /** Extra classes on the card (e.g. hiding it while the other side's tab is open on phones). */
   className?: string;
   /**
@@ -176,6 +184,12 @@ interface RosterPokemonPickerProps {
    * strip, no "add to the roster", no team import/export.
    */
   single?: boolean;
+  /**
+   * In a narrow panel (the Team Builder's calculator): no card of its own,
+   * the title shown on the actions row, the roster as a row on top and the
+   * moves two by two — so it fits beside the builder.
+   */
+  compact?: boolean;
 }
 
 export function RosterPokemonPicker({
@@ -203,7 +217,9 @@ export function RosterPokemonPicker({
   onMovesChange,
   loadableOpponents,
   loadableTeams,
+  saveToTeam,
   single = false,
+  compact = false,
   calcSets,
   className = "",
 }: RosterPokemonPickerProps) {
@@ -480,6 +496,8 @@ export function RosterPokemonPicker({
     placement?: "left" | "right";
     /** Its link text from sm up, when shorter than `label`. */
     shortLabel?: string;
+    /** Called out (unsaved changes). */
+    highlight?: boolean;
   }> = [
     ...(loadableTeams
       ? [
@@ -504,6 +522,19 @@ export function RosterPokemonPicker({
             },
           ]
         : []),
+    ...(saveToTeam
+      ? [
+          {
+            key: "save-to-team",
+            placement: "left" as const,
+            icon: IconName.Save,
+            label: t.calcPanel.saveToTeam,
+            hint: saveToTeam.hint,
+            onClick: saveToTeam.onSave,
+            highlight: true,
+          },
+        ]
+      : []),
     ...(single ? (["pokemon"] as const) : (["pokemon", "team"] as const)).map((mode) => ({
       key: `import-${mode}`,
       placement: mode === "pokemon" ? ("right" as const) : undefined,
@@ -546,14 +577,25 @@ export function RosterPokemonPicker({
     // FLOW_ROOT: Enter in one field moves to the next (Pokémon, item, ability, Stat Points, nature, moves).
     <div
       {...FLOW_ROOT}
-      className={cn("flex flex-col gap-3 rounded-lg border border-zinc-200 p-3 sm:p-4", className)}
+      className={cn(
+        "flex flex-col gap-3",
+        !compact && "rounded-lg border border-zinc-200 p-3 sm:p-4",
+        className,
+      )}
     >
       {/* Only for screen readers: either side can attack, so the panel is
-          known by its Pokémon (the side tabs, "X's moves"), not a role. */}
-      <h3 className="sr-only">{title}</h3>
+          known by its Pokémon (the side tabs, "X's moves"), not a role. In a
+          panel it's shown, on the actions row. */}
+      {!compact && <h3 className="sr-only">{title}</h3>}
 
       {isPhone ? (
-        <div className="flex justify-end border-b border-zinc-200 pb-3">
+        <div
+          className={cn(
+            "flex items-center justify-end",
+            !compact && "border-b border-zinc-200 pb-3",
+          )}
+        >
+          {compact && <h3 className={cn(COMPACT_TITLE, "mr-auto")}>{title}</h3>}
           <TextAction onClick={() => setIsActionsOpen(true)} aria-haspopup="dialog">
             <Icon name={IconName.SwapVert} size={14} />
             {t.calcPanel.importExport}
@@ -584,16 +626,38 @@ export function RosterPokemonPicker({
           </Drawer>
         </div>
       ) : (
-        <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 border-b border-zinc-200 pb-3">
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-end gap-x-3 gap-y-1",
+            !compact && "border-b border-zinc-200 pb-3",
+          )}
+        >
+          {compact && (
+            <h3
+              className={cn(
+                COMPACT_TITLE,
+                !actions.some((action) => action.placement === "left") && "mr-auto",
+              )}
+            >
+              {title}
+            </h3>
+          )}
           {actions
             .filter((action) => action.placement)
-            .map((action) => (
+            .map((action, index, placed) => (
               <TextAction
                 key={action.key}
                 onClick={action.onClick}
                 title={action.hint}
                 aria-label={action.label}
-                className={cn(action.placement === "left" && "mr-auto")}
+                className={cn(
+                  // The last one on the left pushes the rest to the right.
+                  action.placement === "left" &&
+                    placed[index + 1]?.placement !== "left" &&
+                    "mr-auto",
+                  action.highlight &&
+                    "font-semibold text-sky-700 hover:text-sky-900 dark:text-sky-300 dark:hover:text-sky-200",
+                )}
               >
                 <Icon name={action.icon} size={14} />
                 {action.shortLabel ?? action.label}
@@ -791,7 +855,7 @@ export function RosterPokemonPicker({
       )}
 
       {/* The roster strip sits beside the editor; below lg it moves to MobileRosterBar, fixed to the bottom of the screen. */}
-      <div className="flex flex-col gap-3 sm:flex-row">
+      <div className={cn("flex flex-col gap-3", !compact && "sm:flex-row")}>
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex items-center gap-2">
             <PokemonSetPicker
@@ -860,6 +924,7 @@ export function RosterPokemonPicker({
             onItemChange={onItemChange}
             onMovesChange={onMovesChange}
             simpleFields
+            movesInGrid={compact}
             maxTotalStatPoints={MAX_TOTAL_STAT_POINTS}
             extraStatColumns={[
               {
@@ -945,8 +1010,10 @@ export function RosterPokemonPicker({
 
         <div
           className={cn(
-            "hidden shrink-0 flex-col gap-1.5 border-l border-zinc-200 pl-3 lg:flex",
-            single && "lg:hidden",
+            compact
+              ? "order-first flex flex-wrap items-center gap-2"
+              : "hidden shrink-0 flex-col gap-1.5 border-l border-zinc-200 pl-3 lg:flex",
+            single && "hidden lg:hidden",
           )}
           role="listbox"
           aria-label={t.calcPanel.sidebar(title)}

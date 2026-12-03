@@ -324,6 +324,8 @@ export interface PokemonEditorProps {
    * which suit building a team more than a quick calc.
    */
   simpleFields?: boolean;
+  /** The simple move fields two by two, as on phones (a narrow panel). */
+  movesInGrid?: boolean;
   /** Which regulation's items are offered — the current one when omitted (the Team Builder passes the team's). */
   regulationId?: string;
 }
@@ -362,6 +364,7 @@ export function PokemonEditor({
   children,
   layout = "stacked",
   simpleFields = false,
+  movesInGrid = false,
   regulationId,
 }: PokemonEditorProps) {
   const t = useMessages();
@@ -1032,7 +1035,11 @@ export function PokemonEditor({
               <FieldLabel>{t.editor.moves}</FieldLabel>
               {simpleFields ? (
                 // Phones: a 2×2 grid — picking happens in the full-screen sheet.
-                <div className={isPhone ? "grid grid-cols-2 gap-1.5" : "flex flex-col gap-1.5"}>
+                <div
+                  className={
+                    isPhone || movesInGrid ? "grid grid-cols-2 gap-1.5" : "flex flex-col gap-1.5"
+                  }
+                >
                   {simpleMoveFields}
                 </div>
               ) : (

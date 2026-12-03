@@ -10,12 +10,14 @@ import { ItemIcon } from "../ItemIcon";
 import { IconName } from "@/enums";
 import {
   calcKoGroup,
+  calcModifiers,
   calcMove,
   calcOutdated,
   calcPercentRange,
   calcThreat,
   KO_GROUPS,
   type CalcChange,
+  type CalcModifiers,
   type KoGroup,
 } from "@/lib/teamCalcs";
 import { hitsToKo, metaThreatSets, threatMatchups, withSpread } from "@/lib/threats";
@@ -66,6 +68,56 @@ interface KoEntry {
   changes: CalcChange[];
   /** The saved calc itself (none for a meta one). */
   calc?: TeamCalc;
+  /** Helping Hand and stat stages it was worked out with (saved calcs only). */
+  modifiers?: CalcModifiers;
+}
+
+const hasModifiers = (entry: KoEntry) =>
+  !!entry.modifiers &&
+  (entry.modifiers.helpingHand || !!entry.modifiers.attackStage || !!entry.modifiers.defenseStage);
+
+/** A stage as a chip's text: "+2 Atk", "−1 Def". */
+const stageText = ({ stage, stat }: { stage: number; stat: string }) =>
+  `${stage > 0 ? "+" : "\u2212"}${Math.abs(stage)} ${stat}`;
+
+/**
+ * The boosts a calc was worked out with, as chips — Helping Hand, then the
+ * attacker's stage and the defender's (green up, red down) — so a +2 calc
+ * reads apart from a neutral one without opening it. One line; an empty
+ * one keeps tiles beside a boosted one the same height.
+ */
+function ModifierChips({ modifiers }: { modifiers?: CalcModifiers }) {
+  const text = usePokemonText();
+  const chip = "rounded px-1 text-[9px] leading-[14px] font-semibold whitespace-nowrap";
+  const stageChip = (stage: { stage: number; stat: string }) => (
+    <span
+      className={cn(
+        chip,
+        stage.stage > 0
+          ? "bg-green-100 text-green-800 dark:bg-green-900/60 dark:text-green-200"
+          : "bg-red-100 text-red-800 dark:bg-red-900/60 dark:text-red-200",
+      )}
+    >
+      {stageText(stage)}
+    </span>
+  );
+  return (
+    <span className="flex h-3.5 w-full items-center justify-center gap-0.5 overflow-hidden px-0.5">
+      {modifiers?.helpingHand && (
+        <span
+          title={text.move("Helping Hand")}
+          className={cn(
+            chip,
+            "bg-violet-100 text-violet-800 dark:bg-violet-900/60 dark:text-violet-200",
+          )}
+        >
+          HH
+        </span>
+      )}
+      {modifiers?.attackStage && stageChip(modifiers.attackStage)}
+      {modifiers?.defenseStage && stageChip(modifiers.defenseStage)}
+    </span>
+  );
 }
 
 /** Which damage roll the view reads: the lowest, the middle, the highest. */
@@ -98,10 +150,13 @@ function KoTile({
   entry,
   roll,
   onRemove,
+  modifierRow,
 }: {
   entry: KoEntry;
   roll: Roll;
   onRemove?: (id: string) => void;
+  /** Leaves room for the boost chips (when any tile of the side has some). */
+  modifierRow: boolean;
 }) {
   const text = usePokemonText();
   const t = useMessages();
@@ -123,7 +178,7 @@ function KoTile({
           closeDelay={150}
           aria-label={why ? `${entry.title}. ${why}` : entry.title}
           className={cn(
-            "relative flex w-[5.5rem] flex-col items-center gap-0.5 rounded-md py-0.5 text-center hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:outline-none data-[popup-open]:bg-zinc-100",
+            "relative flex w-24 flex-col items-center gap-0.5 rounded-md py-0.5 text-center hover:bg-zinc-100 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:outline-none data-[popup-open]:bg-zinc-100",
             !isMeta && "border border-zinc-300 bg-raised shadow-sm",
             why && "bg-amber-50 ring-1 ring-amber-400",
           )}
@@ -148,6 +203,7 @@ function KoTile({
           >
             {entry.move ? text.move(entry.move) : "\u00a0"}
           </span>
+          {modifierRow && <ModifierChips modifiers={entry.modifiers} />}
           <span className="h-2 w-[4.5rem] overflow-hidden rounded-full bg-zinc-300">
             <span className={cn("block h-full", hpTone(left))} style={{ width: `${left}%` }} />
           </span>
@@ -202,6 +258,7 @@ function KoColumns({
   embedded?: boolean;
 }) {
   const t = useMessages();
+  const modifierRow = entries.some(hasModifiers);
   return (
     <div className={cn("grid gap-2", embedded ? "grid-cols-1" : "grid-cols-1 md:grid-cols-4")}>
       {KO_GROUPS.map((group) => {
@@ -226,7 +283,13 @@ function KoColumns({
             ) : (
               <ul className="flex flex-wrap gap-x-1 gap-y-2.5 pt-1">
                 {inGroup.map((entry) => (
-                  <KoTile key={entry.key} entry={entry} roll={roll} onRemove={onRemove} />
+                  <KoTile
+                    key={entry.key}
+                    entry={entry}
+                    roll={roll}
+                    onRemove={onRemove}
+                    modifierRow={modifierRow}
+                  />
                 ))}
               </ul>
             )}
@@ -255,6 +318,7 @@ function savedEntry(calc: TeamCalc, mon: ParsedPokemon | null): KoEntry | null {
     title: calc.text,
     changes: mon ? calcOutdated(calc, mon) : [],
     calc,
+    modifiers: calcModifiers(calc.text),
   };
 }
 

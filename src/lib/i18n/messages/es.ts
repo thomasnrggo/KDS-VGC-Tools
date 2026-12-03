@@ -257,7 +257,7 @@ export const es: Messages = {
     roll: "Tirada",
     rolls: { low: "Baja", medium: "Media", high: "Alta" },
     otherPokemon: "Otros",
-    removeCalc: "Quitar cálculo",
+    removeCalc: "Eliminar cálculo",
     ability: "Habilidad:",
     nature: "Naturaleza:",
     speedWithItem: (item, value) => `${value} de Velocidad con ${item}`,
@@ -1892,6 +1892,10 @@ export const es: Messages = {
     loadTeam: "Cargar equipo",
     loadTeamHint: "Cargar el equipo de un rival guardado",
     loadMyTeamHint: "Cargar uno de tus equipos",
+    saveToTeam: "Guardar en el equipo",
+    saveToTeamHint: (pokemon, team) =>
+      `Guardar los cambios de ${pokemon} (objeto, habilidad, movimientos, puntos de estadística, naturaleza) en ${team}`,
+    savedToTeam: (pokemon, team) => `${pokemon} guardado en ${team}`,
     loadMyTeamIntro:
       "Elige uno de tus equipos para reemplazar todos los Pokémon de este lado. También pasa a ser tu equipo activo.",
     noTeams: "Aún no hay equipos guardados — añade uno en Mis equipos primero.",
