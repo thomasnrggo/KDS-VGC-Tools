@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { CalcSet, ParsedPokemon } from "@/types";
 import { FLOW_FIELD, focusNextFlowField } from "@/lib/fieldFlow";
-import { SPECIES_OPTIONS, buildCustomPokemon } from "../PokemonEditor";
+import { buildCustomPokemon, speciesOptions } from "../PokemonEditor";
 import { toast } from "../Toast";
 import { Icon } from "../Icon";
 import { IconName } from "@/enums";
@@ -129,7 +129,8 @@ export function PokemonSetPicker({ title, pokemon, onSelect, calcSets }: Pokemon
     }
   }
 
-  const groups: SpeciesGroup[] = SPECIES_OPTIONS.map((option) => ({
+  const regulationSpecies = speciesOptions();
+  const groups: SpeciesGroup[] = regulationSpecies.map((option) => ({
     speciesKey: option.id,
     englishName: option.label,
     label: text.species(option.label),
@@ -140,7 +141,7 @@ export function PokemonSetPicker({ title, pokemon, onSelect, calcSets }: Pokemon
   }));
   // A set saved from a species outside the regulation's list (e.g. one loaded
   // from a pasted team) still gets a heading of its own rather than vanishing.
-  const listedKeys = new Set(SPECIES_OPTIONS.map((option) => option.id));
+  const listedKeys = new Set(regulationSpecies.map((option) => option.id));
   for (const [key, entry] of savedBySpecies) {
     if (listedKeys.has(key)) continue;
     groups.push({

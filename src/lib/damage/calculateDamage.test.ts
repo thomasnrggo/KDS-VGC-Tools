@@ -1643,6 +1643,24 @@ describe("multi-hit moves", () => {
     expect(moveHitRange("Dual Wingbeat")).toBeNull();
     expect(moveHitRange("Flamethrower")).toBeNull();
   });
+
+  it("Dragon Darts: 2 hits in singles; in doubles one dart at each foe by default, or both at one", () => {
+    const dragapult = { species: "Dragapult", nature: "Adamant", evs: "32 Atk" };
+    const ditto = { species: "Ditto", nature: "Hardy" };
+    expect(moveHitRange("Dragon Darts")).toBeNull();
+    expect(moveHitRange("Dragon Darts", undefined, true)).toEqual({ min: 1, max: 2, default: 1 });
+    const singles = calculateDamage(dragapult, ditto, "Dragon Darts");
+    const split = calculateDamage(dragapult, ditto, "Dragon Darts", { isDoublesFormat: true });
+    const focused = calculateDamage(dragapult, ditto, "Dragon Darts", {
+      isDoublesFormat: true,
+      hits: 2,
+    });
+    expect(singles?.hitCount).toBe(2);
+    expect(split?.hitCount).toBe(1);
+    expect(focused?.hitCount).toBe(2);
+    expect(focused?.rolls).toEqual(singles?.rolls);
+    expect(split!.rolls[15]).toBeLessThan(focused!.rolls[15]);
+  });
 });
 
 describe("calculateDamage — field effects", () => {

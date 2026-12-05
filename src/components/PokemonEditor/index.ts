@@ -1,6 +1,6 @@
 export {
   PokemonEditor,
-  SPECIES_OPTIONS,
+  speciesOptions,
   MOVE_OPTIONS,
   STAT_LABELS,
   STAT_ORDER,

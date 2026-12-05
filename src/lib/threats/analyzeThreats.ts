@@ -1,6 +1,11 @@
 import movesData from "@/data/moves.json";
 import { TERRAIN_SETTING_ABILITIES, WEATHER_SETTING_ABILITIES } from "@/constants";
-import { calculateDamage, getMoveFlags, resolveTypes } from "@/lib/damage/calculateDamage";
+import {
+  calculateDamage,
+  getMoveFlags,
+  resolveTypes,
+  splitsInDoubles,
+} from "@/lib/damage/calculateDamage";
 import { computeBattleStat } from "@/lib/stats/battleStats";
 import { calculateFinalStats } from "@/lib/stats/calculateFinalStats";
 import { resolveEffectiveAbility } from "@/lib/species/resolveEffectiveAbility";
@@ -237,6 +242,9 @@ function bestHitAt(
       isDoublesFormat: true,
       attackerHitsMultipleTargets: !!data.isSpread,
       attackerStages: stages.atk || stages.spa ? stages : undefined,
+      // A one-on-one duel: Dragon Darts' both darts on this one (its doubles
+      // default is a dart at each foe).
+      ...(splitsInDoubles(key) && { hits: 2 }),
     });
     if (!result) continue;
     const accuracy = noGuard ? 1 : (data.accuracy ?? 100) / 100;

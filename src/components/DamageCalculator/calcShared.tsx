@@ -10,7 +10,12 @@
 
 import { Select } from "@/components/Select";
 import type { ReactNode } from "react";
-import { calculateDamage, moveHitRange, resolveTypes } from "@/lib/damage/calculateDamage";
+import {
+  calculateDamage,
+  moveHitRange,
+  resolveTypes,
+  splitsInDoubles,
+} from "@/lib/damage/calculateDamage";
 import { applyStatOverrides, type StatOverrides } from "@/lib/stats/applyStatOverrides";
 import { calculateStatBreakdown } from "@/lib/stats/calculateFinalStats";
 import { resolveEffectiveAbility } from "@/lib/species/resolveEffectiveAbility";
@@ -127,7 +132,13 @@ export function formatCalculationLabel(
   const defenderBreakdown = calculateStatBreakdown(defender);
   const defenderHpSp = defenderBreakdown?.statPoints.hp ?? 0;
   const defenderDefSp = defenderBreakdown?.statPoints[result.defenseStatKey] ?? 0;
-  const hitsLabel = result.hitCount > 1 ? ` (${result.hitCount} hits)` : "";
+  // Dragon Darts in doubles at 1 hit: one dart at each foe.
+  const hitsLabel =
+    result.hitCount > 1
+      ? ` (${result.hitCount} hits)`
+      : options?.isDoublesFormat && splitsInDoubles(moveName)
+        ? " (1 hit each)"
+        : "";
   const spreadLabel =
     result.isSpreadMove && options?.attackerHitsMultipleTargets ? " (spread)" : "";
 
@@ -563,6 +574,8 @@ interface MoveListProps {
   onBattleStateChange: (state: PokemonBattleState) => void;
   /** The effective (Mega-aware) ability — Skill Link changes a multi-hit move's hit range. */
   ability: string | undefined;
+  /** A doubles battle — Dragon Darts then offers one dart at each foe or both at one. */
+  doubles: boolean;
   /** Rendered at the right of the header — the phone/tablet switch between both sides' moves. */
   switcher?: ReactNode;
   className?: string;
@@ -582,6 +595,7 @@ export function MoveList({
   battleState,
   onBattleStateChange,
   ability,
+  doubles,
   switcher,
   className = "",
 }: MoveListProps) {
@@ -611,7 +625,8 @@ export function MoveList({
             const isStatusMove = MOVES[normalizeSpeciesKey(move)]?.category === "Status";
             const isCrit = battleState.critMoves.includes(move);
             const effect = EFFECT_MOVES[move];
-            const hitRange = moveHitRange(move, ability);
+            const hitRange = moveHitRange(move, ability, doubles);
+            const splits = doubles && splitsInDoubles(move);
             const setCount = (count: number) =>
               onBattleStateChange({
                 ...battleState,
@@ -706,9 +721,12 @@ export function MoveList({
                         value={String(battleState.moveCounts[move] ?? hitRange.default)}
                         onChange={(value) => setCount(Number(value))}
                         ariaLabel={t.calcPanel.hitsLabel(text.move(move))}
+                        title={splits ? t.calcPanel.splitHitsHint(text.move(move)) : undefined}
                         options={countRange(hitRange.min, hitRange.max).map((count) => ({
                           value: String(count),
-                          label: t.calcPanel.hitsCount(count),
+                          label: splits
+                            ? t.calcPanel.splitHitsCount(count)
+                            : t.calcPanel.hitsCount(count),
                         }))}
                         className={controlClassName}
                       />

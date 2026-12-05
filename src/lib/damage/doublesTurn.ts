@@ -1,5 +1,10 @@
 import movesData from "@/data/moves.json";
-import { calculateDamage, getMoveFlags, resolveTypes } from "@/lib/damage/calculateDamage";
+import {
+  calculateDamage,
+  getMoveFlags,
+  resolveTypes,
+  splitsInDoubles,
+} from "@/lib/damage/calculateDamage";
 import { computeBattleStat } from "@/lib/stats/battleStats";
 import { calculateFinalStats } from "@/lib/stats/calculateFinalStats";
 import { resolveEffectiveAbility } from "@/lib/species/resolveEffectiveAbility";
@@ -40,6 +45,11 @@ export interface TurnHit {
   priority: number;
   /** A spread move (Earthquake, Heat Wave) — it hits both of the other side, at ×0.75. */
   spread: boolean;
+  /**
+   * Dragon Darts: one dart at each of the other side (the damage here is one
+   * dart's), both at one when the other can't be hit.
+   */
+  splits: boolean;
 }
 
 /** What one side's two do to one of the other side's, together. */
@@ -131,13 +141,17 @@ function movePriority(key: string, field: TurnInput["field"]): number {
   );
 }
 
-/** `attacker`'s damage on `defender` with `move` in doubles (a spread move at ×0.75), or null. */
+/**
+ * `attacker`'s damage on `defender` with `move` in doubles (a spread move at
+ * ×0.75, Dragon Darts one dart unless `hits` says), or null.
+ */
 function hitWith(
   attacker: ParsedPokemon,
   defender: ParsedPokemon,
   move: string,
   atkStage: number,
   field: TurnInput["field"],
+  hits?: number,
 ): TurnHit | null {
   const key = normalizeSpeciesKey(move);
   const data = MOVES[key];
@@ -147,6 +161,7 @@ function hitWith(
     isDoublesFormat: true,
     attackerHitsMultipleTargets: !!data.isSpread,
     attackerStages: atkStage ? { atk: atkStage } : undefined,
+    hits,
   });
   if (!result) return null;
   return {
@@ -155,6 +170,7 @@ function hitWith(
     maxPercent: result.maxPercent,
     priority: movePriority(key, field),
     spread: !!data.isSpread,
+    splits: splitsInDoubles(key),
   };
 }
 
@@ -317,10 +333,21 @@ export function simulateTurn(input: TurnInput): TurnResult {
     const target = living.includes(focus[side]) ? focus[side] : living[0];
     const hit = hits[side][index][target];
     if (!hit) continue;
-    const targets = hit.spread ? living : [target];
+    const second = living.find((t) => t !== target);
+    // Dragon Darts: a dart at each when the other can be hit, else both at the target.
+    const otherDart =
+      hit.splits && second !== undefined
+        ? hitWith(attacker, sides[foe][second], hit.move, stage[side][index], field)
+        : null;
+    const splitsNow = !!otherDart && otherDart.maxPercent > 0;
+    const targets = hit.spread || splitsNow ? living : [target];
     const struck = targets.map((t) => {
       const onIt =
-        t === target ? hit : hitWith(attacker, sides[foe][t], hit.move, stage[side][index], field);
+        t === target
+          ? hit.splits && !splitsNow
+            ? hitWith(attacker, sides[foe][t], hit.move, stage[side][index], field, 2)
+            : hit
+          : (otherDart ?? hitWith(attacker, sides[foe][t], hit.move, stage[side][index], field));
       const percent = onIt ? atRoll(onIt.minPercent, onIt.maxPercent, roll) : 0;
       hp[foe][t] -= percent;
       return { index: t, percent, fainted: hp[foe][t] <= 0 };

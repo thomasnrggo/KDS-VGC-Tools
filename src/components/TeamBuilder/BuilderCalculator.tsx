@@ -301,6 +301,7 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
           battleState={yourState.state}
           onBattleStateChange={(state) => setYourState({ slot, state })}
           ability={resolveFieldAbility(pokemon, true)}
+          doubles={doubles}
         />
         <MoveList
           title={t.teamBuilder.calcTheirMoves(text.species(opponent.pokemon.species))}
@@ -312,6 +313,7 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
           battleState={opponentState}
           onBattleStateChange={setOpponentState}
           ability={resolveFieldAbility(opponent.pokemon, opponentMega)}
+          doubles={doubles}
         />
       </div>
 

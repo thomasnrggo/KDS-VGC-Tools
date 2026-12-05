@@ -82,4 +82,46 @@ describe("simulateTurn", () => {
     );
     expect(quake && quake.kind === "hit" && quake.targets.length).toBe(2);
   });
+
+  describe("Dragon Darts", () => {
+    const dragapult: ParsedPokemon = {
+      species: "Dragapult",
+      ability: "Clear Body",
+      nature: "Jolly",
+      evs: "32 Atk / 32 Spe",
+      moves: ["Dragon Darts"],
+    };
+    const darts = (theirs: [ParsedPokemon, ParsedPokemon]) => {
+      const result = simulateTurn({ yours: [dragapult, SWAMPERT], theirs, focus: { yours: 0 } });
+      const hit = result.events.find(
+        (event) => event.kind === "hit" && event.side === "yours" && event.index === 0,
+      );
+      return hit?.kind === "hit" ? hit.targets : [];
+    };
+    const garchomp: ParsedPokemon = {
+      species: "Garchomp",
+      nature: "Jolly",
+      evs: "32 Atk / 32 Spe",
+      moves: ["Earthquake"],
+    };
+    const sylveon: ParsedPokemon = {
+      species: "Sylveon",
+      nature: "Modest",
+      evs: "32 HP / 32 SpA",
+      moves: ["Hyper Voice"],
+    };
+
+    it("throws one dart at each foe when both can be hit", () => {
+      const targets = darts([garchomp, SWAMPERT]);
+      expect(targets.map((t) => t.index)).toEqual([0, 1]);
+      expect(targets.every((t) => t.percent > 0)).toBe(true);
+    });
+
+    it("throws both at the target when the other is immune (a Fairy type)", () => {
+      const split = darts([garchomp, SWAMPERT]);
+      const focused = darts([garchomp, sylveon]);
+      expect(focused.map((t) => t.index)).toEqual([0]);
+      expect(focused[0].percent).toBeGreaterThan(split[0].percent);
+    });
+  });
 });

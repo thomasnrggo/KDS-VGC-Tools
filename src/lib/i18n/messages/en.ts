@@ -1954,6 +1954,9 @@ export const en = {
     },
     hitsCount: (count: number) => (count === 1 ? "1 hit" : `${count} hits`),
     hitsLabel: (move: string) => `${move} hits`,
+    splitHitsCount: (count: number): string => (count === 1 ? "1 each" : "2 on one"),
+    splitHitsHint: (move: string) =>
+      `In doubles ${move} hits each foe once — or one foe twice when the other can't be hit (Protect, immune, fainted)`,
     crit: "Crit",
     critLabel: (move: string) => `${move} as a critical hit`,
     currentHp: (current: number, max: number, percent: number) =>

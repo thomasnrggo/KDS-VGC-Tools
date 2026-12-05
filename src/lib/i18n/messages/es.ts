@@ -1961,6 +1961,9 @@ export const es: Messages = {
     },
     hitsCount: (count) => (count === 1 ? "1 golpe" : `${count} golpes`),
     hitsLabel: (move) => `Golpes de ${move}`,
+    splitHitsCount: (count) => (count === 1 ? "1 a cada uno" : "2 a uno"),
+    splitHitsHint: (move) =>
+      `En dobles ${move} golpea una vez a cada rival — o dos veces a uno si el otro no puede ser golpeado (Protección, inmune, debilitado)`,
     crit: "Crít.",
     critLabel: (move) => `${move} como golpe crítico`,
     currentHp: (current, max, percent) => `PS ${current}/${max} (${percent}%)`,

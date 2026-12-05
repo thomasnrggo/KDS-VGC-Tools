@@ -1237,6 +1237,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
             onSelect={setSelectedMove}
             battleState={attackerBattleState}
             onBattleStateChange={setAttackerBattleState}
+            doubles={battleFormat === "Doubles"}
             ability={
               effectiveAttacker
                 ? resolveEffectiveAbility(
@@ -1273,6 +1274,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
             onSelect={setSelectedMove}
             battleState={defenderBattleState}
             onBattleStateChange={setDefenderBattleState}
+            doubles={battleFormat === "Doubles"}
             ability={
               effectiveDefender
                 ? resolveEffectiveAbility(

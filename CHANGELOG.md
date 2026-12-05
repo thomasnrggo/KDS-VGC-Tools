@@ -10,6 +10,17 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.46 — 2026-12-05
+
+### Fixed
+
+- Dragon Darts in doubles: the calculator now defaults to one dart at each foe (1 hit), with a
+  "2 on one" choice for when the other foe can't be hit (Protect, a Fairy type, fainted). The
+  2v2 turn splits the darts when both foes can be hit and sends both at one when the other is
+  immune or fainted. Singles is still 2 hits.
+- Damage Calculator: the Pokémon picker lists the current regulation set in Admin (Regulation M-D's
+  new Pokémon like Heatran were missing — it was still listing the built-in M-C roster).
+
 ## 0.3.45 — 2026-12-03
 
 ### Added

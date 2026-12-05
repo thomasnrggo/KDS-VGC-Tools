@@ -94,16 +94,28 @@ export function speciesOptionContent(
   );
 }
 
-/** Every legal Regulation M-B species — only one regulation exists today, see src/data/regulations/index.ts. This is the *only* way to pick a Pokémon's identity (team/opponent selection is a separate, caller-provided affordance — see RosterPokemonPicker's "Load Team"). */
-export const SPECIES_OPTIONS: SearchableSelectOption[] = REGULATIONS[0].speciesKeys.map((key) => {
-  const label = formatSpeciesDisplayName(key);
-  return {
-    id: key,
-    label,
-    sprite: label,
-    content: speciesOptionContent(key, label),
-  };
-});
+let speciesOptionsCache: { keys: string[]; options: SearchableSelectOption[] } | null = null;
+
+/**
+ * Every species legal in the current regulation (REGULATIONS[0]) — read when
+ * called, not when this module loads: the admin's regulation settings are
+ * applied to REGULATIONS after that (RegulationConfigProvider), so a list
+ * built at load time would be the built-in regulation's and miss a newer
+ * one's Pokémon (Heatran in M-D). Rebuilt only when the current list changes.
+ */
+export function speciesOptions(): SearchableSelectOption[] {
+  const keys = REGULATIONS[0]?.speciesKeys ?? [];
+  if (speciesOptionsCache?.keys !== keys) {
+    speciesOptionsCache = {
+      keys,
+      options: keys.map((key) => {
+        const label = formatSpeciesDisplayName(key);
+        return { id: key, label, sprite: label, content: speciesOptionContent(key, label) };
+      }),
+    };
+  }
+  return speciesOptionsCache.options;
+}
 
 /** A Showdown-style Name/Type/Category/Pow/Acc/PP row with the effect text underneath — the move search's shared-panel row. */
 function moveOptionContent(

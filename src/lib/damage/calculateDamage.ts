@@ -415,7 +415,8 @@ function fieldMoveType(
 
 /**
  * How many times a move hits this calculation. Fixed multi-hit moves (Dual
- * Wingbeat, Double Hit, Dragon Darts, ...) always use their exact count.
+ * Wingbeat, Double Hit, Dragon Darts in singles, ...) always use their exact count;
+ * in doubles Dragon Darts defaults to 1 (one dart at each foe), 2 when chosen.
  * Variable ones (Bullet Seed, Icicle Spear, ...) default to 3 — the
  * probability-weighted expected value of the standard Gen 5+ 2/3/4/5-hit
  * distribution (35%/35%/15%/15%) is exactly 3, so this isn't an arbitrary
@@ -434,23 +435,52 @@ const HIT_RANGE_OVERRIDES: Record<string, { min: number; max: number }> = {
 };
 
 /**
+ * Moves whose two hits split between the foes in doubles — Dragon Darts
+ * throws one dart at each when both can be hit, and both at one when the
+ * other can't (Protect, immune, fainted, semi-invulnerable).
+ */
+const SPLITS_IN_DOUBLES = new Set(["dragon-darts"]);
+
+/** Whether `moveName` splits its hits between the two foes in doubles (Dragon Darts). */
+export function splitsInDoubles(moveName: string): boolean {
+  return SPLITS_IN_DOUBLES.has(normalizeSpeciesKey(moveName));
+}
+
+/** A move's hit range: in doubles, Dragon Darts lands 1 (one dart each) or 2 (both on one). */
+function hitRangeOf(
+  move: MoveData,
+  moveKey: string,
+  doubles: boolean,
+): { min: number; max: number } | undefined {
+  if (doubles && SPLITS_IN_DOUBLES.has(moveKey)) return { min: 1, max: 2 };
+  return (
+    HIT_RANGE_OVERRIDES[moveKey] ??
+    (move.minHits !== undefined && move.maxHits !== undefined
+      ? { min: move.minHits, max: move.maxHits }
+      : undefined)
+  );
+}
+
+/**
  * The hits a move can land when that varies (Bullet Seed 2-5, Population
- * Bomb 1-10, …), and how many the calc assumes when none is chosen — what the
- * calc's Hits select offers. Null for a fixed hit count.
+ * Bomb 1-10, Dragon Darts 1-2 in doubles…), and how many the calc assumes
+ * when none is chosen — what the calc's Hits select offers. Null for a fixed
+ * hit count.
  */
 export function moveHitRange(
   moveName: string,
   ability?: string,
+  doubles = false,
 ): { min: number; max: number; default: number } | null {
   const moveKey = normalizeSpeciesKey(moveName);
   const move = MOVES[moveKey];
-  const range =
-    HIT_RANGE_OVERRIDES[moveKey] ??
-    (move?.minHits !== undefined && move.maxHits !== undefined && move.minHits !== move.maxHits
-      ? { min: move.minHits, max: move.maxHits }
-      : undefined);
-  if (!range || !move) return null;
-  return { ...range, default: resolveHitCount(move, moveKey, ability === "Skill Link", undefined) };
+  if (!move) return null;
+  const range = hitRangeOf(move, moveKey, doubles);
+  if (!range || range.min === range.max) return null;
+  return {
+    ...range,
+    default: resolveHitCount(move, moveKey, ability === "Skill Link", undefined, doubles),
+  };
 }
 
 function resolveHitCount(
@@ -458,17 +488,16 @@ function resolveHitCount(
   moveKey: string,
   hasSkillLink: boolean,
   requestedHits: number | undefined,
+  doubles: boolean,
 ): number {
-  const dataRange =
-    move.minHits !== undefined && move.maxHits !== undefined
-      ? { min: move.minHits, max: move.maxHits }
-      : undefined;
-  const range = HIT_RANGE_OVERRIDES[moveKey] ?? dataRange;
+  const range = hitRangeOf(move, moveKey, doubles);
   if (!range) return 1;
   if (range.min === range.max) return range.min;
   if (requestedHits !== undefined) {
     return Math.max(range.min, Math.min(range.max, Math.round(requestedHits)));
   }
+  // Dragon Darts in doubles: one dart at each foe, the usual case.
+  if (doubles && SPLITS_IN_DOUBLES.has(moveKey)) return 1;
   if (HIT_RANGE_OVERRIDES[moveKey] || hasSkillLink) return range.max;
   return 3;
 }
@@ -765,7 +794,13 @@ export function calculateDamage(
     !(move.isSpread && options.attackerHitsMultipleTargets);
   const hitCount = hasParentalBond
     ? 2
-    : resolveHitCount(move, moveKey, attackerAbility === "Skill Link", options.hits);
+    : resolveHitCount(
+        move,
+        moveKey,
+        attackerAbility === "Skill Link",
+        options.hits,
+        !!options.isDoublesFormat,
+      );
 
   // A defender that used Protect blocks the hit entirely, regardless of type
   // — checked before type effectiveness since it isn't a type interaction.
