@@ -56,7 +56,7 @@ function setSignature(mon: ParsedPokemon): string {
  * when you pick that Pokémon ("your Incineroar from Ychutte balance"). A Mega
  * counts as its base species (a set stores the base species holding the
  * stone). Leaves out `excludeTeamId` (the team being built) and sets with no
- * moves (a Pokémon only picked, never built). The same set on several teams
+ * moves or no Stat Points spent (a Pokémon only picked, never built). The same set on several teams
  * is one entry; active teams' sets come first, the most recently edited
  * first.
  */
@@ -76,6 +76,7 @@ export function setsFromOwnTeams(
     for (const mon of team.pokemon) {
       if (speciesIdentity(mon.species) !== identity) continue;
       if (!(mon.moves ?? []).some(Boolean)) continue;
+      if (Object.values(parseStatPoints(mon.evs)).every((points) => points === 0)) continue;
       const signature = setSignature(mon);
       const found = bySignature.get(signature);
       const teamCalcs = (team.calcs ?? []).filter((calc) => calc.species === identity);

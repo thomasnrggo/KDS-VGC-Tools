@@ -4,12 +4,16 @@ import { useEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { IconName } from "@/enums";
 import { useMessages } from "@/hooks/useLanguage";
-import type { PrepGroup } from "@/types";
+import type { OpponentList, PrepGroup } from "@/types";
+import { listIdOfSource, listSource } from "@/hooks/usePlannerSource";
 import { cn } from "@/lib/utils";
 
 interface PlannerSourcePickerProps {
-  /** The open list: "personal" or a group id. */
+  /** The open list: "personal", "list:<id>" (one of your own lists) or a group id. */
   source: string;
+  /** Your own lists (docs/opponent-lists.md). */
+  lists: OpponentList[];
+  onCreateList: () => void;
   activeGroups: PrepGroup[];
   archivedGroups: PrepGroup[];
   isSignedIn: boolean;
@@ -28,6 +32,8 @@ const ITEM_CLASSES =
  */
 export function PlannerSourcePicker({
   source,
+  lists,
+  onCreateList,
   activeGroups,
   archivedGroups,
   isSignedIn,
@@ -40,6 +46,7 @@ export function PlannerSourcePicker({
   const [showArchived, setShowArchived] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const current = [...activeGroups, ...archivedGroups].find((group) => group.id === source);
+  const currentList = lists.find((list) => list.id === listIdOfSource(source));
 
   useEffect(() => {
     if (!isOpen) return;
@@ -92,8 +99,11 @@ export function PlannerSourcePicker({
         className="flex min-w-0 items-center gap-1 rounded-lg py-0.5 pr-1 text-left hover:bg-zinc-100"
       >
         {current && <Icon name={IconName.Group} size={20} className="shrink-0 text-zinc-500" />}
+        {currentList && (
+          <Icon name={IconName.Folder} size={20} className="shrink-0 text-zinc-500" />
+        )}
         <span className="truncate text-xl font-semibold text-zinc-900">
-          {current ? current.name : t.groups.myOpponents}
+          {current ? current.name : currentList ? currentList.name : t.groups.myOpponents}
         </span>
         <Icon name={IconName.ExpandMore} size={20} className="shrink-0 text-zinc-500" />
       </button>
@@ -107,12 +117,41 @@ export function PlannerSourcePicker({
           <button
             type="button"
             role="menuitemradio"
-            aria-checked={source === "personal" || !current}
+            aria-checked={!current && !currentList}
             onClick={() => pick("personal")}
-            className={cn(ITEM_CLASSES, !current && "font-semibold text-zinc-900")}
+            className={cn(ITEM_CLASSES, !current && !currentList && "font-semibold text-zinc-900")}
           >
             <Icon name={IconName.Description} size={16} className="shrink-0 text-zinc-500" />
             {t.groups.myOpponents}
+          </button>
+          {/* Your own lists: private, no sign-in needed. */}
+          {lists.map((list) => (
+            <button
+              key={list.id}
+              type="button"
+              role="menuitemradio"
+              aria-checked={currentList?.id === list.id}
+              onClick={() => pick(listSource(list.id))}
+              className={cn(
+                ITEM_CLASSES,
+                currentList?.id === list.id && "font-semibold text-zinc-900",
+              )}
+            >
+              <Icon name={IconName.Folder} size={16} className="shrink-0 text-zinc-500" />
+              <span className="min-w-0 flex-1 truncate">{list.name}</span>
+            </button>
+          ))}
+          <button
+            type="button"
+            role="menuitem"
+            onClick={() => {
+              setIsOpen(false);
+              onCreateList();
+            }}
+            className={ITEM_CLASSES}
+          >
+            <Icon name={IconName.Add} size={16} className="shrink-0 text-zinc-500" />
+            {t.opponentLists.newList}
           </button>
 
           {isSignedIn ? (

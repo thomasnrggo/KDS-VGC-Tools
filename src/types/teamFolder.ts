@@ -20,5 +20,10 @@ export interface MyTeamFolder {
 export interface MyTeamFolders {
   folders: MyTeamFolder[];
   placement: Record<string, string>;
+  /**
+   * Your place for each collaborative team in My Teams (its sortOrder, by
+   * team id) — yours alone, so it lives here rather than on the shared team.
+   */
+  teamOrder?: Record<string, number>;
   updatedAt: string;
 }

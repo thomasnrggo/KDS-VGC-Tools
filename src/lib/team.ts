@@ -3,6 +3,7 @@ import { generateId } from "./id";
 import { REGULATIONS } from "@/data/regulations";
 import type { ParsedPokemon, Team } from "@/types";
 import { getMessages } from "./i18n/settings";
+import { parseStatPoints } from "./stats/calculateFinalStats";
 
 export function createTeam(rawPaste: string, name: string, regulationId: string): Team {
   return {
@@ -98,8 +99,70 @@ export function duplicateTeam(team: Team, name: string): Team {
   return copy;
 }
 
+/**
+ * Marks a complete team a work in progress by hand (true), or clears that
+ * mark (false). An incomplete team is WIP regardless — the mark can't make
+ * it finished.
+ */
+export function setTeamWip(team: Team, wip: boolean): Team {
+  // `delete`, not `wip: undefined` — see unarchiveTeam.
+  const updated: Team = { ...team, updatedAt: new Date().toISOString() };
+  if (wip) updated.wip = true;
+  else delete updated.wip;
+  return updated;
+}
+
+/** Whether the team's only WIP because it was marked by hand — so the mark can be cleared. */
+export function isMarkedWip(team: Team): boolean {
+  return team.wip === true && !looksWip(team);
+}
+
+/** How many Pokémon a box holds — a team holds six. */
+export const MAX_BOX_SIZE = 30;
+/** How many Pokémon a team holds. */
+export const MAX_TEAM_SIZE = 6;
+
+/** Whether this is a box (Team.box) rather than a team. */
+export function isBox(team: Team): boolean {
+  return team.box === true;
+}
+
+/** How many Pokémon `team` can hold: 30 for a box, 6 for a team. */
+export function maxPokemon(team: Team): number {
+  return isBox(team) ? MAX_BOX_SIZE : MAX_TEAM_SIZE;
+}
+
+/** A new, empty box named `name` in `regulationId`. */
+export function createBox(name: string, regulationId: string): Team {
+  return { ...createTeam("", name, regulationId), box: true };
+}
+
 export function isTeamArchived(team: Team): boolean {
   return !!team.archivedAt;
+}
+
+/**
+ * A team still being built (shown as WIP, and under My Teams' Work in
+ * progress): fewer than six Pokémon, or one with no moves or no Stat Points
+ * spent — or a complete one marked WIP by hand (Team.wip).
+ */
+export function isTeamWip(team: Team): boolean {
+  // A box is never finished — and never a work in progress either.
+  if (isBox(team)) return false;
+  return team.wip === true || looksWip(team);
+}
+
+/** Whether a team looks unfinished: fewer than six Pokémon, or one with no moves or no Stat Points spent. */
+export function looksWip(team: Team): boolean {
+  const members = team.pokemon.filter((mon) => mon.species);
+  return (
+    members.length < 6 ||
+    members.some(
+      (mon) =>
+        !(mon.moves ?? []).some((move) => move.trim()) ||
+        Object.values(parseStatPoints(mon.evs)).every((points) => points === 0),
+    )
+  );
 }
 
 /**
@@ -119,6 +182,11 @@ export function reorderTeams(teams: Team[], orderedIds: string[]): Team[] {
     .map((id) => byId.get(id)?.sortOrder)
     .filter((value): value is number => typeof value === "number")
     .sort((a, b) => b - a);
+  // Teams that share a value (same creation time, or saved that way) can't be
+  // put in order by swapping it — each takes one below the one above instead.
+  for (let i = 1; i < sortOrders.length; i++) {
+    if (sortOrders[i] >= sortOrders[i - 1]) sortOrders[i] = sortOrders[i - 1] - 1;
+  }
 
   const now = new Date().toISOString();
   return orderedIds.flatMap((id, index) => {

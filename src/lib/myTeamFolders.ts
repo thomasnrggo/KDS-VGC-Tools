@@ -6,6 +6,28 @@ import type { MyTeamFolder, MyTeamFolders } from "@/types";
  * MyTeamFolders, and grouping a list of teams by them.
  */
 
+/** ?folder= for My Teams' Boxes. */
+export const BOXES_FOLDER = "boxes";
+/** My Teams with its Boxes open — where a box's Back goes. */
+export const BOXES_HREF = `/teams?folder=${BOXES_FOLDER}`;
+
+/**
+ * The entry last open in My Teams' folder panel (its ?folder=), so a team
+ * page's way back returns to it. Kept in memory only: a reload starts from
+ * All teams, and server and client render the same link.
+ */
+let lastFolder: string | null = null;
+
+/** Records the entry My Teams has open (null: All teams). */
+export function rememberMyTeamsFolder(folder: string | null) {
+  lastFolder = folder;
+}
+
+/** My Teams, with the entry you last had open. */
+export function myTeamsHref(): string {
+  return lastFolder ? `/teams?folder=${encodeURIComponent(lastFolder)}` : "/teams";
+}
+
 export const EMPTY_TEAM_FOLDERS: MyTeamFolders = { folders: [], placement: {}, updatedAt: "" };
 
 function touched(next: Omit<MyTeamFolders, "updatedAt">): MyTeamFolders {
@@ -61,6 +83,19 @@ export function moveTeamToFolder(
     delete placement[teamId];
   }
   return touched({ ...state, placement });
+}
+
+/** Sets your place (sortOrder) for collaborative teams, by team id. */
+export function setTeamOrder(state: MyTeamFolders, orders: Record<string, number>): MyTeamFolders {
+  return touched({ ...state, teamOrder: { ...state.teamOrder, ...orders } });
+}
+
+/** A team's place in My Teams: a collaborative one's as you set it, else its own sortOrder. */
+export function teamSortOrder(
+  state: MyTeamFolders,
+  team: { id: string; sortOrder: number; collab?: unknown },
+): number {
+  return (team.collab ? state.teamOrder?.[team.id] : undefined) ?? team.sortOrder;
 }
 
 /** Moves a folder one place up (-1) or down (1). */

@@ -49,3 +49,11 @@ on a folder panel beside the list (2026-11-11).
 - **Create team** with a folder picked files the new team in it (the Team Builder's `?folder=`,
   `fileNewTeam` in useTeamFolders).
 - **Search** looks within what's picked. Counts are for the regulation shown; folders don't depend on it.
+
+## Collaborative teams' order
+
+A collaborative team is one shared doc, and your place for it in My Teams is yours, so it isn't
+written there (`sortOrder` is a per-member field, see src/lib/collabTeam.ts). It's kept with your
+folders instead: `MyTeamFolders.teamOrder` (team id → sortOrder). My Teams sorts by
+`teamSortOrder`; a drag saves your own teams' new places on them and the collaborative ones'
+in `teamOrder` (useMyTeams' `reorderTeams` returns those).

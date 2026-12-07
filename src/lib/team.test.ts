@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
   addRegulationTag,
+  createBox,
+  isBox,
+  maxPokemon,
   createTeam,
   duplicateTeam,
+  isMarkedWip,
+  isTeamWip,
+  setTeamWip,
   normalizeTeam,
   reorderTeams,
   removeRegulationTag,
@@ -125,6 +131,19 @@ describe("reorderTeams", () => {
     const changed = reorderTeams([a, b, otherRegulation], ["b", "a"]);
     expect(changed.some((team) => team.id === "other")).toBe(false);
   });
+
+  it("puts teams that share a sortOrder in the new order", () => {
+    const tied = (id: string): Team => ({ ...createTeam("Ditto", id, REG_ID), id, sortOrder: 100 });
+    const teams = [tied("a"), tied("b"), tied("c")];
+    const changed = reorderTeams(teams, ["c", "a", "b"]);
+    const order = new Map(teams.map((team) => [team.id, team.sortOrder]));
+    for (const team of changed) order.set(team.id, team.sortOrder);
+    expect([...order.entries()].sort((x, y) => y[1] - x[1]).map(([id]) => id)).toEqual([
+      "c",
+      "a",
+      "b",
+    ]);
+  });
 });
 
 describe("addRegulationTag", () => {
@@ -166,5 +185,84 @@ describe("validateTeamSize", () => {
   it("rejects more than 6 Pokémon", () => {
     const seven = Array.from({ length: 7 }, () => ({ species: "Ditto" }));
     expect(validateTeamSize(seven)).toMatch(/only have 6/);
+  });
+});
+
+describe("isTeamWip", () => {
+  const mon = (species: string, extra = "") =>
+    `${species}\nAbility: Pressure\nEVs: 32 HP / 32 Def / 2 SpD\n${extra}- Protect\n- Tackle`;
+  const six = ["Ditto", "Pikachu", "Eevee", "Snorlax", "Gengar", "Lapras"];
+
+  it("a full team with moves and Stat Points is done", () => {
+    expect(isTeamWip(createTeam(six.map((s) => mon(s)).join("\n\n"), "Done", REG_ID))).toBe(false);
+  });
+
+  it("fewer than six Pokémon is WIP", () => {
+    expect(
+      isTeamWip(
+        createTeam(
+          six
+            .slice(0, 5)
+            .map((s) => mon(s))
+            .join("\n\n"),
+          "Five",
+          REG_ID,
+        ),
+      ),
+    ).toBe(true);
+  });
+
+  it("a Pokémon without moves or without Stat Points is WIP", () => {
+    const noMoves = [
+      ...six.slice(0, 5).map((s) => mon(s)),
+      "Lapras\nAbility: Shell Armor\nEVs: 32 HP",
+    ];
+    const noPoints = [
+      ...six.slice(0, 5).map((s) => mon(s)),
+      "Lapras\nAbility: Shell Armor\n- Surf",
+    ];
+    expect(isTeamWip(createTeam(noMoves.join("\n\n"), "No moves", REG_ID))).toBe(true);
+    expect(isTeamWip(createTeam(noPoints.join("\n\n"), "No SP", REG_ID))).toBe(true);
+  });
+});
+
+describe("setTeamWip", () => {
+  const done = createTeam(
+    ["Ditto", "Pikachu", "Eevee", "Snorlax", "Gengar", "Lapras"]
+      .map((s) => `${s}\nEVs: 32 HP\n- Protect`)
+      .join("\n\n"),
+    "Done",
+    REG_ID,
+  );
+  const partial = createTeam("Ditto\nEVs: 32 HP\n- Protect", "Partial", REG_ID);
+
+  it("marks a complete team WIP, and clears the mark", () => {
+    const marked = setTeamWip(done, true);
+    expect(isTeamWip(marked)).toBe(true);
+    expect(isMarkedWip(marked)).toBe(true);
+    const cleared = setTeamWip(marked, false);
+    expect(isTeamWip(cleared)).toBe(false);
+    expect(cleared).not.toHaveProperty("wip");
+  });
+
+  it("an incomplete team stays WIP — the mark can't finish it", () => {
+    expect(isTeamWip(setTeamWip(partial, false))).toBe(true);
+    expect(isMarkedWip(setTeamWip(partial, true))).toBe(false);
+  });
+});
+
+describe("boxes", () => {
+  it("a box holds 30 and is never WIP; a team holds 6", () => {
+    const box = createBox("Box", REG_ID);
+    expect(isBox(box)).toBe(true);
+    expect(maxPokemon(box)).toBe(30);
+    expect(isTeamWip(box)).toBe(false);
+    const team = createTeam("Ditto", "Team", REG_ID);
+    expect(isBox(team)).toBe(false);
+    expect(maxPokemon(team)).toBe(6);
+  });
+
+  it("a duplicated box is still a box", () => {
+    expect(isBox(duplicateTeam(createBox("Box", REG_ID), "Box (copy)"))).toBe(true);
   });
 });

@@ -10,17 +10,30 @@ interface TeamRosterProps {
   isMatch?: (mon: ParsedPokemon) => boolean;
   /** "range" for an opponent's roster — see PokemonHoverCard's speedMode. */
   speedMode?: "exact" | "range";
+  /** Smaller tiles, ten to a row — a box's up to 30 Pokémon in at most three rows. */
+  compact?: boolean;
 }
 
-export function TeamRoster({ pokemon, isMatch, speedMode }: TeamRosterProps) {
+export function TeamRoster({ pokemon, isMatch, speedMode, compact = false }: TeamRosterProps) {
   return (
-    <div className="grid grid-cols-6 gap-2 md:grid-cols-3 lg:grid-cols-6">
+    <div
+      className={cn(
+        compact
+          ? "grid grid-cols-10 gap-1.5"
+          : "grid grid-cols-6 gap-2 md:grid-cols-3 lg:grid-cols-6",
+      )}
+    >
       {pokemon.map((mon, index) => {
         const matched = isMatch?.(mon) ?? false;
         return (
           <div
             key={`${mon.species}-${index}`}
-            className="relative aspect-square w-full md:aspect-auto md:h-16 md:w-16"
+            className={cn(
+              "relative",
+              compact
+                ? "aspect-square w-full md:aspect-auto md:h-11 md:w-11"
+                : "aspect-square w-full md:aspect-auto md:h-16 md:w-16",
+            )}
           >
             <PokemonHoverCard
               pokemon={mon}
@@ -41,7 +54,7 @@ export function TeamRoster({ pokemon, isMatch, speedMode }: TeamRosterProps) {
             </PokemonHoverCard>
             {mon.item && (
               <span className="absolute -right-1 -bottom-1">
-                <ItemIcon item={mon.item} size={24} />
+                <ItemIcon item={mon.item} size={compact ? 16 : 24} />
               </span>
             )}
           </div>

@@ -27,6 +27,7 @@ describe("setsFromOwnTeams", () => {
       updatedAt: "2026-10-01T00:00:00Z",
     }),
     team("e", "Draft", [{ species: "Incineroar", moves: [] }]),
+    team("g", "No points", [{ ...INCINEROAR, evs: undefined, nature: "Hardy" }]),
     team("f", "Being built", [{ ...INCINEROAR, nature: "Adamant" }]),
   ];
 
@@ -42,7 +43,12 @@ describe("setsFromOwnTeams", () => {
   });
 
   it("matches a Mega by its base species", () => {
-    const charizard = { species: "Charizard", item: "Charizardite Y", moves: ["Heat Wave"] };
+    const charizard = {
+      species: "Charizard",
+      item: "Charizardite Y",
+      evs: "32 SpA",
+      moves: ["Heat Wave"],
+    };
     expect(setsFromOwnTeams([team("a", "Sun", [charizard])], "Charizard-Mega-Y")).toHaveLength(1);
   });
 

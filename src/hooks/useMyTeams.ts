@@ -13,6 +13,7 @@ import {
   archiveTeam as toArchived,
   createTeam,
   duplicateTeam as toDuplicate,
+  isBox,
   isTeamArchived,
   reorderTeams as reorderTeamsList,
   unarchiveTeam as toActive,
@@ -103,7 +104,12 @@ export function useMyTeams() {
     return edited && edited.updatedAt > team.updatedAt ? edited : team;
   });
   const collabIds = new Set(collabTeams.map((team) => team.id));
-  const teams = [...personalTeams.filter((team) => !collabIds.has(team.id)), ...collabTeams];
+  // Everything you have — teams and boxes — which the edits below look through.
+  const allTeams = [...personalTeams.filter((team) => !collabIds.has(team.id)), ...collabTeams];
+  // Your teams: boxes (src/lib/team.ts isBox) are only in `boxes`, so the
+  // team switcher, planners and calculators never offer one.
+  const teams = allTeams.filter((team) => !isBox(team));
+  const boxes = sortByCustomOrder(allTeams.filter(isBox));
 
   // Set once the sync (or, signed out, the local read) has landed, so a slow
   // local read can't overwrite it.
@@ -255,7 +261,8 @@ export function useMyTeams() {
   const addBuiltTeam = (team: Team) => {
     setTeams((prev) => [...prev, team]);
     void saveMyTeam(team);
-    setActiveTeamId(team.id);
+    // A box is never the active team.
+    if (!isBox(team)) setActiveTeamId(team.id);
   };
 
   /**
@@ -264,7 +271,7 @@ export function useMyTeams() {
    * active team as it is. Returns the copy.
    */
   const duplicateTeam = (id: string): Team | undefined => {
-    const existing = teams.find((team) => team.id === id);
+    const existing = allTeams.find((team) => team.id === id);
     if (!existing) return undefined;
     const copy = toDuplicate(existing, getMessages().myTeams.copyName(existing.name));
     setTeams((prev) => [...prev, copy]);
@@ -310,7 +317,7 @@ export function useMyTeams() {
       return getMessages().errors.pasteTeamFirst;
     }
 
-    const existing = teams.find((team) => team.id === id);
+    const existing = allTeams.find((team) => team.id === id);
     const reparsed = createTeam(
       trimmed,
       name.trim() || "Team",
@@ -367,7 +374,7 @@ export function useMyTeams() {
 
   const removeTeam = (id: string) => {
     // Leaving or ending a collaborative team is its own flow (docs/collaborative-teams.md).
-    if (teams.find((team) => team.id === id)?.collab) {
+    if (allTeams.find((team) => team.id === id)?.collab) {
       console.warn(`[teams] ${id} is collaborative — leave or stop collaborating instead`);
       return;
     }
@@ -375,12 +382,12 @@ export function useMyTeams() {
     if (activeTeamId === id) {
       setActiveTeamId(teams.find((team) => team.id !== id && !isTeamArchived(team))?.id ?? null);
     }
-    void deleteMyTeam(id, !!teams.find((team) => team.id === id)?.share);
+    void deleteMyTeam(id, !!allTeams.find((team) => team.id === id)?.share);
   };
 
   /** Archives a team — reversible (see unarchiveTeam), it just moves the team off the switcher and onto the My Teams "Archived" tab. Reassigns activeTeamId if this was the active team, same fallback as removeTeam. */
   const archiveTeam = (id: string) => {
-    const existing = teams.find((team) => team.id === id);
+    const existing = allTeams.find((team) => team.id === id);
     if (!existing || existing.collab) return;
     const updated = toArchived(existing);
     setTeams((prev) => prev.map((team) => (team.id === id ? updated : team)));
@@ -391,7 +398,7 @@ export function useMyTeams() {
   };
 
   const unarchiveTeam = (id: string) => {
-    const existing = teams.find((team) => team.id === id);
+    const existing = allTeams.find((team) => team.id === id);
     if (!existing || existing.collab) return;
     const updated = toActive(existing);
     setTeams((prev) => prev.map((team) => (team.id === id ? updated : team)));
@@ -410,19 +417,35 @@ export function useMyTeams() {
    * Active or Archived tab, already filtered to whatever regulation tab is
    * showing) in its new top-to-bottom order — see reorderTeams in
    * src/lib/team.ts for why only that subset's sortOrder values ever change.
+   * `sortOrderOf` is each team's place as the list shows it (a collaborative
+   * team's is yours, kept with your folders). Your own teams are saved here;
+   * the collaborative ones' new places are returned, for the caller to keep.
    */
-  const reorderTeams = (orderedIds: string[]) => {
-    const changed = reorderTeamsList(teams, orderedIds).filter((team) => !team.collab);
-    if (changed.length === 0) return;
+  const reorderTeams = (
+    orderedIds: string[],
+    sortOrderOf: (team: Team) => number = (team) => team.sortOrder,
+  ): Record<string, number> => {
+    const placed = allTeams.map((team) => ({ ...team, sortOrder: sortOrderOf(team) }));
+    const moved = reorderTeamsList(placed, orderedIds);
+    const collabOrders = Object.fromEntries(
+      moved.filter((team) => team.collab).map((team) => [team.id, team.sortOrder]),
+    );
+    const changed = moved.filter((team) => !team.collab);
+    if (changed.length === 0) return collabOrders;
     const changedById = new Map(changed.map((team) => [team.id, team]));
     setTeams((prev) => prev.map((team) => changedById.get(team.id) ?? team));
     for (const team of changed) {
       void saveMyTeam(team);
     }
+    return collabOrders;
   };
 
   return {
     teams,
+    /** Your boxes (up to 30 Pokémon you'd like to use, not a team), archived ones too. */
+    boxes,
+    /** Teams and boxes together — for a page that edits either (the Team Builder). */
+    allTeams,
     activeTeams,
     archivedTeams,
     activeTeam,

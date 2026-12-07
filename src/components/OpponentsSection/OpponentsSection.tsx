@@ -41,7 +41,10 @@ import { LoadingState } from "@/components/LoadingState";
  * (useOpponents) or a prep group's (useGroupOpponents, which also says who
  * may remove each opponent).
  */
-export type OpponentListSource = Omit<ReturnType<typeof useOpponents>, "addOpponents"> & {
+export type OpponentListSource = Omit<
+  ReturnType<typeof useOpponents>,
+  "addOpponents" | "allOpponents"
+> & {
   canRemove?: (opponent: Opponent) => boolean;
 };
 

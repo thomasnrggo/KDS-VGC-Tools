@@ -2,8 +2,20 @@
 
 import { useSyncExternalStore } from "react";
 
-/** "personal" for your own opponent list, or a prep group's id. */
+/** "personal" for My opponents, "list:<id>" for one of your own lists, or a prep group's id. */
 export type PlannerSource = "personal" | (string & {});
+
+const LIST_PREFIX = "list:";
+
+/** The planner source for one of your own lists (docs/opponent-lists.md). */
+export function listSource(listId: string): PlannerSource {
+  return `${LIST_PREFIX}${listId}`;
+}
+
+/** The list id a planner source names, or null when it's My opponents or a group. */
+export function listIdOfSource(source: PlannerSource): string | null {
+  return source.startsWith(LIST_PREFIX) ? source.slice(LIST_PREFIX.length) : null;
+}
 
 const STORAGE_KEY = "plannerSource";
 const listeners = new Set<() => void>();

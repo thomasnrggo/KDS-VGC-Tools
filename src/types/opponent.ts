@@ -59,6 +59,8 @@ export interface Opponent {
   sortOrder: number;
   /** Strategy tags (rain, sun, perish, …), normalized via normalizeTag in src/lib/opponentTags.ts — searchable alongside Pokémon/items. Backfilled to [] by normalizeOpponent. */
   tags: string[];
+  /** Which of your own lists it's in (OpponentList.id); absent: My opponents. Personal opponents only. */
+  listId?: string;
   /** Set on a variant: the id of its group's main opponent. Absent on a main. One level deep — a main is never itself a variant. See docs/opponent-organization.md. */
   variantOf?: string;
   /** Your team id → the opponent id a plan was copied from when this became a variant. Drives the "Copied from …" badge; an entry is dropped once that plan is edited. */

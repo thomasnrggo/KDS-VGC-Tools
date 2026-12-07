@@ -2,6 +2,7 @@ export * from "./team";
 export * from "./opponent";
 export * from "./group";
 export * from "./teamFolder";
+export * from "./opponentList";
 export * from "./species";
 export * from "./items";
 export * from "./abilities";

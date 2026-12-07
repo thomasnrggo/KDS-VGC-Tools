@@ -70,6 +70,7 @@ export const en = {
     emptyTeamPaste: "Couldn't find any Pokémon in that paste.",
     tooManyPokemon: (count: number) =>
       `Found ${count} Pokémon — a team can only have 6. Paste just one team.`,
+    tooManyForBox: (count: number) => `Found ${count} Pokémon — a box holds up to 30.`,
     pasteTeamFirst: "Paste your team's Showdown export first.",
     duplicateTeam: (name: string) =>
       `"${name}" already has this exact roster under this regulation.`,
@@ -130,6 +131,12 @@ export const en = {
     delete: "Delete folder (keeps its teams)",
     folders: "Folders",
     allTeams: "All teams",
+    wip: "Under construction",
+    onlyWip: (count: number) =>
+      count === 1
+        ? "The team here is still under construction — find it in Under construction."
+        : `The ${count} teams here are still under construction — find them in Under construction.`,
+    showWip: "Open Under construction",
     archived: "Archived",
     allFiled: "Every team here is in a folder.",
     empty: "No teams here yet — use a team's Move to folder, or drag one onto this folder.",
@@ -140,7 +147,20 @@ export const en = {
     newAndMove: "Create and move",
     moved: (team: string, folder: string) => `Moved "${team}" to ${folder}`,
   },
+  boxes: {
+    title: "Boxes",
+    newBox: "New box",
+    create: "Create box",
+    remove: "Remove box",
+    empty:
+      "No boxes yet. A box holds up to 30 Pokémon you'd like to use but aren't on a team — copy them into a team from the Team Builder (Copy, or Your sets).",
+  },
   myTeams: {
+    wip: "WIP",
+    wipHint:
+      "Under construction: fewer than six Pokémon, or one without moves or Stat Points — or marked by hand",
+    markWip: "Mark as under construction",
+    markFinished: "Unmark under construction",
     tournamentStats: {
       label: "Tournament results — open them",
       best: (placement: number, of?: number) =>
@@ -181,6 +201,7 @@ export const en = {
     copyName: (name: string) => `${name} (copy)`,
   },
   regulationTags: {
+    moveFailed: "Couldn't move the collaborative team's group to that regulation — try again.",
     untag: (label: string) => `Untag ${label}`,
     tagTeam: (name: string) => `Tag ${name} with another regulation`,
     tagHint: "Tag with another regulation",
@@ -800,6 +821,11 @@ export const en = {
     choiceScarfSpeed: (item: string) => `Includes ${item}'s ×1.5 Speed boost`,
   },
   opponents: {
+    copyToRegulation: (regulation: string) => `Copy to ${regulation}`,
+    copiedToRegulation: (label: string, regulation: string) =>
+      `Copied ${label} to ${regulation} — it's still here too.`,
+    alreadyInRegulation: (label: string, regulation: string) =>
+      `${label} is already in ${regulation}.`,
     planning: "Planning",
     versus: "vs",
     title: "Opposing Teams",
@@ -1591,6 +1617,28 @@ export const en = {
     doubledByAbility: (ability: string, speed: string) => `×2 after ${ability}: ${speed}`,
     rangeHint:
       "Estimated: a +Speed nature assumes max Stat Points, a −Speed one none; otherwise anywhere from 0 to 32 Stat Points.",
+  },
+  opponentLists: {
+    newList: "New list…",
+    newTitle: "New list",
+    newIntro:
+      "A list of your own, like My opponents — private to you (a prep group is the shared kind).",
+    renameTitle: "Rename list",
+    name: "List name",
+    namePlaceholder: "e.g. Regionals Sydney",
+    create: "Create",
+    privateHint: "Your own list — only you see it.",
+    options: "List options",
+    rename: "Rename",
+    delete: "Delete list (its teams go to My opponents)",
+    deleted: (name: string) => `Deleted ${name} — its teams are in My opponents.`,
+    moveTo: "Move to list…",
+    moveTitle: (label: string) => `Move ${label} to…`,
+    moveIntro: "It goes with its variants and your plans, and leaves this list.",
+    noTargets: "No other list to move it to — make one from the list menu.",
+    moved: (label: string, list: string) => `Moved ${label} to ${list}.`,
+    copiedOnly: (label: string, list: string) =>
+      `Copied ${label} to ${list} — it stays in the group too (only whoever added it or the group's owner can remove it).`,
   },
   groups: {
     myOpponents: "My opponents",

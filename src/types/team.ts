@@ -225,6 +225,17 @@ export interface Team {
   calcs?: TeamCalc[];
   /** Pokémon added by hand to the team's Speed Tiers table (SpeedTierRow ids — docs/team-speed-tiers.md). */
   speedPins?: string[];
+  /**
+   * Marked a work in progress by hand from My Teams, though it's complete.
+   * Absent: WIP only while incomplete (see isTeamWip in src/lib/team.ts).
+   */
+  wip?: true;
+  /**
+   * A box, not a team: up to 30 Pokémon you'd like to use, kept to copy into
+   * teams (like Showdown's boxes). Edited in the Team Builder; listed under
+   * My Teams' Boxes and nowhere a team is picked (src/lib/team.ts isBox).
+   */
+  box?: true;
   /** ISO timestamp of when this team was archived, or absent/undefined if it's active. Archiving is reversible (see unarchiveTeam) — it just moves the team out of the switcher and the My Teams "Active" tab, it never deletes anything. */
   archivedAt?: string;
   /**

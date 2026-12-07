@@ -31,6 +31,7 @@ export enum IconName {
   Help = "help",
   History = "history",
   Info = "info",
+  Inventory = "inventory_2",
   LightMode = "light_mode",
   Link = "link",
   Logout = "logout",

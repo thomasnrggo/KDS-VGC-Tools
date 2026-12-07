@@ -29,6 +29,7 @@ export {
 export {
   createGroup,
   renameGroup,
+  setGroupRegulation,
   setGroupArchived,
   resetInviteCode,
   getInvite,

@@ -73,6 +73,7 @@ import {
   iconButtonVariants,
 } from "@/components/Button";
 import { LoadingState } from "@/components/LoadingState";
+import { myTeamsHref } from "@/lib/myTeamFolders";
 import { Drawer, DrawerContent, DrawerTitle } from "@/components/ui/drawer";
 
 interface TeamReportPageProps {
@@ -147,8 +148,14 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
     addTeamCopy,
     dropPersonalCopy,
     restorePersonalTeam,
+    boxes,
   } = useMyTeams();
   const router = useRouter();
+  // A box has no Team Report — it opens in the Team Builder.
+  const isBoxId = boxes.some((box) => box.id === teamId);
+  useEffect(() => {
+    if (isBoxId) router.replace(`/teams/${teamId}/edit`);
+  }, [isBoxId, router, teamId]);
   const { tournaments } = useTournaments();
   const personal = useOpponents();
   // The Matchups tab lists your prep from your own opponents and every prep group's.
@@ -246,7 +253,7 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
   async function leaveTeam() {
     if (!collabGroup || !team || !me) return;
     // Leave the page first, so it never flashes "team not found".
-    router.replace("/teams");
+    router.replace(myTeamsHref());
     await leaveCollabTeam(team.id, collabGroup.id, me);
   }
 
@@ -440,7 +447,7 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
         <div className="flex flex-col items-center gap-3 p-14 text-center">
           <p className="text-lg font-semibold text-zinc-900">{t.teamPage.notFound}</p>
           <p className="text-sm text-zinc-600">{t.teamPage.notFoundBody}</p>
-          <Link href="/teams" className="text-sm font-medium text-zinc-600 hover:underline">
+          <Link href={myTeamsHref()} className="text-sm font-medium text-zinc-600 hover:underline">
             {t.teamPage.backToMyTeams}
           </Link>
         </div>
@@ -453,7 +460,7 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
               className="flex min-w-0 items-center gap-1 text-sm"
             >
               <Link
-                href="/teams"
+                href={myTeamsHref()}
                 className="flex shrink-0 items-center gap-1 rounded-full py-1 pr-1 font-medium text-zinc-500 hover:text-zinc-800"
               >
                 <Icon name={IconName.ExpandMore} size={18} className="rotate-90" />
@@ -598,7 +605,7 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
                     variant="danger"
                     onClick={() => {
                       // Leave first, so this page never flashes "team not found".
-                      router.replace("/teams");
+                      router.replace(myTeamsHref());
                       removeTeam(team.id);
                     }}
                   >

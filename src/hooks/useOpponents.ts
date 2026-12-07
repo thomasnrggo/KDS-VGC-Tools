@@ -10,7 +10,13 @@ import {
 } from "@/lib/storage/db";
 import { useAuth } from "./useAuth";
 import { sameRecords } from "@/lib/sameRecords";
-import { sortByListOrder, useOpponentActions, type OpponentStore } from "./useOpponentActions";
+import {
+  inScope,
+  sortByListOrder,
+  useOpponentActions,
+  type OpponentScope,
+  type OpponentStore,
+} from "./useOpponentActions";
 import type { Opponent } from "@/types";
 
 /** The personal list saves locally (IndexedDB), with cloud sync on top — see storage/db.ts. */
@@ -27,7 +33,12 @@ const PERSONAL_STORE: OpponentStore = {
  */
 let cached: Opponent[] | null = null;
 
-export function useOpponents() {
+/**
+ * Your own opponents. With a `scope` — one of your lists (null: My opponents,
+ * see docs/opponent-lists.md) — `opponents` and the actions see only that
+ * list, and new ones join it. Without one, all of them.
+ */
+export function useOpponents(scope?: OpponentScope) {
   const { user, isLoading: isAuthLoading } = useAuth();
   const [opponents, setOpponents] = useState<Opponent[]>(() => cached ?? []);
   const [isLoading, setIsLoading] = useState(() => cached === null);
@@ -79,12 +90,14 @@ export function useOpponents() {
     };
   }, [user, isAuthLoading]);
 
-  const actions = useOpponentActions(opponents, setOpponents, PERSONAL_STORE);
+  const actions = useOpponentActions(opponents, setOpponents, PERSONAL_STORE, scope);
 
   return {
     // Sorted on every render (not just on load) so a move — which only patches
     // sortOrder values, not array position — shows up immediately.
-    opponents: sortByListOrder(opponents),
+    opponents: sortByListOrder(opponents.filter((opponent) => inScope(opponent, scope))),
+    /** Every one of your opponents, whatever list — for moving between lists. */
+    allOpponents: opponents,
     isLoading,
     ...actions,
   };

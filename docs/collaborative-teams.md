@@ -35,8 +35,9 @@ teams/{teamId}/calcs/{id}         TeamCalc                    NEW — one doc ea
   (picks vs notes vs scouting notes).
 - Combinations and calcs are one doc each, so two people adding them never collide. Their order:
   a `sortOrder` field, like opponents.
-- The group's `regulationId` is the team's first regulation. A collaborative team has one
-  regulation, like any prep group.
+- The group's `regulationId` is the team's first regulation. Any member can tag the team with
+  more regulations (it then shows under them too); only the owner can remove the first one, and
+  doing so moves the group to the regulation that's first now (`setGroupRegulation`).
 - Plans of ordinary (non-team) prep groups stay private (`users/{uid}/groupPlans`). Only a team's
   group uses `groups/{groupId}/plans`.
 
@@ -137,7 +138,7 @@ groupId)`. Create only by the group's owner; `groupId` and `ownerUid` can't chan
 - **Invites** carry `teamId`, so the join page explains it's a collaborative team and opens the team.
 - **UI**: member avatars in place of the Collaborate icon, "Collaborative · Edited by Rey · 5
   minutes ago" under the header (`timeAgo`), a Collaborative badge in My Teams. A collaborative
-  team has no Share, Archive or Remove, and its regulation can't be re-tagged.
+  team has no Share, Archive or Remove.
 - **Rules**: a team doc (or its subcollections) that doesn't exist reads as missing rather than
   denied, so members' listeners survive the moment between the group and the team being created.
 

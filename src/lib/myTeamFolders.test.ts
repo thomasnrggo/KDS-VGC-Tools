@@ -7,6 +7,8 @@ import {
   moveFolder,
   moveTeamToFolder,
   renameFolder,
+  setTeamOrder,
+  teamSortOrder,
   sortedFolders,
   teamsInFolder,
 } from "./myTeamFolders";
@@ -52,5 +54,20 @@ describe("team folders", () => {
     expect(ids(b)).toEqual(["t2", "t3"]);
     expect(ids(a)).toEqual([]);
     expect(ids(null)).toEqual(["t1", "t4"]);
+  });
+});
+
+describe("collaborative teams' order", () => {
+  it("uses your place for a collaborative team, the team's own for yours", () => {
+    const state = setTeamOrder(EMPTY_TEAM_FOLDERS, { shared: 500 });
+    expect(teamSortOrder(state, { id: "shared", sortOrder: 1, collab: {} })).toBe(500);
+    expect(teamSortOrder(state, { id: "other", sortOrder: 7, collab: {} })).toBe(7);
+    // Only a collaborative team's place is taken from here.
+    expect(teamSortOrder(state, { id: "shared", sortOrder: 3 })).toBe(3);
+  });
+
+  it("keeps earlier places when setting new ones", () => {
+    const state = setTeamOrder(setTeamOrder(EMPTY_TEAM_FOLDERS, { a: 1 }), { b: 2 });
+    expect(state.teamOrder).toEqual({ a: 1, b: 2 });
   });
 });

@@ -14,6 +14,8 @@ interface TeamRegulationTagsProps {
   team: Team;
   onTag: (regulationId: string) => void;
   onUntag: (regulationId: string) => void;
+  /** A tag that can't be removed — a collaborative team's main regulation, for anyone but its owner. */
+  lockedRegulationId?: string;
 }
 
 /** Strips the "Regulation " prefix a Regulation's own label always carries (e.g. "Regulation M-C" -> "M-C") — these badges are small, so the short form reads better than repeating "Regulation" once per tag. */
@@ -31,7 +33,12 @@ export function shortRegulationLabel(label: string): string {
  * (M-C came after M-B) is never trusted, since a regulation can ban things
  * as well as add them.
  */
-export function TeamRegulationTags({ team, onTag, onUntag }: TeamRegulationTagsProps) {
+export function TeamRegulationTags({
+  team,
+  onTag,
+  onUntag,
+  lockedRegulationId,
+}: TeamRegulationTagsProps) {
   const t = useMessages();
   const pokemonText = usePokemonText();
   const [isPickerOpen, setIsPickerOpen] = useState(false);
@@ -44,7 +51,7 @@ export function TeamRegulationTags({ team, onTag, onUntag }: TeamRegulationTagsP
       {team.regulationIds.map((regulationId) => {
         const regulation = REGULATIONS.find((r) => r.id === regulationId);
         if (!regulation) return null;
-        const canUntag = team.regulationIds.length > 1;
+        const canUntag = team.regulationIds.length > 1 && regulationId !== lockedRegulationId;
         return (
           <span
             key={regulationId}
@@ -68,8 +75,7 @@ export function TeamRegulationTags({ team, onTag, onUntag }: TeamRegulationTagsP
           </span>
         );
       })}
-      {/* A collaborative team keeps its group's one regulation (docs/collaborative-teams.md). */}
-      {untaggedRegulations.length > 0 && !team.collab && (
+      {untaggedRegulations.length > 0 && (
         <button
           type="button"
           onClick={(event) => {

@@ -10,9 +10,11 @@ import { REGULATIONS } from "@/data/regulations";
 export default function TeamsPage() {
   const {
     teams,
+    boxes,
     activeTeams,
     activeTeamId,
     isLoading,
+    isCollabLoading,
     addTeam,
     duplicateTeam,
     editTeam,
@@ -48,7 +50,10 @@ export default function TeamsPage() {
         <Suspense>
           <MyTeamsSection
             teams={teams}
-            isLoading={isLoading}
+            boxes={boxes}
+            // Your collaborative teams arrive after your own (and need sign-in known
+            // first): the list waits for them rather than reshuffling when they land.
+            isLoading={isLoading || isAuthLoading || isCollabLoading}
             duplicateTeam={duplicateTeam}
             updateTeam={updateTeam}
             removeTeam={removeTeam}

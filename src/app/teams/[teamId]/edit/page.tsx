@@ -12,6 +12,8 @@ import { toast } from "@/components/Toast";
 import { REGULATIONS } from "@/data/regulations";
 import { movePokemonEverywhere, removePokemonEverywhere } from "@/lib/removeTeamPokemon";
 import { teamWithPokemonMoved, teamWithoutSlot } from "@/lib/rosterSlots";
+import { isBox } from "@/lib/team";
+import { BOXES_HREF, myTeamsHref } from "@/lib/myTeamFolders";
 
 interface EditTeamPageProps {
   params: Promise<{ teamId: string }>;
@@ -26,7 +28,7 @@ export default function EditTeamPage({ params, searchParams }: EditTeamPageProps
   const initialSlot = Math.max(0, Number.parseInt(slot ?? "", 10) || 0);
   const t = useMessages();
   const {
-    teams,
+    allTeams,
     activeTeams,
     activeTeamId,
     isLoading,
@@ -37,7 +39,8 @@ export default function EditTeamPage({ params, searchParams }: EditTeamPageProps
     updateTeam,
   } = useMyTeams();
   const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
-  const team = teams.find((saved) => saved.id === teamId) ?? null;
+  // A box is edited here too.
+  const team = allTeams.find((saved) => saved.id === teamId) ?? null;
 
   // A collaborative team's shared plans are updated too, as you.
   const collab =
@@ -87,7 +90,7 @@ export default function EditTeamPage({ params, searchParams }: EditTeamPageProps
         <div className="flex flex-col items-center gap-3 p-14 text-center">
           <p className="text-lg font-semibold text-zinc-900">{t.teamPage.notFound}</p>
           <p className="text-sm text-zinc-600">{t.teamBuilder.notFoundBody}</p>
-          <Link href="/teams" className="text-sm font-medium text-zinc-600 hover:underline">
+          <Link href={myTeamsHref()} className="text-sm font-medium text-zinc-600 hover:underline">
             {t.teamPage.backToMyTeams}
           </Link>
         </div>
@@ -99,7 +102,7 @@ export default function EditTeamPage({ params, searchParams }: EditTeamPageProps
             onChange={(updater) => updateTeam(teamId, updater)}
             onRemovePokemon={removePokemon}
             onMovePokemon={movePokemon}
-            teamHref={`/teams/${teamId}`}
+            teamHref={isBox(team) ? BOXES_HREF : `/teams/${teamId}`}
             initialSlot={initialSlot}
           />
         </div>

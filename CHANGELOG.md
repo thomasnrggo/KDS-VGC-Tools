@@ -10,6 +10,47 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.47 — 2026-12-06
+
+### Added
+
+- My Teams: teams still being built get a "WIP" label — fewer than six Pokémon, or one without
+  moves or Stat Points — worked out automatically. They're kept out of All teams and the folders
+  and listed under an "Under construction" entry in the folder panel instead (whatever folder
+  they're in); a search still finds them.
+- Matchup Planner: lists of your own beside My opponents — private (no sign-in needed), made
+  from the list menu's "New list…", renamed or deleted from the bar above them (deleting puts
+  their teams back in My opponents). An opponent's ⋮ menu has "Move to list…": to My opponents,
+  one of your lists or a prep group, with its variants and your plans.
+- Matchup Planner: an opponent's ⋮ menu has "Copy to Regulation M-D" (the next regulation) — it
+  copies the team, its variants and your plans there and keeps it where it was.
+- Matchup Planner: plans only finished teams — teams under construction aren't offered, and
+  when your current team is one, the planner uses your first finished team instead.
+- My Teams: a complete team's ⋮ menu can mark it under construction by hand (a full team still
+  being tuned), and unmark it; an incomplete team is WIP until it's complete.
+- Boxes: like Showdown's, a box holds up to 30 Pokémon you'd like to use but aren't on a team.
+  My Teams has a Boxes entry (with Create box); a box opens in the Team Builder, and its sets
+  show in Your sets when you pick that Pokémon on a team (or Copy one and paste it in). Boxes are
+  tagged by regulation like teams, show in All teams too, and stay out of the folders, the team
+  switcher, the planners and the Damage Calculator. A box's Pokémon show ten to a row in My Teams, and the Team Builder leaves
+  out the team weakness strip for a box.
+
+- My Teams: a collaborative team can be tagged with another regulation (its "+"), so it shows
+  under M-D too; its owner can then remove the old one, which moves the team's prep group along.
+
+### Fixed
+
+- My Teams: going back from a team returns to the folder panel entry you had open (Under construction, Boxes, a folder…) instead of All teams.
+- My Teams: dragging a team shows a line where it'll land, above or below the row you're over,
+  and dropping it on the next row down now moves it (it used to stay put). Collaborative teams
+  can be dragged too — your order for them is yours (kept with your folders), so teammates'
+  lists don't change. Teams saved with the same position no longer refuse to move.
+- Team Builder: Your sets leaves out sets with no moves or no Stat Points spent.
+- Team Builder: Your sets shows archived teams' sets only after Show all.
+- My Teams: the list shows loading until your collaborative teams and folders are in, instead of
+  showing your own teams first and reshuffling when the collaborative ones arrive.
+- My Teams: a team's ⋮ menu is no longer cut off when it's the only (or last) row.
+
 ## 0.3.46 — 2026-12-05
 
 ### Fixed

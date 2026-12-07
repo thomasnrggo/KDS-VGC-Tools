@@ -84,6 +84,11 @@ export async function renameGroup(group: PrepGroup, name: string): Promise<void>
   await setDoc(doc(db, INVITES, group.inviteCode), inviteFor({ ...group, name }));
 }
 
+/** Moves a group to another regulation — a collaborative team's group follows its main regulation. */
+export async function setGroupRegulation(groupId: string, regulationId: string): Promise<void> {
+  await updateDoc(groupRef(groupId), { regulationId, updatedAt: new Date().toISOString() });
+}
+
 export async function setGroupArchived(groupId: string, archived: boolean): Promise<void> {
   const now = new Date().toISOString();
   await updateDoc(groupRef(groupId), {

@@ -9,6 +9,7 @@ import {
   moveFolder,
   moveTeamToFolder,
   renameFolder,
+  setTeamOrder,
 } from "@/lib/myTeamFolders";
 import { useAuth } from "./useAuth";
 import type { MyTeamFolders } from "@/types";
@@ -23,6 +24,9 @@ let cached: MyTeamFolders | null = null;
 export function useTeamFolders() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const [state, setState] = useState<MyTeamFolders>(() => cached ?? EMPTY_TEAM_FOLDERS);
+  // Until the first load lands (this session's already did, when cached) —
+  // the list waits for it, since it holds your collaborative teams' order.
+  const [isLoading, setIsLoading] = useState(() => cached === null);
   // The latest folders, updated as soon as they change — so changes made back
   // to back (create a folder, then move a team into it) each see the last.
   const latest = useRef(state);
@@ -36,8 +40,12 @@ export function useTeamFolders() {
         cached = loaded;
         latest.current = loaded;
         setState(loaded);
+        setIsLoading(false);
       })
-      .catch((error) => console.error("[team folders] failed to load:", error));
+      .catch((error) => {
+        console.error("[team folders] failed to load:", error);
+        if (!cancelled) setIsLoading(false);
+      });
     return () => {
       cancelled = true;
     };
@@ -55,6 +63,7 @@ export function useTeamFolders() {
 
   return {
     folders: state,
+    isLoading,
     /** Creates a folder and returns its id. */
     createFolder: (name: string): string => {
       let id = "";
@@ -70,6 +79,8 @@ export function useTeamFolders() {
     moveFolder: (id: string, direction: -1 | 1) => save((s) => moveFolder(s, id, direction)),
     moveTeam: (teamId: string, folderId: string | null) =>
       save((s) => moveTeamToFolder(s, teamId, folderId)),
+    /** Saves your place for collaborative teams (sortOrder by team id). */
+    setTeamOrder: (orders: Record<string, number>) => save((s) => setTeamOrder(s, orders)),
   };
 }
 

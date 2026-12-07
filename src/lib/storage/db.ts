@@ -16,7 +16,15 @@ import { sharesSection, toSharedMatchup, toSharedTeam } from "@/lib/sharedTeam";
 import { getPlanForTeam } from "@/lib/opponent";
 import { hasMatchupPrep } from "@/lib/matchupPlans";
 import { createKeyedDebouncer } from "@/lib/keyedDebounce";
-import type { CalcSet, MyTeamFolders, Opponent, SharedMatchup, Team, Tournament } from "@/types";
+import type {
+  CalcSet,
+  MyTeamFolders,
+  Opponent,
+  OpponentLists,
+  SharedMatchup,
+  Team,
+  Tournament,
+} from "@/types";
 import { EMPTY_TEAM_FOLDERS } from "@/lib/myTeamFolders";
 import type { MetaDocument, MetaTournamentDocument } from "@/lib/meta/metaDocument";
 
@@ -431,6 +439,51 @@ export async function syncTeamFolders(uid: string): Promise<MyTeamFolders> {
     }
   } catch (error) {
     logCloudSyncError("pull team folders", error);
+  }
+  return local;
+}
+
+// ── Opponent lists ─────────────────────────────────────────────────────────
+// Your own Matchup Planner lists (OpponentLists, docs/opponent-lists.md) — this
+// device's copy in META_STORE, the account's in users/{uid}/meta/opponentLists.
+
+const OPPONENT_LISTS_KEY = "opponentLists";
+export const EMPTY_OPPONENT_LISTS: OpponentLists = { lists: [], updatedAt: "" };
+
+function isOpponentLists(value: unknown): value is OpponentLists {
+  return !!value && Array.isArray((value as OpponentLists).lists);
+}
+
+export async function getOpponentLists(): Promise<OpponentLists> {
+  const db = await getDb();
+  const stored = await db.get(META_STORE, OPPONENT_LISTS_KEY);
+  return isOpponentLists(stored) ? stored : EMPTY_OPPONENT_LISTS;
+}
+
+export async function setOpponentLists(lists: OpponentLists): Promise<void> {
+  const db = await getDb();
+  await db.put(META_STORE, lists, OPPONENT_LISTS_KEY);
+  const uid = currentUid();
+  if (uid) {
+    void pushMetaDoc(uid, OPPONENT_LISTS_KEY, { ...lists }).catch((error) =>
+      logCloudSyncError("push opponent lists", error),
+    );
+  }
+}
+
+/** The account's lists once signed in — the copy changed last wins, like syncTeamFolders. */
+export async function syncOpponentLists(uid: string): Promise<OpponentLists> {
+  const local = await getOpponentLists();
+  try {
+    const cloud = await pullMetaDoc<OpponentLists>(uid, OPPONENT_LISTS_KEY);
+    if (isOpponentLists(cloud) && (cloud.updatedAt ?? "") >= (local.updatedAt ?? "")) {
+      const db = await getDb();
+      await db.put(META_STORE, cloud, OPPONENT_LISTS_KEY);
+      return cloud;
+    }
+    if (local.lists.length > 0) await pushMetaDoc(uid, OPPONENT_LISTS_KEY, { ...local });
+  } catch (error) {
+    logCloudSyncError("pull opponent lists", error);
   }
   return local;
 }

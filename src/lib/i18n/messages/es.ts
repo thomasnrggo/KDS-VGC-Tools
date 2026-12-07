@@ -70,6 +70,7 @@ export const es: Messages = {
   },
   errors: {
     emptyTeamPaste: "No se encontró ningún Pokémon en ese paste.",
+    tooManyForBox: (count) => `Se encontraron ${count} Pokémon — una caja admite hasta 30.`,
     tooManyPokemon: (count) =>
       `Se encontraron ${count} Pokémon — un equipo solo puede tener 6. Pega un solo equipo.`,
     pasteTeamFirst: "Primero pega la exportación de Showdown de tu equipo.",
@@ -133,6 +134,12 @@ export const es: Messages = {
     delete: "Eliminar carpeta (mantiene sus equipos)",
     folders: "Carpetas",
     allTeams: "Todos los equipos",
+    wip: "En construcción",
+    onlyWip: (count) =>
+      count === 1
+        ? "El equipo de aquí sigue en construcción — búscalo en En construcción."
+        : `Los ${count} equipos de aquí siguen en construcción — búscalos en En construcción.`,
+    showWip: "Abrir En construcción",
     archived: "Archivados",
     allFiled: "Todos los equipos de aquí están en una carpeta.",
     empty: "Aún no hay equipos — usa Mover a carpeta en un equipo, o arrastra uno a esta carpeta.",
@@ -143,7 +150,20 @@ export const es: Messages = {
     newAndMove: "Crear y mover",
     moved: (team, folder) => `"${team}" movido a ${folder}`,
   },
+  boxes: {
+    title: "Cajas",
+    newBox: "Nueva caja",
+    create: "Crear caja",
+    remove: "Eliminar caja",
+    empty:
+      "Aún no hay cajas. Una caja guarda hasta 30 Pokémon que te gustaría usar pero no están en un equipo — cópialos a un equipo desde el Constructor de equipos (Copiar, o Tus sets).",
+  },
   myTeams: {
+    wip: "WIP",
+    wipHint:
+      "En construcción: menos de seis Pokémon, o alguno sin movimientos o puntos de estadística — o marcado a mano",
+    markWip: "Marcar como en construcción",
+    markFinished: "Quitar en construcción",
     tournamentStats: {
       label: "Resultados en torneos — ábrelos",
       best: (placement, of) => (of ? `Mejor #${placement} de ${of}` : `Mejor #${placement}`),
@@ -183,6 +203,8 @@ export const es: Messages = {
     copyName: (name) => `${name} (copia)`,
   },
   regulationTags: {
+    moveFailed:
+      "No se pudo mover el grupo del equipo colaborativo a esa regulación — inténtalo de nuevo.",
     untag: (label) => `Quitar ${label}`,
     tagTeam: (name) => `Añadir otra regulación a ${name}`,
     tagHint: "Añadir otra regulación",
@@ -800,6 +822,10 @@ export const es: Messages = {
     choiceScarfSpeed: (item) => `Incluye el aumento ×1,5 de Velocidad de ${item}`,
   },
   opponents: {
+    copyToRegulation: (regulation) => `Copiar a ${regulation}`,
+    copiedToRegulation: (label, regulation) =>
+      `${label} copiado a ${regulation} — también sigue aquí.`,
+    alreadyInRegulation: (label, regulation) => `${label} ya está en ${regulation}.`,
     planning: "Planeando",
     versus: "vs",
     title: "Equipos rivales",
@@ -1596,6 +1622,28 @@ export const es: Messages = {
     doubledByAbility: (ability, speed) => `×2 tras ${ability}: ${speed}`,
     rangeHint:
       "Estimación: una naturaleza que sube la Velocidad supone el máximo de puntos de estadística, una que la baja ninguno; si no, entre 0 y 32 puntos.",
+  },
+  opponentLists: {
+    newList: "Nueva lista…",
+    newTitle: "Nueva lista",
+    newIntro:
+      "Una lista tuya, como Mis rivales — privada (un grupo de preparación es la compartida).",
+    renameTitle: "Renombrar lista",
+    name: "Nombre de la lista",
+    namePlaceholder: "p. ej. Regional Sídney",
+    create: "Crear",
+    privateHint: "Tu propia lista — solo tú la ves.",
+    options: "Opciones de la lista",
+    rename: "Renombrar",
+    delete: "Eliminar lista (sus equipos pasan a Mis rivales)",
+    deleted: (name) => `${name} eliminada — sus equipos están en Mis rivales.`,
+    moveTo: "Mover a lista…",
+    moveTitle: (label) => `Mover ${label} a…`,
+    moveIntro: "Se mueve con sus variantes y tus planes, y sale de esta lista.",
+    noTargets: "No hay otra lista a la que moverlo — crea una desde el menú de listas.",
+    moved: (label, list) => `${label} movido a ${list}.`,
+    copiedOnly: (label, list) =>
+      `${label} copiado a ${list} — también sigue en el grupo (solo quien lo añadió o el dueño del grupo puede quitarlo).`,
   },
   groups: {
     myOpponents: "Mis rivales",

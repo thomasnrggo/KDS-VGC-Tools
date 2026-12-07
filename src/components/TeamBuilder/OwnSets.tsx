@@ -8,7 +8,7 @@ import { useMessages, usePokemonText } from "@/hooks/useLanguage";
 import { compactStatPoints, isSameSet, type OwnTeamSet } from "@/lib/teamSets";
 import type { ParsedPokemon } from "@/types";
 
-/** Sets listed before "Show all". */
+/** Sets listed before "Show all" (archived teams' sets only show after it). */
 const SHOWN = 3;
 
 interface OwnSetsProps {
@@ -30,7 +30,9 @@ export function OwnSets({ sets, current, onUse }: OwnSetsProps) {
   const text = usePokemonText();
   const [showAll, setShowAll] = useState(false);
   if (sets.length === 0) return null;
-  const shown = showAll ? sets : sets.slice(0, SHOWN);
+  // Archived teams' sets wait behind Show all.
+  const collapsed = sets.filter((set) => !set.archived).slice(0, SHOWN);
+  const shown = showAll ? sets : collapsed;
 
   return (
     <section
@@ -43,50 +45,52 @@ export function OwnSets({ sets, current, onUse }: OwnSetsProps) {
           {t.teamBuilder.ownSetsHint}
         </span>
       </h3>
-      <ul className="flex flex-col divide-y divide-zinc-100">
-        {shown.map((set) => {
-          const { pokemon } = set;
-          const inUse = isSameSet(current, pokemon);
-          return (
-            <li
-              key={set.teams.join("|") + (pokemon.evs ?? "") + (pokemon.item ?? "")}
-              className="flex flex-col gap-0.5 px-1 py-1.5 text-sm"
-            >
-              {/* Item, nature and Stat Points; the teams it's on and Use. */}
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
-                <span className="flex min-w-0 items-center gap-1.5 font-medium text-zinc-900">
-                  {pokemon.item && <ItemIcon item={pokemon.item} size={18} />}
-                  {pokemon.item ? text.item(pokemon.item) : t.teamBuilder.noItem}
-                </span>
-                <span className="text-xs text-zinc-600 tabular-nums">
-                  {[pokemon.nature && text.nature(pokemon.nature), compactStatPoints(pokemon.evs)]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </span>
-                <span className="ml-auto text-xs text-zinc-500">
-                  {t.teamBuilder.onTeams(set.teams.join(", "))}
-                  {set.archived && ` · ${t.teamBuilder.archived}`}
-                  {set.calcs.length > 0 && ` · ${t.teamBuilder.setCalcs(set.calcs.length)}`}
-                </span>
-                {inUse ? (
-                  <span className="text-xs font-medium text-green-700">
-                    {t.teamBuilder.setInUse}
+      {shown.length > 0 && (
+        <ul className="flex flex-col divide-y divide-zinc-100">
+          {shown.map((set) => {
+            const { pokemon } = set;
+            const inUse = isSameSet(current, pokemon);
+            return (
+              <li
+                key={set.teams.join("|") + (pokemon.evs ?? "") + (pokemon.item ?? "")}
+                className="flex flex-col gap-0.5 px-1 py-1.5 text-sm"
+              >
+                {/* Item, nature and Stat Points; the teams it's on and Use. */}
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                  <span className="flex min-w-0 items-center gap-1.5 font-medium text-zinc-900">
+                    {pokemon.item && <ItemIcon item={pokemon.item} size={18} />}
+                    {pokemon.item ? text.item(pokemon.item) : t.teamBuilder.noItem}
                   </span>
-                ) : (
-                  <TextAction className="text-xs" onClick={() => onUse(set)}>
-                    {t.teamBuilder.useSet}
-                  </TextAction>
-                )}
-              </div>
-              {/* Its moves. */}
-              <p className="pl-6 text-xs text-zinc-600">
-                {(pokemon.moves ?? []).filter(Boolean).map(text.move).join(" · ")}
-              </p>
-            </li>
-          );
-        })}
-      </ul>
-      {sets.length > SHOWN && (
+                  <span className="text-xs text-zinc-600 tabular-nums">
+                    {[pokemon.nature && text.nature(pokemon.nature), compactStatPoints(pokemon.evs)]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </span>
+                  <span className="ml-auto text-xs text-zinc-500">
+                    {t.teamBuilder.onTeams(set.teams.join(", "))}
+                    {set.archived && ` · ${t.teamBuilder.archived}`}
+                    {set.calcs.length > 0 && ` · ${t.teamBuilder.setCalcs(set.calcs.length)}`}
+                  </span>
+                  {inUse ? (
+                    <span className="text-xs font-medium text-green-700">
+                      {t.teamBuilder.setInUse}
+                    </span>
+                  ) : (
+                    <TextAction className="text-xs" onClick={() => onUse(set)}>
+                      {t.teamBuilder.useSet}
+                    </TextAction>
+                  )}
+                </div>
+                {/* Its moves. */}
+                <p className="pl-6 text-xs text-zinc-600">
+                  {(pokemon.moves ?? []).filter(Boolean).map(text.move).join(" · ")}
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      {collapsed.length < sets.length && (
         <TextAction className="self-start px-1 text-xs" onClick={() => setShowAll((on) => !on)}>
           {showAll ? t.teamBuilder.showFewerSets : t.teamBuilder.showAllSets(sets.length)}
         </TextAction>

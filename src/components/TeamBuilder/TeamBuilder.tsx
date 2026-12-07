@@ -35,9 +35,8 @@ import { getRegulationLegalityIssues } from "@/lib/regulationLegality";
 import { teamWithPokemonMoved, teamWithoutSlot } from "@/lib/rosterSlots";
 import { isEditableTarget } from "@/lib/isEditableTarget";
 import { cn } from "@/lib/utils";
+import { isBox, maxPokemon } from "@/lib/team";
 import type { ParsedPokemon, Team } from "@/types";
-
-const MAX_SLOTS = 6;
 
 const PASTE_PLACEHOLDER =
   "Charizard @ Charizardite Y\nAbility: Blaze\nEVs: 17 HP / 25 Def / 11 SpA / 13 Spe\nModest Nature\n- Heat Wave\n- Weather Ball\n- Solar Beam\n- Protect";
@@ -104,12 +103,15 @@ export function TeamBuilder({
   const regulation =
     REGULATIONS.find((regulation) => regulation.id === team.regulationIds[0]) ?? REGULATIONS[0];
   const regulationLabel = t.common.regulationLabel(regulation.label);
-  const canAdd = pokemon.length < MAX_SLOTS;
+  // A team holds six, a box thirty.
+  const maxSlots = maxPokemon(team);
+  const canAdd = pokemon.length < maxSlots;
   // The "+" tile is the slot after the last Pokémon — there's no picking one further out.
   const index = Math.min(selectedIndex, canAdd ? pokemon.length : pokemon.length - 1);
   const selected: ParsedPokemon | null = pokemon[index] ?? null;
   // Your sets of the selected Pokémon from your other teams, to fill the slot with.
-  const { teams: myTeams } = useMyTeams();
+  // Boxes included: a box is where sets wait to be copied into a team.
+  const { allTeams: myTeams } = useMyTeams();
   const ownSets = selected ? setsFromOwnTeams(myTeams, selected.species, team.id) : [];
   const selectedName = selected ? text.species(selected.species) : t.teamBuilder.slot(index + 1);
   const issues = getRegulationLegalityIssues(pokemon, regulation);
@@ -126,7 +128,8 @@ export function TeamBuilder({
   const [hasCalculator, setHasCalculator] = useState(false);
   const { flags } = useFeatureFlags();
   const { isStaff } = useIsAdmin();
-  const canUsePanel = (flags.teamThreats || isStaff) && pokemon.length > 0;
+  // A box isn't a team, so the team's analysis and calcs don't apply.
+  const canUsePanel = (flags.teamThreats || isStaff) && pokemon.length > 0 && !isBox(team);
   const modalOpen =
     pasteDraft !== null ||
     importDraft !== null ||
@@ -253,8 +256,10 @@ export function TeamBuilder({
       ? t.calcPanel.importEmpty
       : parsed.length === 0
         ? t.calcPanel.importInvalid
-        : parsed.length > MAX_SLOTS
-          ? t.errors.tooManyPokemon(parsed.length)
+        : parsed.length > maxSlots
+          ? isBox(team)
+            ? t.errors.tooManyForBox(parsed.length)
+            : t.errors.tooManyPokemon(parsed.length)
           : null;
     if (error) {
       setImportDraft({ ...importDraft, error });
@@ -492,8 +497,12 @@ export function TeamBuilder({
           >
             <Link
               href={teamHref ?? "/teams"}
-              aria-label={teamHref ? t.teamBuilder.backToTeam : t.teamBuilder.backToMyTeams}
-              title={teamHref ? t.teamBuilder.backToTeam : t.teamBuilder.backToMyTeams}
+              aria-label={
+                teamHref && !isBox(team) ? t.teamBuilder.backToTeam : t.teamBuilder.backToMyTeams
+              }
+              title={
+                teamHref && !isBox(team) ? t.teamBuilder.backToTeam : t.teamBuilder.backToMyTeams
+              }
               className={iconButtonVariants()}
             >
               <Icon name={IconName.ExpandMore} size={18} className="rotate-90" />
@@ -700,13 +709,14 @@ export function TeamBuilder({
               )}
             </div>
             {/* The team's typing as it's built, right beside the tiles; phones put it on its own line below. */}
-            {!isPhone && (
+            {/* Not in a box: it's Pokémon to pick from, not a team whose weaknesses add up. */}
+            {!isPhone && !isBox(team) && (
               <div className="ml-2 min-w-0 border-l border-zinc-200 pl-4">
                 <BuilderCoverage pokemon={pokemon} />
               </div>
             )}
           </div>
-          {isPhone && <BuilderCoverage pokemon={pokemon} />}
+          {isPhone && !isBox(team) && <BuilderCoverage pokemon={pokemon} />}
           {issues.length > 0 && (
             <p className="flex items-start gap-1.5 text-xs text-amber-700">
               <Icon name={IconName.Warning} size={14} className="mt-px" />

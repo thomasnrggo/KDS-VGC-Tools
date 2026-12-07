@@ -146,6 +146,8 @@ export function copyOpponent(
   };
   delete copy.variantOf;
   delete copy.copiedPlanFrom;
+  // Which of your lists it was in is yours: a copy joins the list it's added to.
+  delete copy.listId;
   delete copy.addedBy;
   delete copy.addedByName;
   if (addedBy) {
@@ -153,6 +155,40 @@ export function copyOpponent(
     if (addedBy.name) copy.addedByName = addedBy.name;
   }
   return copy;
+}
+
+/**
+ * The regulation after `regulationId` — the next newer one in REGULATIONS
+ * (current first, then the past ones newest first), drafts left out — or
+ * null when it's already the newest.
+ */
+export function nextRegulationId(
+  regulations: { id: string; status?: string }[],
+  regulationId: string,
+): string | null {
+  const index = regulations.findIndex((regulation) => regulation.id === regulationId);
+  if (index <= 0) return null;
+  const newer = regulations.slice(0, index).filter((regulation) => regulation.status !== "draft");
+  return newer.at(-1)?.id ?? null;
+}
+
+/**
+ * Copies of `main` and its variants for another regulation of the same list
+ * (the original stays where it is), placed above everything already in it.
+ * Plans, notes and tags come along. Empty when a copy (same name and roster)
+ * is already there.
+ */
+export function copyOpponentToRegulation(
+  main: Opponent,
+  all: Opponent[],
+  regulationId: string,
+  newId: () => string,
+): Opponent[] {
+  const inTarget = all.filter((opponent) => opponent.regulationId === regulationId);
+  const roster = (opponent: Opponent) => opponent.team.pokemon.map((mon) => mon.species).join("|");
+  if (inTarget.some((o) => o.label === main.label && roster(o) === roster(main))) return [];
+  const family = [main, ...all.filter((opponent) => opponent.variantOf === main.id)];
+  return copyOpponentsInto(family, inTarget, newId).map((copy) => ({ ...copy, regulationId }));
 }
 
 /**

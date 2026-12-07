@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 import {
   canRemoveGroupOpponent,
   copyOpponent,
+  copyOpponentToRegulation,
   copyOpponentsInto,
   groupPlanId,
   mergeGroupOpponent,
+  nextRegulationId,
   planChanged,
   sharedChanged,
   sharedPlanChanged,
@@ -128,5 +130,34 @@ describe("shared plans (a collaborative team's group)", () => {
     expect(sharedPlanChanged(base, edited, "team")).toBe(true);
     const otherEdited = { ...base, plansByTeamId: { ...base.plansByTeamId, other: plan("x") } };
     expect(sharedPlanChanged(base, otherEdited, "team")).toBe(false);
+  });
+});
+
+describe("copying to the next regulation", () => {
+  const regs = [
+    { id: "draft", status: "draft" },
+    { id: "m-d", status: "current" },
+    { id: "m-c", status: "past" },
+  ];
+
+  it("finds the next newer regulation, skipping drafts", () => {
+    expect(nextRegulationId(regs, "m-c")).toBe("m-d");
+    expect(nextRegulationId(regs, "m-d")).toBeNull();
+  });
+
+  it("copies a main with its variants, keeping the originals", () => {
+    let n = 0;
+    const main = { ...createOpponent("Sun", "Charizard @ Charizardite Y", "m-c"), id: "main" };
+    const variant = { ...createOpponent("Sun 2", "Charizard", "m-c"), id: "v", variantOf: "main" };
+    const all = [main, variant];
+    const copies = copyOpponentToRegulation(main, all, "m-d", () => `new${n++}`);
+    expect(copies.map((c) => [c.label, c.regulationId])).toEqual([
+      ["Sun", "m-d"],
+      ["Sun 2", "m-d"],
+    ]);
+    expect(copies[1].variantOf).toBe(copies[0].id);
+    expect(all.every((o) => o.regulationId === "m-c")).toBe(true);
+    // Already there: nothing more.
+    expect(copyOpponentToRegulation(main, [...all, ...copies], "m-d", () => "x")).toEqual([]);
   });
 });

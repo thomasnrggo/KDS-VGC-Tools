@@ -36,12 +36,42 @@ export interface OpponentStore {
   remove: (ids: string[]) => void;
 }
 
+/** `opponent` in list `listId` (null: My opponents — no listId). */
+export function withListId(opponent: Opponent, listId: string | null): Opponent {
+  const next = { ...opponent };
+  if (listId) next.listId = listId;
+  else delete next.listId;
+  return next;
+}
+
 export function sortByListOrder(opponents: Opponent[]): Opponent[] {
   return [...opponents].sort(compareOpponentOrder);
 }
 
-function opponentsInRegulation(opponents: Opponent[], regulationId: string): Opponent[] {
-  return opponents.filter((opponent) => opponent.regulationId === regulationId);
+/**
+ * One of your own lists (Opponent.listId; null: My opponents) — the personal
+ * opponents seen and added through the hook. Absent: all of them.
+ */
+export interface OpponentScope {
+  listId: string | null;
+}
+
+/** Whether `opponent` is in `scope` (everything is, without one). */
+export function inScope(opponent: Opponent, scope?: OpponentScope): boolean {
+  return !scope || (opponent.listId ?? null) === scope.listId;
+}
+
+/** `opponents` in one regulation — and, given one, in one list (see OpponentScope). */
+function opponentsInRegulation(
+  opponents: Opponent[],
+  regulationId: string,
+  listId?: string | null,
+): Opponent[] {
+  return opponents.filter(
+    (opponent) =>
+      opponent.regulationId === regulationId &&
+      (listId === undefined || (opponent.listId ?? null) === listId),
+  );
 }
 
 /**
@@ -53,7 +83,10 @@ export function useOpponentActions(
   opponents: Opponent[],
   setOpponents: Dispatch<SetStateAction<Opponent[]>>,
   store: OpponentStore,
+  scope?: OpponentScope,
 ) {
+  // undefined: no scope (everything); null: My opponents; else a list's id.
+  const scopeListId = scope?.listId;
   // The latest list and store, for "what was it before" lookups inside
   // callbacks without re-creating them on every change.
   const latest = useRef(opponents);
@@ -65,10 +98,16 @@ export function useOpponentActions(
 
   /** Optimistically merges `changed` into state and persists each. */
   const applyChanges = useCallback(
-    (changed: Opponent[]) => {
-      if (changed.length === 0) return;
+    (incoming: Opponent[]) => {
+      if (incoming.length === 0) return;
       const prev = latest.current;
       const beforeById = new Map(prev.map((opponent) => [opponent.id, opponent]));
+      // A new one joins the open list (an existing one keeps its own).
+      const changed = incoming.map((opponent) =>
+        beforeById.has(opponent.id) || !scopeListId || opponent.listId
+          ? opponent
+          : withListId(opponent, scopeListId),
+      );
       const changedById = new Map(changed.map((opponent) => [opponent.id, opponent]));
       const next = [
         ...prev.map((opponent) => changedById.get(opponent.id) ?? opponent),
@@ -78,11 +117,9 @@ export function useOpponentActions(
       // each see the previous one.
       latest.current = next;
       setOpponents(next);
-      storeRef.current.save(
-        changed.map((after) => ({ before: beforeById.get(after.id), after })),
-      );
+      storeRef.current.save(changed.map((after) => ({ before: beforeById.get(after.id), after })));
     },
-    [setOpponents],
+    [setOpponents, scopeListId],
   );
 
   /**
@@ -96,8 +133,11 @@ export function useOpponentActions(
    */
   const analyzeOpponentImport = useCallback(
     (entries: ImportEntry[], regulationId: string): ImportRow[] =>
-      analyzeImport(entries, sortByListOrder(opponentsInRegulation(opponents, regulationId))),
-    [opponents],
+      analyzeImport(
+        entries,
+        sortByListOrder(opponentsInRegulation(opponents, regulationId, scopeListId)),
+      ),
+    [opponents, scopeListId],
   );
 
   /** Step two: saves the analyzed rows per the (possibly user-reviewed) decisions. */
@@ -106,20 +146,20 @@ export function useOpponentActions(
       const { created, result } = buildImport(
         rows,
         decisions,
-        opponentsInRegulation(opponents, regulationId),
+        opponentsInRegulation(opponents, regulationId, scopeListId),
         regulationId,
       );
       applyChanges(created);
       return result;
     },
-    [opponents, applyChanges],
+    [opponents, applyChanges, scopeListId],
   );
 
   /** One regulation's opponents as groups (mains in list order, each with its variants). */
   const groupsIn = useCallback(
     (regulationId: string) =>
-      groupOpponents(sortByListOrder(opponentsInRegulation(opponents, regulationId))),
-    [opponents],
+      groupOpponents(sortByListOrder(opponentsInRegulation(opponents, regulationId, scopeListId))),
+    [opponents, scopeListId],
   );
 
   /** Removing a main that has variants promotes its first variant rather than orphaning the group. */

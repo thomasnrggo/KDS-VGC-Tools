@@ -1,19 +1,36 @@
 "use client";
 
 import { RegulationSelect, Select } from "@/components/Select";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { Team } from "@/types";
 import { useTeamFolders } from "@/hooks/useTeamFolders";
 import { useTeamFoldersCollapsed } from "@/hooks/useTeamFoldersCollapsed";
-import { folderOf, sortedFolders, teamsInFolder } from "@/lib/myTeamFolders";
+import {
+  BOXES_FOLDER,
+  folderOf,
+  sortedFolders,
+  teamSortOrder,
+  teamsInFolder,
+  rememberMyTeamsFolder,
+} from "@/lib/myTeamFolders";
 import { RowActionsMenu } from "../RowActionsMenu";
 import { toast } from "../Toast";
 import { REGULATIONS } from "@/data/regulations";
-import { isTeamArchived, addRegulationTag, removeRegulationTag } from "@/lib/team";
+import {
+  isTeamArchived,
+  isBox,
+  isMarkedWip,
+  isTeamWip,
+  setTeamWip,
+  addRegulationTag,
+  removeRegulationTag,
+} from "@/lib/team";
 import { teamTournamentSummary, type TeamTournamentSummary } from "@/lib/tournament";
 import { useTournaments } from "@/hooks/useTournaments";
+import { useAuth } from "@/hooks/useAuth";
+import { setGroupRegulation } from "@/lib/firebase";
 import { copyTeamExport } from "@/lib/teamExport";
 import { foldForSearch, parseSearchTerms, pokemonMatchesQuery } from "@/lib/pokemonMatchesQuery";
 import { TeamRoster } from "../TeamRoster";
@@ -29,13 +46,18 @@ import { LoadingState } from "@/components/LoadingState";
 
 interface MyTeamsSectionProps {
   teams: Team[];
+  /** Your boxes — listed under Boxes in the panel, never with the teams. */
+  boxes: Team[];
   isLoading: boolean;
   duplicateTeam: (id: string) => void;
   updateTeam: (id: string, updater: (team: Team) => Team) => void;
   removeTeam: (id: string) => void;
   archiveTeam: (id: string) => void;
   unarchiveTeam: (id: string) => void;
-  reorderTeams: (orderedIds: string[]) => void;
+  reorderTeams: (
+    orderedIds: string[],
+    sortOrderOf?: (team: Team) => number,
+  ) => Record<string, number>;
   /** Lifted up to the page (see teams/page.tsx) so MyTeamHeader's team switcher can scope its offered list to the same regulation this section's list is already filtered by. */
   selectedRegulationId: string;
   setSelectedRegulationId: (id: string) => void;
@@ -47,6 +69,8 @@ type Tab = "active" | "archived";
 const UNFILED = "none";
 /** ?folder= for the archived teams — the panel's last entry, once there are any. */
 const ARCHIVED = "archived";
+/** ?folder= for the teams still being built (see isTeamWip) — in the panel while there are any. */
+const WIP = "wip";
 
 /** The phone folder dropdown's value for "All teams" (its other values are `pick`s). */
 const ALL_TEAMS = "all";
@@ -56,7 +80,8 @@ const NEW_FOLDER = "__new-folder";
 /** "My Teams" list page's content — search, regulation switcher, active/archived tabs, add/edit/archive/delete, each row navigating to /teams/[id] on click. Mirrors OpponentsSection's structure, simplified (no bulk import/mass-clear — these are your own handful of teams, not a big opponent list). */
 export function MyTeamsSection({
   teams,
-  isLoading,
+  boxes,
+  isLoading: isTeamsLoading,
   duplicateTeam,
   updateTeam,
   removeTeam,
@@ -70,6 +95,7 @@ export function MyTeamsSection({
   const pokemonText = usePokemonText();
   const router = useRouter();
   const { tournaments } = useTournaments();
+  const { user } = useAuth();
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
@@ -77,15 +103,23 @@ export function MyTeamsSection({
     useTeamFoldersCollapsed();
   const [draggedId, setDraggedId] = useState<string | null>(null);
   const [dragOverId, setDragOverId] = useState<string | null>(null);
+  // Whether a dragged team would land below the row it's over (its lower half) or above it.
+  const [dropAfter, setDropAfter] = useState(false);
   // Folders (docs/team-folders.md): yours, the team being moved, and the
   // new/rename folder dialog's draft (no id: a new folder).
   const teamFolders = useTeamFolders();
+  // The folders hold your order for collaborative teams, so the list waits for them too.
+  const isLoading = isTeamsLoading || teamFolders.isLoading;
   const orderedFolders = sortedFolders(teamFolders.folders);
+  /** A team's place in the list (a collaborative team's as you've set it). */
+  const orderOf = (team: Team) => teamSortOrder(teamFolders.folders, team);
   const hasFolders = orderedFolders.length > 0;
   // What the folder panel has picked (?folder=, so Back and returning from a
   // team keep it): a folder, "none" (teams in no folder), or nothing (all teams).
   const searchParams = useSearchParams();
   const folderParam = searchParams.get("folder");
+  // So a team page's way back returns here (myTeamsHref).
+  useEffect(() => rememberMyTeamsFolder(folderParam), [folderParam]);
   const openFolder = orderedFolders.find((folder) => folder.id === folderParam) ?? null;
   const showingUnfiled = folderParam === UNFILED && hasFolders;
   const [movingTeamId, setMovingTeamId] = useState<string | null>(null);
@@ -96,26 +130,72 @@ export function MyTeamsSection({
   // its own copy of the ordering to render and drag-reorder correctly.
   const regulationTeams = teams
     .filter((team) => team.regulationIds.includes(selectedRegulationId))
-    .sort((a, b) => b.sortOrder - a.sortOrder);
+    .sort((a, b) => orderOf(b) - orderOf(a));
   const activeRegulationTeams = regulationTeams.filter((team) => !isTeamArchived(team));
   const archivedRegulationTeams = regulationTeams.filter(isTeamArchived);
   // No teams at all in this regulation: the "No teams yet" empty state has the
   // page to itself — no folder panel/chips, and no toolbar (it has its own Create team).
-  const isEmpty = !isLoading && regulationTeams.length === 0;
+  const isEmpty =
+    !isLoading &&
+    regulationTeams.length === 0 &&
+    !boxes.some((box) => box.regulationIds.includes(selectedRegulationId));
   // Archived teams are their own entry in the folder panel; everywhere else
   // (All teams, a folder, No folder) shows active teams only.
   const showingArchived = folderParam === ARCHIVED && archivedRegulationTeams.length > 0;
   const tab: Tab = showingArchived ? "archived" : "active";
   const tabTeams = showingArchived ? archivedRegulationTeams : activeRegulationTeams;
+  // Under construction: the active teams still being built, whatever folder
+  // they're in. They wait there rather than in All teams and the folders.
+  const wipRegulationTeams = activeRegulationTeams.filter(isTeamWip);
+  const finishedRegulationTeams = activeRegulationTeams.filter((team) => !isTeamWip(team));
+  const showingWip = folderParam === WIP && wipRegulationTeams.length > 0;
+  // Boxes: up to 30 Pokémon each to copy into teams — their own entry, always
+  // there, and listed in All teams too.
+  const regulationBoxes = boxes.filter(
+    (box) => box.regulationIds.includes(selectedRegulationId) && !isTeamArchived(box),
+  );
+  const showingBoxes = folderParam === BOXES_FOLDER;
+  const isAllTeams =
+    !openFolder && !showingUnfiled && !showingArchived && !showingWip && !showingBoxes;
+  // All teams lists the boxes too, among the teams in your order.
+  const allTeamsList = [...finishedRegulationTeams, ...regulationBoxes].sort(
+    (a, b) => orderOf(b) - orderOf(a),
+  );
 
   const searchTerms = parseSearchTerms(searchQuery);
   const isSearching = searchTerms.length > 0;
-  // All active teams, the picked folder's, or the archived ones; search looks within them.
+  // What All teams and the folders list: the finished active teams — or the
+  // archived ones. A search looks through the WIP ones too, so it finds any team.
+  const listedTeams = showingArchived
+    ? archivedRegulationTeams
+    : isSearching
+      ? activeRegulationTeams
+      : finishedRegulationTeams;
+  // A search in All teams looks through the boxes too.
+  const allTeamsPicked = isSearching
+    ? [...activeRegulationTeams, ...regulationBoxes].sort((a, b) => orderOf(b) - orderOf(a))
+    : allTeamsList;
+  // All teams, the picked folder's, Work in progress or Archived; search looks within them.
   const pickedTeams = openFolder
-    ? teamsInFolder(tabTeams, teamFolders.folders, openFolder.id)
+    ? teamsInFolder(listedTeams, teamFolders.folders, openFolder.id)
     : showingUnfiled
-      ? teamsInFolder(tabTeams, teamFolders.folders, null)
-      : tabTeams;
+      ? teamsInFolder(listedTeams, teamFolders.folders, null)
+      : showingWip
+        ? wipRegulationTeams
+        : showingBoxes
+          ? regulationBoxes
+          : showingArchived
+            ? listedTeams
+            : allTeamsPicked;
+  // The WIP teams the picked entry would hold but leaves to Work in progress.
+  const hiddenWip =
+    showingArchived || showingWip || showingBoxes
+      ? 0
+      : openFolder
+        ? teamsInFolder(wipRegulationTeams, teamFolders.folders, openFolder.id).length
+        : showingUnfiled
+          ? teamsInFolder(wipRegulationTeams, teamFolders.folders, null).length
+          : wipRegulationTeams.length;
   const visibleTeams = isSearching
     ? pickedTeams.filter(
         (team) =>
@@ -125,9 +205,10 @@ export function MyTeamsSection({
           ),
       )
     : pickedTeams;
-  const isFiltered = !!openFolder || showingUnfiled || showingArchived;
+  const isFiltered =
+    !!openFolder || showingUnfiled || showingArchived || showingWip || showingBoxes;
 
-  /** Picks an entry in the panel (UNFILED: teams in none; ARCHIVED; null: all teams). */
+  /** Picks an entry in the panel (UNFILED: teams in none; ARCHIVED; WIP; null: all teams). */
   function pickFolder(folderId: string | null) {
     router.push(folderId ? `/teams?folder=${encodeURIComponent(folderId)}` : "/teams", {
       scroll: false,
@@ -149,6 +230,12 @@ export function MyTeamsSection({
    */
   function createTeam() {
     const params = new URLSearchParams({ regulation: selectedRegulationId });
+    // Under Boxes, it's a new box.
+    if (showingBoxes) {
+      params.set("box", "1");
+      router.push(`/team-builder?${params}`);
+      return;
+    }
     // Made from inside a folder, it's filed there (see the Team Builder page).
     if (openFolder) params.set("folder", openFolder.id);
     router.push(`/team-builder?${params}`);
@@ -161,27 +248,54 @@ export function MyTeamsSection({
    * that list (a different regulation, or the other Active/Archived tab),
    * matching reorderTeams' contract in src/lib/team.ts.
    */
-  function handleDrop(targetId: string) {
+  /** Moves the dragged team above `targetId`'s row, or below it (`after`). */
+  function handleDrop(targetId: string, after: boolean) {
     setDragOverId(null);
     if (!draggedId || draggedId === targetId) {
       setDraggedId(null);
       return;
     }
-    const ids = tabTeams.map((team) => team.id);
+    // Boxes reorder among themselves; in All teams, among the teams too.
+    const ids = (
+      showingBoxes
+        ? regulationBoxes
+        : isAllTeams
+          ? [...tabTeams, ...regulationBoxes].sort((a, b) => orderOf(b) - orderOf(a))
+          : tabTeams
+    ).map((team) => team.id);
     const fromIndex = ids.indexOf(draggedId);
-    if (fromIndex === -1) {
+    const targetIndex = ids.indexOf(targetId);
+    if (fromIndex === -1 || targetIndex === -1) {
       setDraggedId(null);
       return;
     }
     ids.splice(fromIndex, 1);
-    const toIndex = ids.indexOf(targetId);
-    ids.splice(toIndex === -1 ? ids.length : toIndex, 0, draggedId);
-    reorderTeams(ids);
+    const toIndex = ids.indexOf(targetId) + (after ? 1 : 0);
+    ids.splice(toIndex, 0, draggedId);
+    // Your own teams are saved with them; a collaborative team's place is yours, kept with your folders.
+    const collabOrders = reorderTeams(ids, orderOf);
+    if (Object.keys(collabOrders).length > 0) teamFolders.setTeamOrder(collabOrders);
     setDraggedId(null);
   }
 
+  /**
+   * Untags a regulation. A collaborative team's first regulation is its
+   * group's (docs/collaborative-teams.md), so when the owner removes it the
+   * group moves to the one that's first now.
+   */
+  function untagRegulation(team: Team, regulationId: string) {
+    const remaining = team.regulationIds.filter((id) => id !== regulationId);
+    updateTeam(team.id, (current) => removeRegulationTag(current, regulationId));
+    if (team.collab && regulationId === team.regulationIds[0] && remaining[0]) {
+      setGroupRegulation(team.collab.groupId, remaining[0]).catch((error) => {
+        console.error("[collab team] moving the group's regulation failed:", error);
+        toast.error(t.regulationTags.moveFailed);
+      });
+    }
+  }
+
   const confirmRemoveTeam = confirmRemoveId
-    ? (teams.find((team) => team.id === confirmRemoveId) ?? null)
+    ? ([...teams, ...boxes].find((team) => team.id === confirmRemoveId) ?? null)
     : null;
 
   function confirmRemove() {
@@ -256,16 +370,27 @@ export function MyTeamsSection({
 
   function renderTeamRow(team: Team, index: number) {
     const summary = teamTournamentSummary(tournaments, team.id);
+    const box = isBox(team);
+    // A box has no Team Report: it opens in the Team Builder.
+    const href = box ? `/teams/${team.id}/edit` : `/teams/${team.id}`;
+    const canDrag = !isSearching;
+    // Where the dragged team would land: a line above or below this row.
+    const dropLine =
+      dragOverId === team.id && draggedId && draggedId !== team.id
+        ? dropAfter
+          ? "bottom"
+          : "top"
+        : null;
     return (
       <li
         key={team.id}
         role="link"
         tabIndex={0}
-        onClick={() => router.push(`/teams/${team.id}`)}
+        onClick={() => router.push(href)}
         onKeyDown={(event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
-            router.push(`/teams/${team.id}`);
+            router.push(href);
           }
         }}
         // Whole-row draggable rather than a dedicated handle-only drag
@@ -273,7 +398,7 @@ export function MyTeamsSection({
         // still fires normally, so the row's onClick navigation above
         // is unaffected. Disabled while searching since visibleTeams
         // then isn't the full tab list reorderTeams operates over.
-        draggable={!isSearching}
+        draggable={canDrag}
         onDragStart={(event) => {
           event.stopPropagation();
           setDraggedId(team.id);
@@ -287,25 +412,35 @@ export function MyTeamsSection({
           if (!draggedId) return;
           event.preventDefault();
           event.dataTransfer.dropEffect = "move";
+          const rect = event.currentTarget.getBoundingClientRect();
+          const after = event.clientY > rect.top + rect.height / 2;
           if (dragOverId !== team.id) setDragOverId(team.id);
+          if (dropAfter !== after) setDropAfter(after);
         }}
         onDrop={(event) => {
           event.preventDefault();
-          handleDrop(team.id);
+          const rect = event.currentTarget.getBoundingClientRect();
+          handleDrop(team.id, event.clientY > rect.top + rect.height / 2);
         }}
         className={cn(
-          "flex gap-3 p-4",
-          !isSearching ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
+          "relative flex gap-3 p-4 first:rounded-t-lg last:rounded-b-lg",
+          canDrag ? "cursor-grab active:cursor-grabbing" : "cursor-pointer",
           index % 2 === 0 ? "bg-zinc-200" : "bg-zinc-100",
           draggedId === team.id && "opacity-40",
-          dragOverId === team.id &&
-            draggedId !== team.id &&
-            "outline outline-2 -outline-offset-2 outline-zinc-500",
         )}
       >
+        {dropLine && (
+          <span
+            aria-hidden="true"
+            className={cn(
+              "pointer-events-none absolute inset-x-2 z-10 h-1 rounded-full bg-zinc-700",
+              dropLine === "top" ? "-top-0.5" : "-bottom-0.5",
+            )}
+          />
+        )}
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-            {!isSearching && (
+            {canDrag && (
               <Icon
                 name={IconName.DragIndicator}
                 size={16}
@@ -318,6 +453,14 @@ export function MyTeamsSection({
             >
               {team.name}
             </span>
+            {!isTeamArchived(team) && isTeamWip(team) && (
+              <span
+                title={t.myTeams.wipHint}
+                className="rounded-full bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-amber-800 uppercase dark:bg-amber-900/40 dark:text-amber-300"
+              >
+                {t.myTeams.wip}
+              </span>
+            )}
             {team.collab && (
               <span
                 title={t.collab.collaborativeBadge}
@@ -332,8 +475,12 @@ export function MyTeamsSection({
               onTag={(regulationId) =>
                 updateTeam(team.id, (current) => addRegulationTag(current, regulationId))
               }
-              onUntag={(regulationId) =>
-                updateTeam(team.id, (current) => removeRegulationTag(current, regulationId))
+              onUntag={(regulationId) => untagRegulation(team, regulationId)}
+              // A collaborative team's main regulation is its group's: only the owner moves it.
+              lockedRegulationId={
+                team.collab && team.collab.ownerUid !== user?.uid
+                  ? team.regulationIds[0]
+                  : undefined
               }
             />
             {/* The team's tournament record beside its tags, in the row's spare width. */}
@@ -344,6 +491,7 @@ export function MyTeamsSection({
               apart. On phones its fluid tiles need the full width. */}
           <div className="min-w-0 md:w-fit">
             <TeamRoster
+              compact={box}
               pokemon={team.pokemon}
               isMatch={
                 isSearching
@@ -374,17 +522,44 @@ export function MyTeamsSection({
           </IconButton>
           <RowActionsMenu
             label={t.myTeams.teamOptions(team.name)}
-            middleAction={{
-              label: t.teamFolders.moveTo,
-              icon: IconName.Folder,
-              onClick: () => setMovingTeamId(team.id),
-            }}
+            // A box lives under Boxes, not in a folder.
+            middleAction={
+              box
+                ? undefined
+                : {
+                    label: t.teamFolders.moveTo,
+                    icon: IconName.Folder,
+                    onClick: () => setMovingTeamId(team.id),
+                  }
+            }
             extraActions={[
               {
                 label: t.teamPage.copyTeam,
                 icon: IconName.ContentPaste,
                 onClick: () => copyTeamExport(team.pokemon, "closed"),
               },
+              // A complete team can be marked WIP by hand, and unmarked; an
+              // incomplete one is WIP until it's complete.
+              ...(isTeamArchived(team) || box
+                ? []
+                : isMarkedWip(team)
+                  ? [
+                      {
+                        label: t.myTeams.markFinished,
+                        icon: IconName.Check,
+                        onClick: () => updateTeam(team.id, (current) => setTeamWip(current, false)),
+                      },
+                    ]
+                  : isTeamWip(team)
+                    ? []
+                    : [
+                        {
+                          label: t.myTeams.markWip,
+                          icon: IconName.Edit,
+                          onClick: () =>
+                            updateTeam(team.id, (current) => setTeamWip(current, true)),
+                        },
+                      ]),
               // Desktop has its own Duplicate button beside the ⋯.
               {
                 label: t.myTeams.duplicate,
@@ -393,7 +568,8 @@ export function MyTeamsSection({
                 className: "md:hidden",
               },
               // A collaborative team is left or stopped from its page (Collaborate).
-              ...(team.collab
+              // A box is removed, not archived.
+              ...(team.collab || box
                 ? []
                 : [
                     !isTeamArchived(team)
@@ -410,7 +586,7 @@ export function MyTeamsSection({
                   ]),
             ]}
             onRemove={team.collab ? undefined : () => setConfirmRemoveId(team.id)}
-            removeLabel={t.myTeams.removeTeam}
+            removeLabel={box ? t.boxes.remove : t.myTeams.removeTeam}
           />
         </div>
       </li>
@@ -426,7 +602,8 @@ export function MyTeamsSection({
     return {
       isOver: dragOverId === dropKey,
       onDragOver: (event: React.DragEvent) => {
-        if (!draggedId) return;
+        // A box isn't filed or archived by dragging.
+        if (!draggedId || boxes.some((box) => box.id === draggedId)) return;
         event.preventDefault();
         event.dataTransfer.dropEffect = "move";
         if (dragOverId !== dropKey) setDragOverId(dropKey);
@@ -572,7 +749,7 @@ export function MyTeamsSection({
       pick: null,
       folderId: null,
       name: t.teamFolders.allTeams,
-      count: activeRegulationTeams.length,
+      count: allTeamsList.length,
       isPicked: !isFiltered,
       // Not a folder icon: told apart from the folders in the collapsed rail.
       icon: IconName.FormatListBulleted,
@@ -583,7 +760,7 @@ export function MyTeamsSection({
       pick: folder.id,
       folderId: folder.id,
       name: folder.name,
-      count: teamsInFolder(activeRegulationTeams, teamFolders.folders, folder.id).length,
+      count: teamsInFolder(finishedRegulationTeams, teamFolders.folders, folder.id).length,
       isPicked: openFolder?.id === folder.id,
       icon: IconName.Folder,
       droppable: true,
@@ -595,13 +772,39 @@ export function MyTeamsSection({
             pick: UNFILED,
             folderId: null,
             name: t.teamFolders.noFolder,
-            count: teamsInFolder(activeRegulationTeams, teamFolders.folders, null).length,
+            count: teamsInFolder(finishedRegulationTeams, teamFolders.folders, null).length,
             isPicked: showingUnfiled,
             icon: IconName.Close,
             droppable: true,
           },
         ]
       : []),
+    ...(wipRegulationTeams.length > 0
+      ? [
+          {
+            key: WIP,
+            pick: WIP,
+            // Not a folder: it's worked out from the team, so nothing drops onto it.
+            folderId: null,
+            name: t.teamFolders.wip,
+            count: wipRegulationTeams.length,
+            isPicked: showingWip,
+            icon: IconName.Edit,
+            droppable: false,
+          },
+        ]
+      : []),
+    {
+      key: BOXES_FOLDER,
+      pick: BOXES_FOLDER,
+      // Not a folder: boxes aren't filed by dropping.
+      folderId: null,
+      name: t.boxes.title,
+      count: regulationBoxes.length,
+      isPicked: showingBoxes,
+      icon: IconName.Inventory,
+      droppable: false,
+    },
     ...(archivedRegulationTeams.length > 0
       ? [
           {
@@ -671,8 +874,8 @@ export function MyTeamsSection({
           <button
             type="button"
             onClick={createTeam}
-            aria-label={t.myTeams.createTeam}
-            title={t.myTeams.createTeam}
+            aria-label={showingBoxes ? t.boxes.create : t.myTeams.createTeam}
+            title={showingBoxes ? t.boxes.create : t.myTeams.createTeam}
             className="ml-auto flex h-9 w-9 items-center justify-center rounded-full bg-chrome-600 text-white hover:bg-chrome-700"
           >
             <Icon name={IconName.Add} size={20} />
@@ -709,7 +912,7 @@ export function MyTeamsSection({
           )}
         </div>
         <Button onClick={createTeam} className="w-full">
-          {t.myTeams.createTeam}
+          {showingBoxes ? t.boxes.create : t.myTeams.createTeam}
         </Button>
       </div>
 
@@ -819,7 +1022,7 @@ export function MyTeamsSection({
           <ModalDescription>{t.myTeams.confirmRemoveBody}</ModalDescription>
           <div className="flex gap-2">
             <Button variant="danger" onClick={confirmRemove}>
-              {t.myTeams.removeTeam}
+              {isBox(confirmRemoveTeam) ? t.boxes.remove : t.myTeams.removeTeam}
             </Button>
             <Button variant="outline" onClick={() => setConfirmRemoveId(null)}>
               {t.common.cancel}
@@ -886,14 +1089,25 @@ export function MyTeamsSection({
             <p className="py-12 text-center text-sm text-zinc-500">
               {t.myTeams.noMatches(tab, searchQuery.trim())}
             </p>
+          ) : showingBoxes && !isSearching && visibleTeams.length === 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500">
+              <p className="max-w-md">{t.boxes.empty}</p>
+              <Button onClick={createTeam}>{t.boxes.create}</Button>
+            </div>
+          ) : visibleTeams.length === 0 && hiddenWip > 0 ? (
+            <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500">
+              {t.teamFolders.onlyWip(hiddenWip)}
+              <Button variant="outline" onClick={() => pickFolder(WIP)}>
+                {t.teamFolders.showWip}
+              </Button>
+            </div>
           ) : visibleTeams.length === 0 ? (
             <p className="rounded-lg border border-dashed border-zinc-300 px-4 py-6 text-center text-sm text-zinc-500">
               {openFolder ? t.teamFolders.empty : t.teamFolders.allFiled}
             </p>
           ) : (
-            <ul className="flex flex-col overflow-hidden rounded-lg">
-              {visibleTeams.map(renderTeamRow)}
-            </ul>
+            // Rounded by its first and last rows, not clipped — a row's ⋮ menu can open past the list.
+            <ul className="flex flex-col">{visibleTeams.map(renderTeamRow)}</ul>
           )}
         </div>
 
