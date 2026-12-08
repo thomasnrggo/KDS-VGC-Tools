@@ -1386,6 +1386,9 @@ export const es: Messages = {
     members: "Sus Pokémon",
     teams: "Equipos",
     noData: "Aún no hay datos de torneos oficiales para esta regulación.",
+    fallbackNotice: (regulation: string, previous: string): string =>
+      `${regulation} aún no tiene datos de torneos oficiales. Se muestra el metagame de ${previous}.`,
+    fallbackLibrary: "Ver equipos de ejemplo en la Biblioteca de equipos",
     hideIntro: "Ocultar la introducción",
     introTitle: "VGC Box: el kit para preparar torneos de Pokémon VGC",
     introBody:

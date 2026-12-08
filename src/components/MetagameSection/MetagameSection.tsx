@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { resolveTypes } from "@/lib/damage/calculateDamage";
 import { REGULATIONS } from "@/data/regulations";
 import { useMeta, useMetaTournament } from "@/hooks/useMeta";
@@ -21,6 +22,8 @@ import { useFeatureFlags } from "@/hooks/useFeatureFlags";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import type { Team } from "@/types";
 import { LoadingState } from "../LoadingState";
+import { Icon } from "../Icon";
+import { IconName } from "@/enums";
 import { SearchField } from "../SearchField";
 import { RegulationSelect, Select } from "../Select";
 import { TogglePill } from "../Button";
@@ -95,9 +98,24 @@ export function MetagameSection({
   const query = url.get("q") ?? "";
   // The overview's Pokémon dialog (its species).
   const detailSpecies = url.get("pokemon");
-  const { meta, isLoading } = useMeta(regulationId, initialMeta);
+  const { meta: ownMeta, isLoading: isOwnLoading } = useMeta(regulationId, initialMeta);
+  // A regulation with no official data yet (a new one) shows the one before
+  // it instead, under a banner saying so.
+  const previousRegulation =
+    REGULATIONS[REGULATIONS.findIndex((regulation) => regulation.id === regulationId) + 1];
+  const needsFallback = !isOwnLoading && !ownMeta?.official && !!previousRegulation;
+  const { meta: fallbackMeta, isLoading: isFallbackLoading } = useMeta(
+    needsFallback ? previousRegulation.id : undefined,
+  );
+  const showingFallback = needsFallback && !!fallbackMeta?.official;
+  const meta = showingFallback ? fallbackMeta : ownMeta;
+  const isLoading = isOwnLoading || (needsFallback && isFallbackLoading);
+  /** The regulation whose data is shown. */
+  const dataRegulationId = showingFallback ? previousRegulation.id : regulationId;
+  const selectedLabel =
+    REGULATIONS.find((regulation) => regulation.id === regulationId)?.label ?? regulationId;
   // The admin's common spreads (see /admin/meta-sets), for a copied set's Stat Points.
-  const { spreads } = useMetaSpreads(regulationId);
+  const { spreads } = useMetaSpreads(dataRegulationId);
   const { flags } = useFeatureFlags();
   const { isStaff } = useIsAdmin();
   const libraryOpen = flags.teamLibrary || isStaff;
@@ -145,7 +163,7 @@ export function MetagameSection({
   const tournaments = official?.tournaments ?? [];
   const tournamentScope = tournaments.find((event) => event.id === scope) ?? null;
   const { tournamentMeta, isLoading: isTournamentLoading } = useMetaTournament(
-    regulationId,
+    dataRegulationId,
     tournamentScope?.id ?? null,
   );
   // The recent slice when the document has one (older documents don't).
@@ -275,6 +293,22 @@ export function MetagameSection({
         </p>
       ) : (
         <>
+          {showingFallback && (
+            <div
+              role="status"
+              className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800/70 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <Icon name={IconName.Warning} size={18} className="mt-0.5 shrink-0" />
+              <p>
+                {t.metagame.fallbackNotice(selectedLabel, previousRegulation.label)}{" "}
+                {libraryOpen && (
+                  <Link href="/team-library" className="font-semibold underline">
+                    {t.metagame.fallbackLibrary}
+                  </Link>
+                )}
+              </p>
+            </div>
+          )}
           {/* Which events (the newest few, or one tournament — a select, as the list grows weekly),
               then the view. Event dates are ISO (UTC midnight): shown in UTC so they don't shift a day back. */}
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
@@ -549,7 +583,7 @@ export function MetagameSection({
           {detailFinalist && (
             <FinalistModal
               {...detailFinalist}
-              regulationId={regulationId}
+              regulationId={dataRegulationId}
               myTeams={myTeams}
               onAddTeam={onAddTeam}
               onClose={() => setDetailFinalist(null)}

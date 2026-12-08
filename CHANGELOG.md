@@ -10,6 +10,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.49 — 2026-12-08
+
+### Changed
+
+- Metagame: a regulation with no official tournament data yet shows the previous regulation's
+  metagame, under a banner saying so with a link to the Team Library's sample teams.
+
 ## 0.3.48 — 2026-12-08
 
 ### Added
