@@ -10,6 +10,12 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.48 — 2026-12-08
+
+### Added
+
+- Team Library: Regulation M-D, from the VGCPastes Repository's new M-D tab.
+
 ## 0.3.47 — 2026-12-06
 
 ### Added

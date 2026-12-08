@@ -3,6 +3,7 @@ export const VGCPASTES_SHEET_ID = "1axlwmzPA49rYkqXh7zHvAtSP-TKbM0ijGYBPRflLSWw"
 
 /** Each regulation's tab in the sheet (its `gid`) — add the next one when VGCPastes opens it. */
 export const TEAM_LIBRARY_TABS: Record<string, string> = {
+  "regulation-m-d": "1931060032",
   "regulation-m-c": "2001945654",
   "regulation-m-b": "1458357160",
   "regulation-m-a": "791705272",
