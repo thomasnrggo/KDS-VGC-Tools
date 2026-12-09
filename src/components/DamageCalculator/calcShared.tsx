@@ -28,7 +28,12 @@ import {
 } from "@/constants";
 import movesData from "@/data/moves.json";
 import { normalizeSpeciesKey } from "@/lib/species/normalize";
-import { EFFECT_MOVES, overriddenTypes, type PokemonBattleState } from "./RosterPokemonPicker";
+import {
+  EFFECT_MOVES,
+  effectMovePower,
+  overriddenTypes,
+  type PokemonBattleState,
+} from "./RosterPokemonPicker";
 import { STAT_LABELS } from "../PokemonEditor";
 import { Icon } from "../Icon";
 import { IconButton, TogglePill } from "../Button";
@@ -141,6 +146,10 @@ export function formatCalculationLabel(
         : "";
   const spreadLabel =
     result.isSpreadMove && options?.attackerHitsMultipleTargets ? " (spread)" : "";
+  // Last Respects / Rage Fist above their base 50: the power used, as Showdown writes it.
+  const effect = EFFECT_MOVES[moveName];
+  const effectCount = effect ? (options?.[effect.option] ?? 0) : 0;
+  const powerLabel = effectCount > 0 ? ` (${effectMovePower(effectCount)} BP)` : "";
 
   const attackerStage = attackerBattleState[STAGE_FIELD_BY_ATTACK_STAT[result.attackStatKey]];
   const defenderStage = defenderBattleState[STAGE_FIELD_BY_DEFENSE_STAT[result.defenseStatKey]];
@@ -205,7 +214,7 @@ export function formatCalculationLabel(
   };
   const fairyAuraLabel = result.fairyAuraApplied ? "Fairy Aura boosted " : "";
 
-  return `${attackToken} ${describe(attacker, result.attackerAbilityApplied, !!result.burnApplied, attackerBattleState)} ${helpingHandLabel}${fairyAuraLabel}${moveName}${hitsLabel}${spreadLabel} vs. ${defenderHpSp} HP / ${defenseToken} ${describe(defender, result.defenderAbilityApplied, false, defenderBattleState)}${fieldLabel}${throughLabel}`;
+  return `${attackToken} ${describe(attacker, result.attackerAbilityApplied, !!result.burnApplied, attackerBattleState)} ${helpingHandLabel}${fairyAuraLabel}${moveName}${powerLabel}${hitsLabel}${spreadLabel} vs. ${defenderHpSp} HP / ${defenseToken} ${describe(defender, result.defenderAbilityApplied, false, defenderBattleState)}${fieldLabel}${throughLabel}`;
 }
 
 // No "None" option: clicking the active weather/terrain again clears it.
@@ -710,7 +719,7 @@ export function MoveList({
                         title={t.calcPanel.effectHints[effect.option](text.move(move))}
                         options={countRange(0, effect.max).map((count) => ({
                           value: String(count),
-                          label: t.calcPanel.effectCount(count),
+                          label: t.calcPanel.effectCount(count, effectMovePower(count)),
                         }))}
                         className={controlClassName}
                       />

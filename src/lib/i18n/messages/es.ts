@@ -2010,7 +2010,7 @@ export const es: Messages = {
       Asleep: "Dormido",
       Frozen: "Congelado",
     },
-    effectCount: (count) => `Efecto ${count}`,
+    effectCount: (count, power) => `Efecto ${count} · potencia ${power}`,
     effectLabel: (move) => `Efecto de ${move}`,
     effectHints: {
       attackerFaintedAllies: (move) => `${move} gana 50 de potencia por cada aliado debilitado`,

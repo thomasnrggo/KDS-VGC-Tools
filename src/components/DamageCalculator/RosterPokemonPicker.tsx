@@ -125,6 +125,11 @@ export const EFFECT_MOVES: Record<
   "Rage Fist": { option: "attackerTimesHit", max: 6 },
 };
 
+/** An Effect move's power at `count`: 50, plus 50 for each (calculateDamage's resolveMovePower). */
+export function effectMovePower(count: number): number {
+  return 50 + 50 * count;
+}
+
 const STAGE_OPTIONS = [6, 5, 4, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6];
 
 const STAGE_KEY_BY_STAT: Partial<

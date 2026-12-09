@@ -1997,7 +1997,7 @@ export const en = {
       Asleep: "Asleep",
       Frozen: "Frozen",
     },
-    effectCount: (count: number) => `Effect ${count}`,
+    effectCount: (count: number, power: number) => `Effect ${count} · ${power} BP`,
     effectLabel: (move: string) => `${move} effect`,
     effectHints: {
       attackerFaintedAllies: (move: string) =>

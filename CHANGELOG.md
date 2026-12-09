@@ -10,6 +10,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.51 — 2026-12-09
+
+### Changed
+
+- Damage Calculator: Last Respects and Rage Fist show their power. Each Effect option reads
+  "Effect 2 · 150 BP", and the calc line names it, as Showdown does:
+  "Last Respects (150 BP) vs. …".
+
 ## 0.3.50 — 2026-12-08
 
 ### Added
