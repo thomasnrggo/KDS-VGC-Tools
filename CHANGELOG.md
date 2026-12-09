@@ -10,6 +10,19 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.50 — 2026-12-08
+
+### Added
+
+- Team Builder: a Notes panel beside the builder, for what's left to build, ideas to try or
+  general thoughts. Saved with the team (and its copies), for every team and box; not part of a
+  shared team or its snapshots.
+
+### Fixed
+
+- Damage Calculator: Dragon's Maw now boosts Regidrago's Dragon moves by 1.5x. The ability's
+  name was spelled with a curly apostrophe in the species data, so the boost never applied.
+
 ## 0.3.49 — 2026-12-08
 
 ### Changed

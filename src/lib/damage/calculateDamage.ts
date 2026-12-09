@@ -109,8 +109,12 @@ function resolveMove(name: string): MoveData | undefined {
   return MOVES[normalizeSpeciesKey(name)];
 }
 
+function straightApostrophes(ability: string | undefined): string | undefined {
+  return ability?.replace(/’/g, "'");
+}
+
 /** Abilities that let Normal and Fighting moves hit Ghost types (Mega Lopunny's Scrappy, Mega Ursaluna's Mind's Eye). */
-const HITS_GHOSTS = new Set(["Scrappy", "Mind's Eye", "Mind’s Eye"]);
+const HITS_GHOSTS = new Set(["Scrappy", "Mind's Eye"]);
 
 /**
  * Gravity removes the Flying-type's chart immunity to Ground-type moves — the
@@ -691,15 +695,14 @@ export function calculateDamage(
   // Ability: line only ever reflects the base form, so this can differ from
   // pokemon.ability whenever the held item is a Mega Stone with a curated
   // override (see megaFormAbilities.ts).
-  const attackerAbility = resolveEffectiveAbility(
-    attacker.species,
-    attacker.item,
-    attacker.ability,
+  // Straight apostrophes, as the ability tables spell them: the species data
+  // has "Dragon’s Maw" and "Mind’s Eye" with curly ones, which no table
+  // lookup would find (Regidrago's boost went missing).
+  const attackerAbility = straightApostrophes(
+    resolveEffectiveAbility(attacker.species, attacker.item, attacker.ability),
   );
-  const defenderAbility = resolveEffectiveAbility(
-    defender.species,
-    defender.item,
-    defender.ability,
+  const defenderAbility = straightApostrophes(
+    resolveEffectiveAbility(defender.species, defender.item, defender.ability),
   );
 
   const attackerGrounded = isGrounded(

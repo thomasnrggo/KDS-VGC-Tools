@@ -192,6 +192,11 @@ export interface Team {
    * treats an un-tagged string as a single paragraph) — no migration needed.
    */
   notes?: string;
+  /**
+   * Rich text (HTML) notes from the Team Builder's Notes panel: thoughts while
+   * building, ideas to try — the builder's own, not the team page's.
+   */
+  builderNotes?: string;
   /** Rich text (HTML) "what does this team struggle against" notes, shown on the Team Report page — see notes' doc comment for the plain-text/HTML compatibility note, which applies here too. */
   weaknesses?: string;
   /** Per-Pokémon notes on the Team Report page, keyed by index into `pokemon`. */

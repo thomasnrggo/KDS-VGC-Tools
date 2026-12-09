@@ -16,6 +16,7 @@ import { SidePanel } from "../SidePanel";
 import { PokemonSprite } from "../PokemonSprite";
 import { shortRegulationLabel } from "../TeamRegulationTags";
 import { Textarea } from "../Textarea";
+import { RichTextEditor } from "../RichTextEditor";
 import { toast } from "../Toast";
 import { IconName } from "@/enums";
 import { REGULATIONS } from "@/data/regulations";
@@ -72,8 +73,8 @@ interface TeamBuilderProps {
  * keyboard (Ctrl/⌘+C and Ctrl/⌘+V outside a text field).
  */
 /** What the panel beside the builder shows. */
-type PanelMode = "analysis" | "calculator" | "calcs";
-const PANEL_MODES: PanelMode[] = ["analysis", "calculator", "calcs"];
+type PanelMode = "analysis" | "calculator" | "calcs" | "notes";
+const PANEL_MODES: PanelMode[] = ["analysis", "calculator", "calcs", "notes"];
 
 export function TeamBuilder({
   team,
@@ -130,6 +131,8 @@ export function TeamBuilder({
   const { isStaff } = useIsAdmin();
   // A box isn't a team, so the team's analysis and calcs don't apply.
   const canUsePanel = (flags.teamThreats || isStaff) && pokemon.length > 0 && !isBox(team);
+  // Notes are for every team and box, from the first Pokémon or before it.
+  const panelModes = canUsePanel ? PANEL_MODES : (["notes"] as PanelMode[]);
   const modalOpen =
     pasteDraft !== null ||
     importDraft !== null ||
@@ -420,7 +423,7 @@ export function TeamBuilder({
   const panelHeader = (
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-200 px-3 py-2.5">
       <div role="group" aria-label={t.teamBuilder.panel} className="flex gap-1.5">
-        {PANEL_MODES.map((mode) => (
+        {panelModes.map((mode) => (
           <TogglePill
             key={mode}
             active={panelMode === mode}
@@ -449,6 +452,18 @@ export function TeamBuilder({
       {hasCalculator && (
         <div className={cn(panelMode !== "calculator" && "hidden")}>
           <BuilderCalculator team={team} pokemon={selected} slot={index} onChange={onChange} />
+        </div>
+      )}
+      {panelMode === "notes" && (
+        <div className="flex flex-col gap-2">
+          <p className="text-xs text-zinc-500">{t.teamBuilder.notesHint}</p>
+          <RichTextEditor
+            value={team.builderNotes ?? ""}
+            onChange={(builderNotes) => onChange((current) => ({ ...current, builderNotes }))}
+            placeholder={t.teamBuilder.notesPlaceholder}
+            ariaLabel={t.teamBuilder.panelModes.notes}
+            size="tall"
+          />
         </div>
       )}
       {/* The open Pokémon's calcs, grouped by KO — the team page's Calcs tab for this slot. */}
@@ -490,8 +505,8 @@ export function TeamBuilder({
               "grid min-w-0 items-center gap-2",
               isPhone
                 ? canUsePanel
-                  ? "grid-cols-[auto_minmax(0,1fr)_auto_auto_auto_auto]"
-                  : "grid-cols-[auto_minmax(0,1fr)_auto_auto]"
+                  ? "grid-cols-[auto_minmax(0,1fr)_auto_auto_auto_auto_auto]"
+                  : "grid-cols-[auto_minmax(0,1fr)_auto_auto_auto]"
                 : "grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(0,20rem)_auto]",
             )}
           >
@@ -561,6 +576,15 @@ export function TeamBuilder({
             )}
             {isPhone && (
               <IconButton
+                onClick={() => showPanel("notes")}
+                aria-label={t.teamBuilder.panelModes.notes}
+                title={t.teamBuilder.notesHint}
+              >
+                <Icon name={IconName.Description} size={16} />
+              </IconButton>
+            )}
+            {isPhone && (
+              <IconButton
                 onClick={openImportExport}
                 aria-label={t.teamBuilder.importExport}
                 title={t.teamBuilder.importExportHint}
@@ -571,32 +595,33 @@ export function TeamBuilder({
           </div>
           <div className={cn("flex flex-wrap items-center gap-1.5", isPhone && "hidden")}>
             {/* Each opens the panel beside the builder on its mode (filled while it shows). */}
-            {canUsePanel &&
-              PANEL_MODES.map((mode) => {
-                const isShown = isPanelOpen && panelMode === mode;
-                return (
-                  <Button
-                    key={mode}
-                    variant={isShown ? "primary" : "outline"}
-                    aria-pressed={isShown}
-                    onClick={() => togglePanel(mode)}
-                    title={
-                      mode === "analysis"
-                        ? t.teamBuilder.analyzeHint
-                        : mode === "calculator"
-                          ? t.teamBuilder.calculatorHint
-                          : t.teamBuilder.calcsHint
-                    }
-                    className="px-3 py-1"
-                  >
-                    {mode === "analysis"
-                      ? t.teamBuilder.analyze
+            {panelModes.map((mode) => {
+              const isShown = isPanelOpen && panelMode === mode;
+              return (
+                <Button
+                  key={mode}
+                  variant={isShown ? "primary" : "outline"}
+                  aria-pressed={isShown}
+                  onClick={() => togglePanel(mode)}
+                  title={
+                    mode === "analysis"
+                      ? t.teamBuilder.analyzeHint
                       : mode === "calculator"
-                        ? t.teamBuilder.calculator
-                        : t.teamBuilder.panelModes.calcs}
-                  </Button>
-                );
-              })}
+                        ? t.teamBuilder.calculatorHint
+                        : mode === "calcs"
+                          ? t.teamBuilder.calcsHint
+                          : t.teamBuilder.notesHint
+                  }
+                  className="px-3 py-1"
+                >
+                  {mode === "analysis"
+                    ? t.teamBuilder.analyze
+                    : mode === "calculator"
+                      ? t.teamBuilder.calculator
+                      : t.teamBuilder.panelModes[mode]}
+                </Button>
+              );
+            })}
             {/* One dialog for both, like Showdown: the team's text to copy, or paste one over it. */}
             <Button
               variant="outline"

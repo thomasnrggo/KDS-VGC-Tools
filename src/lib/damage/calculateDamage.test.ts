@@ -97,6 +97,19 @@ describe("calculateDamage", () => {
     });
   });
 
+  it("boosts Dragon moves by 1.5x with Dragon's Maw, either apostrophe", () => {
+    const damage = (ability: string) =>
+      calculateDamage(
+        { species: "Regidrago", ability, nature: "Modest", evs: "32 SpA" },
+        { species: "Incineroar" },
+        "Draco Meteor",
+        { isDoublesFormat: true },
+      )!.rolls.at(-1)!;
+    const plain = damage("Pressure");
+    expect(damage("Dragon's Maw")).toBeGreaterThan(plain * 1.4);
+    expect(damage("Dragon’s Maw")).toBe(damage("Dragon's Maw"));
+  });
+
   it("lets Scrappy and Mind's Eye hit Ghost types with Normal and Fighting moves", () => {
     const defender = { species: "Gengar", nature: "Hardy" };
     const plain = {
