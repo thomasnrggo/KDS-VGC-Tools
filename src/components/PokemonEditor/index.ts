@@ -11,5 +11,6 @@ export {
   speciesOptionContent,
   type OptionLabels,
   type PokemonEditorProps,
+  type StatColumn,
 } from "./PokemonEditor";
 export { computePokemonBuild, type PokemonBuild } from "./computePokemonBuild";

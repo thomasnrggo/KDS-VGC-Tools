@@ -62,8 +62,14 @@ interface BuilderCalculatorProps {
   team: Team;
   /** The Pokémon open in the builder — your side, live: edits in the builder show here at once. */
   pokemon: ParsedPokemon | null;
-  /** Its slot, so its boosts and crits reset when another Pokémon is opened. */
+  /** Its slot, so the picked move resets when another Pokémon is opened. */
   slot: number;
+  /**
+   * Your side's battle state (boosts, crits, hit counts): kept by the builder, which also sets its
+   * boosts from the stats area's Stage column, and resets it when another Pokémon is opened.
+   */
+  battleState: PokemonBattleState;
+  onBattleStateChange: (state: PokemonBattleState) => void;
   onChange: (updater: (team: Team) => Team) => void;
 }
 
@@ -75,7 +81,14 @@ interface BuilderCalculatorProps {
  * calcShared), and a calc saves onto this team's Calcs, filed under your
  * Pokémon (offensive when it's your move, defensive when it's theirs).
  */
-export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalculatorProps) {
+export function BuilderCalculator({
+  team,
+  pokemon,
+  slot,
+  battleState,
+  onBattleStateChange,
+  onChange,
+}: BuilderCalculatorProps) {
   const t = useMessages();
   const text = usePokemonText();
   const calcSets = useCalcSets();
@@ -113,11 +126,10 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
   const setOpponentOverrides = (overrides: StatOverrides) => patchCurrent({ overrides });
   const [selectedMove, setSelectedMove] = useState<Selection | null>(null);
 
-  // Your side's crits and hit counts (set on its move rows) belong to the
-  // Pokémon: opening another one starts it fresh.
-  const [yourState, setYourState] = useState({ slot, state: DEFAULT_BATTLE_STATE });
-  if (yourState.slot !== slot) {
-    setYourState({ slot, state: DEFAULT_BATTLE_STATE });
+  // Opening another Pokémon drops the picked move (its battle state resets in the builder).
+  const [shownSlot, setShownSlot] = useState(slot);
+  if (shownSlot !== slot) {
+    setShownSlot(slot);
     setSelectedMove(null);
   }
 
@@ -220,11 +232,11 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
   const yours = toEffectivePokemon(pokemon, true, NO_OVERRIDES);
   const theirs = toEffectivePokemon(opponent.pokemon, opponentMega, opponentOverrides);
   const field = { weather, terrain, fairyAura, gravity, doubles };
-  const yourOptions = calcOptions(field, yourSide, theirSide, yourState.state, opponentState, {
+  const yourOptions = calcOptions(field, yourSide, theirSide, battleState, opponentState, {
     attacking: pokemon?.species,
     defending: opponent.pokemon.species,
   });
-  const theirOptions = calcOptions(field, theirSide, yourSide, opponentState, yourState.state, {
+  const theirOptions = calcOptions(field, theirSide, yourSide, opponentState, battleState, {
     attacking: opponent.pokemon.species,
     defending: pokemon?.species,
   });
@@ -244,7 +256,7 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
         result: calculateDamage(attacker, defender, move, forMove(options, state, move)),
       }));
   }
-  const yourResults = results(yours, theirs, yourOptions, yourState.state);
+  const yourResults = results(yours, theirs, yourOptions, battleState);
   const theirResults = results(theirs, yours, theirOptions, opponentState);
 
   const isYourMove = selectedMove?.side === "attacker";
@@ -304,13 +316,13 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
         defender={isYourMove ? theirs : yours}
         leftPokemon={yours}
         rightPokemon={theirs}
-        attackerBattleState={isYourMove ? yourState.state : opponentState}
-        defenderBattleState={isYourMove ? opponentState : yourState.state}
+        attackerBattleState={isYourMove ? battleState : opponentState}
+        defenderBattleState={isYourMove ? opponentState : battleState}
         options={
           selectedMove
             ? forMove(
                 isYourMove ? yourOptions : theirOptions,
-                isYourMove ? yourState.state : opponentState,
+                isYourMove ? battleState : opponentState,
                 selectedMove.move,
               )
             : undefined
@@ -328,11 +340,10 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
           side="attacker"
           selectedMove={selectedMove}
           onSelect={setSelectedMove}
-          battleState={yourState.state}
-          onBattleStateChange={(state) => setYourState({ slot, state })}
+          battleState={battleState}
+          onBattleStateChange={onBattleStateChange}
           ability={resolveFieldAbility(pokemon, true)}
           doubles={doubles}
-          hideHint
         />
         <MoveList
           title={t.teamBuilder.calcTheirMoves(text.species(opponent.pokemon.species))}
@@ -345,7 +356,6 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
           onBattleStateChange={setOpponentState}
           ability={resolveFieldAbility(opponent.pokemon, opponentMega)}
           doubles={doubles}
-          hideHint
         />
       </div>
 

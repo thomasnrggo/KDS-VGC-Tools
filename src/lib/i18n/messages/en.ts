@@ -105,8 +105,6 @@ export const en = {
   },
   footer: {
     credit: "VGC Box developed by AnthosVGC",
-    enjoying: "Enjoying this project?",
-    buyMeACoffee: "Buy me a coffee",
     disclaimer:
       "All images and data used on this site are owned by Pokémon and its subsidiaries. This site is not affiliated with The Pokémon Company, Game Freak, ILCA, or Nintendo in any way.",
   },
@@ -1761,7 +1759,6 @@ export const en = {
     defender: "Defender",
     movesOf: (name: string) => `${name}'s moves`,
     sideOf: (name: string) => `${name} side`,
-    clickMove: "click a move to see details",
     showMovesOf: "Show the moves of",
     result: "Result",
     pickMove: "Click a move on either side to see the calculation.",
@@ -2023,6 +2020,7 @@ export const en = {
     addBlank: (side: string) => `Add a new Pokémon to ${side}`,
     choosePokemon: "Choose a Pokémon",
     abilityActive: (ability: string) => `${ability} active`,
+    commanderHint: "Tatsugiri's Commander: +2 Atk, Def, SpA, SpD and Spe",
     abilityActiveHint: (ability: string) =>
       `Turn on once ${ability} has activated (its item is gone): Speed ×2`,
     battleStatHint: (sources: string) => `In battle, with ${sources}`,

@@ -108,8 +108,6 @@ export const es: Messages = {
   },
   footer: {
     credit: "VGC Box desarrollado por AnthosVGC",
-    enjoying: "¿Te gusta este proyecto?",
-    buyMeACoffee: "Invítame un café",
     disclaimer:
       "Todas las imágenes y datos usados en este sitio son propiedad de Pokémon y sus filiales. Este sitio no está afiliado de ninguna forma con The Pokémon Company, Game Freak, ILCA ni Nintendo.",
   },
@@ -1768,7 +1766,6 @@ export const es: Messages = {
     defender: "Defensor",
     movesOf: (name) => `Movimientos de ${name}`,
     sideOf: (name) => `Lado de ${name}`,
-    clickMove: "haz clic en un movimiento para ver los detalles",
     showMovesOf: "Mostrar los movimientos de",
     result: "Resultado",
     pickMove: "Haz clic en un movimiento de cualquier lado para ver el cálculo.",
@@ -2034,6 +2031,8 @@ export const es: Messages = {
     addBlank: (side) => `Añadir un Pokémon nuevo a ${side}`,
     choosePokemon: "Elige un Pokémon",
     abilityActive: (ability) => `${ability} activa`,
+    commanderHint:
+      "Comandar de Tatsugiri: +2 en Ataque, Defensa, Ataque Esp., Defensa Esp. y Velocidad",
     abilityActiveHint: (ability) =>
       `Actívalo cuando ${ability} se haya activado (ya no tiene objeto): Velocidad ×2`,
     battleStatHint: (sources) => `En combate, con ${sources}`,

@@ -20,6 +20,7 @@ import {
   speciesOptionContent,
   STAT_ORDER,
   type OptionLabels,
+  type StatColumn,
 } from "../PokemonEditor";
 import { OwnSetsButton } from "./OwnSets";
 import type { OwnTeamSet } from "@/lib/teamSets";
@@ -332,6 +333,8 @@ interface BuilderEditorProps {
   ownSets?: OwnTeamSet[];
   /** Uses one of them: the set, and its calcs onto this team. Omitted: just the set. */
   onUseOwnSet?: (set: OwnTeamSet) => void;
+  /** More columns in the Stat Points table — the calculator's Stage column while it's open. */
+  extraStatColumns?: StatColumn[];
 }
 
 /**
@@ -351,6 +354,7 @@ export function BuilderEditor({
   actions,
   ownSets = [],
   onUseOwnSet,
+  extraStatColumns,
 }: BuilderEditorProps) {
   const t = useMessages();
   const text = usePokemonText();
@@ -1549,6 +1553,7 @@ export function BuilderEditor({
                   regulationId={regulation.id}
                   mega={mega}
                   layout="stats"
+                  extraStatColumns={extraStatColumns}
                 />
                 <StatBenchmarks pokemon={pokemon} regulationId={regulation.id} onApply={onChange} />
               </div>

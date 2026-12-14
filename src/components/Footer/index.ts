@@ -1,1 +1,1 @@
-export { Footer } from "./Footer";
+export { Footer, FooterCredit } from "./Footer";

@@ -469,7 +469,6 @@ export function ResultPanel({
       {/* Invisible spacer matching MoveList's heading block exactly, so the visible card below starts level with the top move row instead of the "MOVES" heading above it — only needed when they sit side by side. */}
       <div className="invisible hidden xl:block" aria-hidden="true">
         <h3 className="text-xs font-semibold tracking-wide uppercase">{t.calc.result}</h3>
-        <p className="text-[11px]">{t.calc.clickMove}</p>
       </div>
       {/* Highlighted once there's a result: the calc line is the page's answer, so it gets the same
           soft amber as the app's other callouts (Speed Tiers' highlighted rows, the regulation badge). */}
@@ -519,6 +518,9 @@ interface SideConditionsPanelProps {
   onToggle: (key: keyof SideConditions) => void;
   /** Which edge the title sits on — the right side's panel mirrors the left. */
   align?: "left" | "right";
+  /** Extra classes on the visible title — e.g. hiding it where the page already says whose side it
+      is. It stays the group's name for screen readers. */
+  titleClassName?: string;
 }
 
 export function SideConditionsPanel({
@@ -526,12 +528,20 @@ export function SideConditionsPanel({
   conditions,
   onToggle,
   align = "left",
+  titleClassName,
 }: SideConditionsPanelProps) {
   const text = usePokemonText();
   return (
-    <div className="flex flex-col gap-1.5">
+    <div role="group" aria-label={title} className="flex flex-col gap-1.5">
       {/* Each side's label sits on its own edge, matching where that Pokémon is on the page. */}
-      <span className={cn("text-xs font-medium text-zinc-600", align === "right" && "text-right")}>
+      <span
+        aria-hidden="true"
+        className={cn(
+          "text-xs font-medium text-zinc-600",
+          align === "right" && "text-right",
+          titleClassName,
+        )}
+      >
         {title}
       </span>
       <div className="flex flex-col gap-1.5">
@@ -630,8 +640,6 @@ interface MoveListProps {
   doubles: boolean;
   /** Rendered at the right of the header — the phone/tablet switch between both sides' moves. */
   switcher?: ReactNode;
-  /** Leaves out "click a move to see details" under the title — e.g. where the result card says it already. */
-  hideHint?: boolean;
   className?: string;
 }
 
@@ -651,7 +659,6 @@ export function MoveList({
   ability,
   doubles,
   switcher,
-  hideHint = false,
   className = "",
 }: MoveListProps) {
   const t = useMessages();
@@ -665,7 +672,6 @@ export function MoveList({
           <h3 className="truncate text-xs font-semibold tracking-wide text-zinc-500 uppercase">
             {title}
           </h3>
-          {!hideHint && <p className="text-[11px] text-zinc-400">{t.calc.clickMove}</p>}
         </div>
         {switcher}
       </div>

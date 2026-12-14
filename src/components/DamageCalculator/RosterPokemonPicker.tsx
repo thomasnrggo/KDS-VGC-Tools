@@ -4,6 +4,7 @@ import { Select } from "@/components/Select";
 import { useEffect, useRef, useState } from "react";
 import { applyStatOverrides, type StatOverrides } from "@/lib/stats/applyStatOverrides";
 import { parseTeam } from "@/lib/parseTeam";
+import { normalizeSpeciesKey } from "@/lib/species/normalize";
 import { FLOW_ROOT } from "@/lib/fieldFlow";
 import { formatPokemonPaste, formatTeamPaste } from "@/lib/formatPokemonPaste";
 import { MAX_TOTAL_STAT_POINTS } from "@/lib/stats/calculateFinalStats";
@@ -32,7 +33,9 @@ import {
   PokemonEditor,
   buildCustomPokemon,
   computePokemonBuild,
+  type StatColumn,
 } from "../PokemonEditor";
+import type { Messages } from "@/lib/i18n/messages";
 import { PokemonSetPicker } from "./PokemonSetPicker";
 import { LoadMyTeamDialog, LoadTeamDialog } from "./LoadTeamDialog";
 import type { DamageCalcOptions, Opponent, ParsedPokemon, StatKey, Team } from "@/types";
@@ -142,6 +145,50 @@ const STAGE_KEY_BY_STAT: Partial<
   spd: "spdStage",
   spe: "speStage",
 };
+
+/**
+ * The stat table's Stage column (+6 … -6, "--" for none) beside every stat but HP: this side's
+ * boosts in the calculator. Shared by the calculator's editors and the Team Builder's stats area
+ * (while its calculator is open).
+ */
+export function stageStatColumn(
+  t: Messages,
+  title: string,
+  battleState: PokemonBattleState,
+  onBattleStateChange: (state: PokemonBattleState) => void,
+): StatColumn {
+  return {
+    id: "stage",
+    header: t.editor.stage,
+    render: (stat) => {
+      const stageKey = STAGE_KEY_BY_STAT[stat];
+      if (!stageKey) return null;
+      return (
+        <Select
+          variant="compact"
+          value={String(battleState[stageKey])}
+          onChange={(value) => onBattleStateChange({ ...battleState, [stageKey]: Number(value) })}
+          ariaLabel={t.calcPanel.stageLabel(title, t.stats.short[stat])}
+          options={STAGE_OPTIONS.map((stage) => ({
+            value: String(stage),
+            label: stage > 0 ? `+${stage}` : stage === 0 ? "--" : String(stage),
+          }))}
+          className="rounded border-zinc-300 bg-zinc-50 px-1 text-zinc-900"
+        />
+      );
+    },
+  };
+}
+
+/** Tatsugiri's Commander: the Dondozo it jumps into gets +2 in every stat but HP. */
+const COMMANDER_STAGES = {
+  atkStage: 2,
+  defStage: 2,
+  spaStage: 2,
+  spdStage: 2,
+  speStage: 2,
+} as const;
+const NO_STAGES = { atkStage: 0, defStage: 0, spaStage: 0, spdStage: 0, speStage: 0 } as const;
 
 interface RosterPokemonPickerProps {
   title: string;
@@ -456,6 +503,9 @@ export function RosterPokemonPicker({
   function updateBattleState(patch: Partial<PokemonBattleState>) {
     onBattleStateChange({ ...battleState, ...patch });
   }
+  const isCommanded = (Object.keys(COMMANDER_STAGES) as (keyof typeof COMMANDER_STAGES)[]).every(
+    (key) => battleState[key] === COMMANDER_STAGES[key],
+  );
 
   // The app's own picker rather than a native select, like nature/item. On
   // phones it sits beside the nature, label on top; above, next to HP.
@@ -935,27 +985,7 @@ export function RosterPokemonPicker({
             movesInGrid={compact}
             maxTotalStatPoints={MAX_TOTAL_STAT_POINTS}
             extraStatColumns={[
-              {
-                id: "stage",
-                header: t.editor.stage,
-                render: (stat) => {
-                  const stageKey = STAGE_KEY_BY_STAT[stat];
-                  if (!stageKey) return null;
-                  return (
-                    <Select
-                      variant="compact"
-                      value={String(battleState[stageKey])}
-                      onChange={(value) => updateBattleState({ [stageKey]: Number(value) })}
-                      ariaLabel={t.calcPanel.stageLabel(title, t.stats.short[stat])}
-                      options={STAGE_OPTIONS.map((stage) => ({
-                        value: String(stage),
-                        label: stage > 0 ? `+${stage}` : stage === 0 ? "--" : String(stage),
-                      }))}
-                      className="rounded border-zinc-300 bg-zinc-50 px-1 text-zinc-900"
-                    />
-                  );
-                },
-              },
+              stageStatColumn(t, title, battleState, onBattleStateChange),
               { id: "battle", render: renderBattleStat },
             ]}
             // The stat screen's Speed, without its item — the Battle column
@@ -1005,6 +1035,18 @@ export function RosterPokemonPicker({
                       {t.calcPanel.abilityActive(text.ability(effectiveAbility))}
                     </TogglePill>
                   )}
+                {/* Dondozo: Commander's +2 everywhere in one click (on when all five are +2; off
+                    puts them back to none). */}
+                {pokemon && normalizeSpeciesKey(pokemon.species) === "dondozo" && (
+                  <TogglePill
+                    active={isCommanded}
+                    onClick={() => updateBattleState(isCommanded ? NO_STAGES : COMMANDER_STAGES)}
+                    title={t.calcPanel.commanderHint}
+                    className="shrink-0"
+                  >
+                    {text.ability("Commander")}
+                  </TogglePill>
+                )}
                 {!isPhone && (
                   <div className="flex shrink-0 items-center gap-1.5 text-xs font-medium text-zinc-600">
                     <span>{t.calcPanel.status}</span>
@@ -1040,7 +1082,7 @@ export function RosterPokemonPicker({
                   type="button"
                   role="option"
                   aria-selected={isSelected}
-                  title={compact ? `${tileName}\n${t.calcPanel.tileMenuHint}` : tileName}
+                  title={`${tileName}\n${t.calcPanel.tileMenuHint}`}
                   onClick={() => onSelectIndex(index)}
                   className={cn(
                     "relative block h-12 w-12 overflow-hidden rounded-lg border-2 bg-zinc-50 transition-colors",
@@ -1063,65 +1105,38 @@ export function RosterPokemonPicker({
                 )}
               </>
             );
-            // Compact: Copy and Remove are in a menu (right-click, or long-press on touch)
-            // instead of beside the tile, to keep the column narrow.
-            if (compact) {
-              return (
-                <ContextMenu.Root key={index}>
-                  <ContextMenu.Trigger className="relative shrink-0 select-none [-webkit-touch-callout:none]">
-                    {tile}
-                  </ContextMenu.Trigger>
-                  <ContextMenu.Portal>
-                    {/* Above dialogs and sheets (z-50), like the Select popups. */}
-                    <ContextMenu.Positioner className="z-60 outline-none">
-                      <ContextMenu.Popup
-                        aria-label={name}
-                        className="min-w-40 origin-(--transform-origin) rounded-xl border border-zinc-200 bg-raised p-1 shadow-lg transition-[scale,opacity] duration-100 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
-                      >
-                        <ContextMenu.Item
-                          onClick={() => copyPokemonExportText(entry.pokemon)}
-                          className="flex min-h-11 cursor-default items-center gap-2 rounded-lg px-3 text-sm text-zinc-800 outline-none data-highlighted:bg-zinc-100 md:min-h-8"
-                        >
-                          <Icon name={IconName.ContentCopy} size={16} className="text-zinc-500" />
-                          {t.common.copy}
-                        </ContextMenu.Item>
-                        <ContextMenu.Item
-                          onClick={() => onRemovePokemon(index)}
-                          className="flex min-h-11 cursor-default items-center gap-2 rounded-lg px-3 text-sm text-red-600 outline-none data-highlighted:bg-red-50 md:min-h-8 dark:data-highlighted:bg-red-950"
-                        >
-                          <Icon name={IconName.Delete} size={16} />
-                          {t.common.remove}
-                        </ContextMenu.Item>
-                      </ContextMenu.Popup>
-                    </ContextMenu.Positioner>
-                  </ContextMenu.Portal>
-                </ContextMenu.Root>
-              );
-            }
+            // Copy and Remove are in a menu (right-click, or long-press on touch) instead of
+            // beside the tile, to keep the column narrow.
             return (
-              <div key={index} className="flex items-center gap-1">
-                <div className="relative shrink-0">{tile}</div>
-                <div className="flex shrink-0 flex-col gap-0.5">
-                  <button
-                    type="button"
-                    onClick={() => copyPokemonExportText(entry.pokemon)}
-                    aria-label={t.calcPanel.copyAsExport(text.species(entry.pokemon.species))}
-                    title={t.calcPanel.copyAsExportHint}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
-                  >
-                    <Icon name={IconName.ContentCopy} size={11} />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => onRemovePokemon(index)}
-                    aria-label={t.calcPanel.remove(text.species(entry.pokemon.species))}
-                    title={t.calcPanel.remove(text.species(entry.pokemon.species))}
-                    className="flex h-5 w-5 items-center justify-center rounded-full text-zinc-400 hover:bg-zinc-100 hover:text-red-600"
-                  >
-                    <Icon name={IconName.Close} size={11} />
-                  </button>
-                </div>
-              </div>
+              <ContextMenu.Root key={index}>
+                <ContextMenu.Trigger className="relative shrink-0 select-none [-webkit-touch-callout:none]">
+                  {tile}
+                </ContextMenu.Trigger>
+                <ContextMenu.Portal>
+                  {/* Above dialogs and sheets (z-50), like the Select popups. */}
+                  <ContextMenu.Positioner className="z-60 outline-none">
+                    <ContextMenu.Popup
+                      aria-label={name}
+                      className="min-w-40 origin-(--transform-origin) rounded-xl border border-zinc-200 bg-raised p-1 shadow-lg transition-[scale,opacity] duration-100 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+                    >
+                      <ContextMenu.Item
+                        onClick={() => copyPokemonExportText(entry.pokemon)}
+                        className="flex min-h-11 cursor-default items-center gap-2 rounded-lg px-3 text-sm text-zinc-800 outline-none data-highlighted:bg-zinc-100 md:min-h-8"
+                      >
+                        <Icon name={IconName.ContentCopy} size={16} className="text-zinc-500" />
+                        {t.common.copy}
+                      </ContextMenu.Item>
+                      <ContextMenu.Item
+                        onClick={() => onRemovePokemon(index)}
+                        className="flex min-h-11 cursor-default items-center gap-2 rounded-lg px-3 text-sm text-red-600 outline-none data-highlighted:bg-red-50 md:min-h-8 dark:data-highlighted:bg-red-950"
+                      >
+                        <Icon name={IconName.Delete} size={16} />
+                        {t.common.remove}
+                      </ContextMenu.Item>
+                    </ContextMenu.Popup>
+                  </ContextMenu.Positioner>
+                </ContextMenu.Portal>
+              </ContextMenu.Root>
             );
           })}
           {sidebar.length < MAX_SIDEBAR_POKEMON && (

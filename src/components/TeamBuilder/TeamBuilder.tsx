@@ -13,6 +13,11 @@ import { TeamThreats } from "../TeamThreats";
 import { BuilderCalculator } from "./BuilderCalculator";
 import { TeamCalcsByKo } from "../TeamCalcs";
 import { SidePanel } from "../SidePanel";
+import {
+  DEFAULT_BATTLE_STATE,
+  stageStatColumn,
+  type PokemonBattleState,
+} from "../DamageCalculator/RosterPokemonPicker";
 import { PokemonSprite } from "../PokemonSprite";
 import { shortRegulationLabel } from "../TeamRegulationTags";
 import { Textarea } from "../Textarea";
@@ -112,6 +117,12 @@ export function TeamBuilder({
   // The "+" tile is the slot after the last Pokémon — there's no picking one further out.
   const index = Math.min(selectedIndex, canAdd ? pokemon.length : pokemon.length - 1);
   const selected: ParsedPokemon | null = pokemon[index] ?? null;
+  // Your side's battle state in the calculator (boosts, crits, hit counts): its move rows set
+  // crits and hits, the stats area's Stage column (while the calculator shows) its boosts. It
+  // belongs to the Pokémon: opening another one starts it fresh.
+  const [yourBattle, setYourBattle] = useState({ slot: index, state: DEFAULT_BATTLE_STATE });
+  if (yourBattle.slot !== index) setYourBattle({ slot: index, state: DEFAULT_BATTLE_STATE });
+  const setYourBattleState = (state: PokemonBattleState) => setYourBattle({ slot: index, state });
   // Your sets of the selected Pokémon from your other teams, to fill the slot with.
   // Boxes included: a box is where sets wait to be copied into a team.
   const { allTeams: myTeams } = useMyTeams();
@@ -447,7 +458,14 @@ export function TeamBuilder({
       {panelMode === "analysis" && <TeamThreats pokemon={pokemon} regulationId={regulation.id} />}
       {hasCalculator && (
         <div className={cn(panelMode !== "calculator" && "hidden")}>
-          <BuilderCalculator team={team} pokemon={selected} slot={index} onChange={onChange} />
+          <BuilderCalculator
+            team={team}
+            pokemon={selected}
+            slot={index}
+            battleState={yourBattle.state}
+            onBattleStateChange={setYourBattleState}
+            onChange={onChange}
+          />
         </div>
       )}
       {panelMode === "notes" && (
@@ -756,6 +774,12 @@ export function TeamBuilder({
             regulation={regulation}
             onChange={putSelected}
             ownSets={ownSets}
+            // While the calculator shows: the Stage column (+6 … -6), your side's boosts there.
+            extraStatColumns={
+              isPanelOpen && panelMode === "calculator"
+                ? [stageStatColumn(t, selectedName, yourBattle.state, setYourBattleState)]
+                : undefined
+            }
             // A set from another team brings the calcs saved with it there (each line once).
             onUseOwnSet={(set) => {
               putSelected(set.pokemon);

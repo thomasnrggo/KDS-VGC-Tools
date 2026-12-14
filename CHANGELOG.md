@@ -10,6 +10,33 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.53 — 2026-12-13
+
+### Added
+
+- Team Builder: while the calculator is open, the Stat Points table has a Stage column (+6 to -6)
+  for your Pokémon's boosts in the calcs, like the opponent's and the Damage Calculator's. They
+  reset when you open another Pokémon.
+- Damage Calculator (and the Team Builder's): a Commander toggle on Dondozo, beside its HP and
+  Status, sets Atk, Def, SpA, SpD and Spe to +2 at once (Tatsugiri's Commander); off puts them
+  back to none. It shows as on whenever all five are at +2.
+
+### Changed
+
+- Damage Calculator: the saved Pokémon beside each side lose their copy and remove buttons; like
+  the Team Builder's calculator, right-click a tile (or long-press it on touch) for Copy and
+  Remove.
+- Damage Calculator, wide screens: the Field column between the two Pokémon drops the "Gengar
+  side" / "Dondozo side" labels (each column sits by its Pokémon; the narrower screens' Field
+  drawer keeps them), and the site's credit moves to its bottom in place of the footer.
+- Damage Calculator: the move lists drop their "click a move to see details" line, as in the
+  Team Builder's calculator (the result card says it).
+
+### Removed
+
+- The footer's Buy me a coffee button (and its "Enjoying this project?"); the credit and the
+  disclaimer stay.
+
 ## 0.3.52 — 2026-12-13
 
 ### Fixed

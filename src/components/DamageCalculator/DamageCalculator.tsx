@@ -50,6 +50,7 @@ import { IconName } from "@/enums";
 import type { DamageCalcOptions, ParsedPokemon, Team, TeamCalcSide } from "@/types";
 import { useMessages, usePokemonText } from "@/hooks/useLanguage";
 import { cn } from "@/lib/utils";
+import { FooterCredit } from "../Footer";
 import { LoadingState } from "@/components/LoadingState";
 import {
   DEFAULT_SIDE_CONDITIONS,
@@ -853,6 +854,9 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
           )}
           conditions={attackerSide}
           onToggle={toggleAttackerSide}
+          // Wide screens: the field sits between the two Pokémon, so each column is plainly
+          // that side's — no label. The narrower screens' drawer keeps them.
+          titleClassName="xl:hidden"
         />
         <SideConditionsPanel
           title={t.calc.sideOf(
@@ -861,6 +865,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
           conditions={defenderSide}
           onToggle={toggleDefenderSide}
           align="right"
+          titleClassName="xl:hidden"
         />
       </div>
     </>
@@ -1337,6 +1342,8 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
             {t.calc.field}
           </h3>
           {fieldControls}
+          {/* The site's credit, at the column's bottom: the footer is hidden from xl (see Footer). */}
+          <FooterCredit className="mt-auto pt-4 text-center" />
         </div>
 
         <RosterPokemonPicker
