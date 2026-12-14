@@ -74,7 +74,9 @@ interface TeamBuilderProps {
  */
 /** What the panel beside the builder shows. */
 type PanelMode = "analysis" | "calculator" | "calcs" | "notes";
-const PANEL_MODES: PanelMode[] = ["analysis", "calculator", "calcs", "notes"];
+// TODO: evaluate the Analysis section (the team page's Threats in the panel: archetype, roles,
+// threats) — hidden from the panel until it's worth its place; its code is kept ("analysis" below).
+const PANEL_MODES: PanelMode[] = ["notes", "calculator", "calcs"];
 
 export function TeamBuilder({
   team,
@@ -120,7 +122,7 @@ export function TeamBuilder({
   // page's Threats tab) or the calculator (your side being the Pokémon open
   // here) — a preview behind its flag, always there for the admin.
   const [isPanelOpen, setIsPanelOpen] = useState(false);
-  const [panelMode, setPanelMode] = useState<PanelMode>("analysis");
+  const [panelMode, setPanelMode] = useState<PanelMode>("calculator");
   // The Calcs view's switches (as on the team page's Calcs tab).
   const [showSavedCalcs, setShowSavedCalcs] = useState(true);
   // Your saved calcs first: the meta's are off until asked for.
@@ -414,12 +416,6 @@ export function TeamBuilder({
     setPanelOpen(true);
   }
 
-  /** A header button: opens the panel on its mode, or closes it when that mode is showing. */
-  function togglePanel(mode: PanelMode) {
-    if (isPanelOpen && panelMode === mode) setPanelOpen(false);
-    else showPanel(mode);
-  }
-
   const panelHeader = (
     <div className="flex shrink-0 items-center justify-between gap-2 border-b border-zinc-200 px-3 py-2.5">
       <div role="group" aria-label={t.teamBuilder.panel} className="flex gap-1.5">
@@ -495,9 +491,10 @@ export function TeamBuilder({
     // Beside the builder, the analysis panel (desktop): it takes its room
     // instead of covering it, so both can be used at once.
     <div className="flex items-start">
-      <div className="flex min-w-0 flex-1 flex-col gap-3">
-        {/* One compact row (instead of a breadcrumb): back (to the team's page, or My Teams), name
-          and regulation on the left, Import / Export on the right (an icon in the same row on phones). */}
+      {/* data-builder-column: BuilderEditor fits its results area to the screen from this column's bottom. */}
+      <div data-builder-column className="flex min-w-0 flex-1 flex-col gap-3">
+        {/* One compact row (instead of a breadcrumb): back (to the team's page, or My Teams), name,
+          regulation and Import / Export on the left (an icon on phones), the panel's buttons on the right. */}
         <h1 className="sr-only">{heading}</h1>
         <div className="flex flex-col gap-2 md:flex-row md:items-center md:justify-between">
           <div
@@ -507,7 +504,7 @@ export function TeamBuilder({
                 ? canUsePanel
                   ? "grid-cols-[auto_minmax(0,1fr)_auto_auto_auto_auto_auto]"
                   : "grid-cols-[auto_minmax(0,1fr)_auto_auto_auto]"
-                : "grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[auto_minmax(0,20rem)_auto]",
+                : "grid-cols-[auto_minmax(0,1fr)_auto_auto] md:grid-cols-[auto_minmax(0,20rem)_auto_auto]",
             )}
           >
             <Link
@@ -555,25 +552,8 @@ export function TeamBuilder({
               }))}
               className="h-8 w-auto shrink-0 rounded-md bg-field px-2.5"
             />
-            {/* Phones: the header row's icons, Analyze and Calculator beside Import / Export like on desktop. */}
-            {isPhone && canUsePanel && (
-              <>
-                <IconButton
-                  onClick={() => showPanel("analysis")}
-                  aria-label={t.teamBuilder.analyze}
-                  title={t.teamBuilder.analyzeHint}
-                >
-                  <Icon name={IconName.BarChart} size={16} />
-                </IconButton>
-                <IconButton
-                  onClick={() => showPanel("calculator")}
-                  aria-label={t.teamBuilder.calculator}
-                  title={t.teamBuilder.calculatorHint}
-                >
-                  <Icon name={IconName.Calculate} size={16} />
-                </IconButton>
-              </>
-            )}
+            {/* Phones: the header row's icons in PANEL_MODES's order (Notes, Calculator), then
+                Import / Export (Analyze is hidden for now: see PANEL_MODES's TODO). */}
             {isPhone && (
               <IconButton
                 onClick={() => showPanel("notes")}
@@ -583,7 +563,17 @@ export function TeamBuilder({
                 <Icon name={IconName.Description} size={16} />
               </IconButton>
             )}
-            {isPhone && (
+            {isPhone && canUsePanel && (
+              <IconButton
+                onClick={() => showPanel("calculator")}
+                aria-label={t.teamBuilder.calculator}
+                title={t.teamBuilder.calculatorHint}
+              >
+                <Icon name={IconName.Calculate} size={16} />
+              </IconButton>
+            )}
+            {/* One dialog for both, like Showdown: the team's text to copy, or paste one over it. */}
+            {isPhone ? (
               <IconButton
                 onClick={openImportExport}
                 aria-label={t.teamBuilder.importExport}
@@ -591,47 +581,47 @@ export function TeamBuilder({
               >
                 <Icon name={IconName.ContentPaste} size={16} />
               </IconButton>
+            ) : (
+              <Button
+                variant="outline"
+                onClick={openImportExport}
+                title={t.teamBuilder.importExportHint}
+                className="flex items-center gap-1.5 px-3 py-1 whitespace-nowrap"
+              >
+                <Icon name={IconName.ContentPaste} size={14} />
+                {t.teamBuilder.importExport}
+              </Button>
             )}
           </div>
           <div className={cn("flex flex-wrap items-center gap-1.5", isPhone && "hidden")}>
-            {/* Each opens the panel beside the builder on its mode (filled while it shows). */}
-            {panelModes.map((mode) => {
-              const isShown = isPanelOpen && panelMode === mode;
-              return (
-                <Button
-                  key={mode}
-                  variant={isShown ? "primary" : "outline"}
-                  aria-pressed={isShown}
-                  onClick={() => togglePanel(mode)}
-                  title={
-                    mode === "analysis"
-                      ? t.teamBuilder.analyzeHint
+            {/* Each opens the panel beside the builder on its mode — only while it's closed: open,
+                the panel's own tabs switch modes, and these would just repeat them. */}
+            {!isPanelOpen &&
+              panelModes.map((mode) => {
+                return (
+                  <Button
+                    key={mode}
+                    variant="outline"
+                    onClick={() => showPanel(mode)}
+                    title={
+                      mode === "analysis"
+                        ? t.teamBuilder.analyzeHint
+                        : mode === "calculator"
+                          ? t.teamBuilder.calculatorHint
+                          : mode === "calcs"
+                            ? t.teamBuilder.calcsHint
+                            : t.teamBuilder.notesHint
+                    }
+                    className="px-3 py-1"
+                  >
+                    {mode === "analysis"
+                      ? t.teamBuilder.analyze
                       : mode === "calculator"
-                        ? t.teamBuilder.calculatorHint
-                        : mode === "calcs"
-                          ? t.teamBuilder.calcsHint
-                          : t.teamBuilder.notesHint
-                  }
-                  className="px-3 py-1"
-                >
-                  {mode === "analysis"
-                    ? t.teamBuilder.analyze
-                    : mode === "calculator"
-                      ? t.teamBuilder.calculator
-                      : t.teamBuilder.panelModes[mode]}
-                </Button>
-              );
-            })}
-            {/* One dialog for both, like Showdown: the team's text to copy, or paste one over it. */}
-            <Button
-              variant="outline"
-              onClick={openImportExport}
-              title={t.teamBuilder.importExportHint}
-              className="flex items-center gap-1.5 px-3 py-1"
-            >
-              <Icon name={IconName.ContentPaste} size={14} />
-              {t.teamBuilder.importExport}
-            </Button>
+                        ? t.teamBuilder.calculator
+                        : t.teamBuilder.panelModes[mode]}
+                  </Button>
+                );
+              })}
           </div>
         </div>
 

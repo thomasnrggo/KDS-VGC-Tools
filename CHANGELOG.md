@@ -10,6 +10,42 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.52 — 2026-12-13
+
+### Fixed
+
+- Team Builder: the side panel (Notes, Calculator, Calcs) is always the screen's
+  height on desktop and pins just below the site header, so its tabs stay in view and only its
+  content scrolls. Before, it slid under the header and its bottom was cut off until you scrolled.
+
+### Changed
+
+- Team Builder: the side panel's Analysis is hidden for now, and its tabs read Notes, Calculator,
+  Calcs. The toolbar's matching buttons only show while the panel is closed; open, its own tabs
+  switch between them, so the two rows no longer repeat each other. Import / Export moved next to
+  the regulation, with the team's name.
+- Team Builder: on the Pokémon's picture, the nickname box is at the bottom and the Mega toggle at
+  the top right (on phones its types move to the top left).
+- Team Builder: the list under the form (Pokémon, items, abilities, moves, Stat Points) is as tall
+  as the screen leaves it on desktop, so the page doesn't scroll, only the list does. Before, it
+  was 60% of the screen whatever was above it, and the page scrolled.
+- Team Builder calculator: the opponents (their tiles and the "+") are a column on the right of
+  the opponent's editor instead of a row above it, so the editor starts higher. Phones keep the
+  row. Copy and Remove moved off the tiles into a menu: right-click a tile, or long-press it on
+  touch.
+- Team Builder calculator: a more compact result card, in one row: the two Pokémon, the calc
+  line and its rolls, then copy and save stacked on the right. The move lists drop their
+  "click a move to see details" line, which the card already says.
+- Team Builder calculator: the Field is a bar pinned to the bottom of the panel, summing up
+  what's on: doubles or singles, weather, terrain, Fairy Aura, Gravity, then each side's own
+  conditions under its Pokémon's name (e.g. "Raichu: Helping Hand · Venusaur: Reflect"). Clicking it slides the field's settings up over the panel,
+  like a drawer; the bar, a click outside or Esc closes them.
+
+### Removed
+
+- Team Builder: no site footer (credit and Buy Me a Coffee), on a new team or a saved one's edit
+  page.
+
 ## 0.3.51 — 2026-12-09
 
 ### Changed

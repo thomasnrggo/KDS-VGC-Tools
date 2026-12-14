@@ -2029,6 +2029,7 @@ export const es: Messages = {
     sidebar: (side) => `Pokémon de ${side}`,
     copyAsExport: (name) => `Copiar ${name} como texto de Showdown`,
     copyAsExportHint: "Copiar como texto de Showdown",
+    tileMenuHint: "Clic derecho o mantén pulsado: copiar o quitar",
     remove: (name) => `Quitar ${name}`,
     addBlank: (side) => `Añadir un Pokémon nuevo a ${side}`,
     choosePokemon: "Elige un Pokémon",

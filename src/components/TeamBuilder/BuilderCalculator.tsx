@@ -9,6 +9,7 @@ import { generateId } from "@/lib/id";
 import { hasSavedCalc } from "@/lib/teamCalcs";
 import type { StatOverrides } from "@/lib/stats/applyStatOverrides";
 import { IconName } from "@/enums";
+import { cn } from "@/lib/utils";
 import { TogglePill } from "../Button";
 import { Icon } from "../Icon";
 import { toast } from "../Toast";
@@ -26,6 +27,7 @@ import {
   ResultPanel,
   SideConditionsPanel,
   TERRAIN_OPTIONS,
+  activeSideConditionLabels,
   WEATHER_OPTIONS,
   calcOptions,
   forMove,
@@ -139,6 +141,16 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
       [pokemon, firstOpponent].some((mon) => resolveFieldAbility(mon, true) === "Fairy Aura"),
   );
   const [gravity, setGravity] = useState(saved?.gravity ?? false);
+  // The field's settings, slid up over the panel from its footer bar.
+  const [isFieldOpen, setIsFieldOpen] = useState(false);
+  useEffect(() => {
+    if (!isFieldOpen) return;
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") setIsFieldOpen(false);
+    }
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [isFieldOpen]);
   const [yourSide, setYourSide] = useState<SideConditions>(
     saved?.yourSide ?? DEFAULT_SIDE_CONDITIONS,
   );
@@ -245,6 +257,24 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
     return <p className="text-sm text-zinc-500">{t.teamBuilder.calcPickPokemon}</p>;
   }
 
+  // The bar's one-line summary: what applies to both sides, then each side's own conditions
+  // under its Pokémon's name (e.g. "Doubles · Rain · Raichu: Helping Hand · Venusaur: Reflect").
+  const sideSummary = (name: string, conditions: SideConditions) => {
+    const labels = activeSideConditionLabels(conditions, text);
+    return labels.length > 0 && `${name}: ${labels.join(", ")}`;
+  };
+  const fieldSummary = [
+    doubles ? t.calc.doubles : t.calc.singles,
+    weather && t.calc.weathers[weather],
+    terrain && text.move(`${terrain} Terrain`),
+    fairyAura && text.ability("Fairy Aura"),
+    gravity && text.move("Gravity"),
+    sideSummary(text.species(pokemon.species), yourSide),
+    sideSummary(text.species(opponent.pokemon.species), theirSide),
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
   // Filed under your Pokémon: offensive when it's your move, defensive when it's theirs.
   const species = speciesIdentity(pokemon.species);
   const saveCalc: SaveCalcTarget = {
@@ -302,6 +332,7 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
           onBattleStateChange={(state) => setYourState({ slot, state })}
           ability={resolveFieldAbility(pokemon, true)}
           doubles={doubles}
+          hideHint
         />
         <MoveList
           title={t.teamBuilder.calcTheirMoves(text.species(opponent.pokemon.species))}
@@ -314,6 +345,7 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
           onBattleStateChange={setOpponentState}
           ability={resolveFieldAbility(opponent.pokemon, opponentMega)}
           doubles={doubles}
+          hideHint
         />
       </div>
 
@@ -392,79 +424,113 @@ export function BuilderCalculator({ team, pokemon, slot, onChange }: BuilderCalc
         />
       </section>
 
-      {/* The field: closed by default — the opponent and the numbers come first. */}
-      <details className="group flex flex-col gap-3 rounded-lg border border-zinc-200 p-3">
-        <summary className="flex cursor-pointer list-none items-center gap-1 text-sm font-medium text-zinc-700 hover:text-zinc-900">
+      {/* The field: a bar pinned to the panel's bottom (the panel body scrolls; -mx-4 -mb-4 undo its
+          padding, and -bottom-4 too: sticky counts from inside the padding, which left a 1rem gap below), its settings sliding up over the panel like a drawer — the opponent and the numbers
+          keep the room. */}
+      <div className="sticky -bottom-4 z-10 -mx-4 -mb-4">
+        {/* Dims the rest of the panel (the scrolling body clips it), and closes on a click. */}
+        <div
+          aria-hidden="true"
+          onClick={() => setIsFieldOpen(false)}
+          className={cn(
+            "absolute inset-x-0 bottom-full h-[100dvh] bg-black/20 transition-opacity duration-300 motion-reduce:transition-none",
+            isFieldOpen ? "opacity-100" : "pointer-events-none opacity-0",
+          )}
+        />
+        {/* Clips the settings while they slide down out of view. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-full overflow-hidden">
+          <div
+            id="builder-calc-field"
+            role="region"
+            aria-label={t.calc.field}
+            inert={!isFieldOpen}
+            className={cn(
+              "pointer-events-auto max-h-[calc(100dvh-var(--site-header-height,0px)-12rem)] overflow-y-auto rounded-t-xl border-t border-zinc-200 bg-raised shadow-[0_-8px_24px_rgb(0_0_0/0.08)] transition-[translate,visibility] duration-300 ease-out motion-reduce:transition-none",
+              isFieldOpen ? "visible translate-y-0" : "invisible translate-y-full",
+            )}
+          >
+            <div className="flex flex-col gap-3 p-4">
+              <div className="flex flex-wrap justify-center gap-1.5">
+                <TogglePill active={doubles} onClick={() => setDoubles(true)}>
+                  {t.calc.doubles}
+                </TogglePill>
+                <TogglePill active={!doubles} onClick={() => setDoubles(false)}>
+                  {t.calc.singles}
+                </TogglePill>
+              </div>
+              <div
+                role="group"
+                aria-label={t.calc.weather}
+                className="flex flex-wrap justify-center gap-1.5"
+              >
+                {WEATHER_OPTIONS.map((option) => (
+                  <TogglePill
+                    key={option}
+                    active={weather === option}
+                    onClick={() => setWeather(weather === option ? undefined : option)}
+                  >
+                    {t.calc.weathers[option]}
+                  </TogglePill>
+                ))}
+              </div>
+              <div
+                role="group"
+                aria-label={t.calc.terrain}
+                className="flex flex-wrap justify-center gap-1.5"
+              >
+                {TERRAIN_OPTIONS.map((option) => (
+                  <TogglePill
+                    key={option}
+                    active={terrain === option}
+                    onClick={() => setTerrain(terrain === option ? undefined : option)}
+                  >
+                    {t.calc.terrains[option]}
+                  </TogglePill>
+                ))}
+              </div>
+              <div className="flex flex-wrap justify-center gap-1.5">
+                <TogglePill active={fairyAura} onClick={() => setFairyAura(!fairyAura)}>
+                  {text.ability("Fairy Aura")}
+                </TogglePill>
+                <TogglePill active={gravity} onClick={() => setGravity(!gravity)}>
+                  {text.move("Gravity")}
+                </TogglePill>
+              </div>
+              <div className="grid grid-cols-2 gap-3 border-t border-zinc-200 pt-3">
+                <SideConditionsPanel
+                  title={t.calc.sideOf(text.species(pokemon.species))}
+                  conditions={yourSide}
+                  onToggle={(key) => setYourSide({ ...yourSide, [key]: !yourSide[key] })}
+                />
+                <SideConditionsPanel
+                  title={t.calc.sideOf(text.species(opponent.pokemon.species))}
+                  conditions={theirSide}
+                  onToggle={(key) => setTheirSide({ ...theirSide, [key]: !theirSide[key] })}
+                  align="right"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={() => setIsFieldOpen(!isFieldOpen)}
+          aria-expanded={isFieldOpen}
+          aria-controls="builder-calc-field"
+          className="relative flex w-full cursor-pointer items-center gap-1 border-t border-zinc-200 bg-raised px-4 py-2.5 text-sm font-medium text-zinc-700 hover:text-zinc-900"
+        >
+          {/* Up to open (the settings come from below), down to close. */}
           <Icon
             name={IconName.ExpandMore}
             size={18}
-            className="-rotate-90 transition-transform group-open:rotate-0"
+            className={cn("transition-transform", !isFieldOpen && "rotate-180")}
           />
           {t.calc.field}
-          <span className="truncate text-xs font-normal text-zinc-500">
-            {[
-              doubles ? t.calc.doubles : t.calc.singles,
-              weather && t.calc.weathers[weather],
-              terrain && text.move(`${terrain} Terrain`),
-            ]
-              .filter(Boolean)
-              .join(" · ")}
+          <span title={fieldSummary} className="truncate text-xs font-normal text-zinc-500">
+            {fieldSummary}
           </span>
-        </summary>
-        <div className="mt-3 flex flex-col gap-3">
-          <div className="flex flex-wrap gap-1.5">
-            <TogglePill active={doubles} onClick={() => setDoubles(true)}>
-              {t.calc.doubles}
-            </TogglePill>
-            <TogglePill active={!doubles} onClick={() => setDoubles(false)}>
-              {t.calc.singles}
-            </TogglePill>
-          </div>
-          <div role="group" aria-label={t.calc.weather} className="flex flex-wrap gap-1.5">
-            {WEATHER_OPTIONS.map((option) => (
-              <TogglePill
-                key={option}
-                active={weather === option}
-                onClick={() => setWeather(weather === option ? undefined : option)}
-              >
-                {t.calc.weathers[option]}
-              </TogglePill>
-            ))}
-          </div>
-          <div role="group" aria-label={t.calc.terrain} className="flex flex-wrap gap-1.5">
-            {TERRAIN_OPTIONS.map((option) => (
-              <TogglePill
-                key={option}
-                active={terrain === option}
-                onClick={() => setTerrain(terrain === option ? undefined : option)}
-              >
-                {t.calc.terrains[option]}
-              </TogglePill>
-            ))}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            <TogglePill active={fairyAura} onClick={() => setFairyAura(!fairyAura)}>
-              {text.ability("Fairy Aura")}
-            </TogglePill>
-            <TogglePill active={gravity} onClick={() => setGravity(!gravity)}>
-              {text.move("Gravity")}
-            </TogglePill>
-          </div>
-          <div className="grid grid-cols-2 gap-3 border-t border-zinc-200 pt-3">
-            <SideConditionsPanel
-              title={t.calc.sideOf(text.species(pokemon.species))}
-              conditions={yourSide}
-              onToggle={(key) => setYourSide({ ...yourSide, [key]: !yourSide[key] })}
-            />
-            <SideConditionsPanel
-              title={t.calc.sideOf(text.species(opponent.pokemon.species))}
-              conditions={theirSide}
-              onToggle={(key) => setTheirSide({ ...theirSide, [key]: !theirSide[key] })}
-              align="right"
-            />
-          </div>
-        </div>
-      </details>
+        </button>
+      </div>
     </div>
   );
 }

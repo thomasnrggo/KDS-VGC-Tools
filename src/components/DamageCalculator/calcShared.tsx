@@ -43,6 +43,7 @@ import { TypeIcon } from "../TypeIcon";
 import { IconName } from "@/enums";
 import type { DamageCalcOptions, DamageResult, MoveData, ParsedPokemon } from "@/types";
 import { useMessages, usePokemonText } from "@/hooks/useLanguage";
+import type { PokemonText } from "@/lib/i18n/pokemonNames";
 import type { Messages } from "@/lib/i18n/messages";
 import { cn } from "@/lib/utils";
 
@@ -365,12 +366,108 @@ export function ResultPanel({
     }
   }
 
+  // The card's pieces, laid out in a column (the calculator) or one row when compact (the Team
+  // Builder's panel: images, text, options).
+  const cardColors = result
+    ? "border-amber-300 bg-amber-50 dark:border-amber-800/70 dark:bg-amber-950/40"
+    : "border-zinc-200 bg-zinc-50";
+  const spriteSize = compact ? 32 : 48;
+  const versus = leftPokemon && rightPokemon && (
+    <>
+      <PokemonSprite species={leftPokemon.species} item={leftPokemon.item} size={spriteSize} />
+      <span className="text-xs font-semibold text-zinc-400 uppercase">vs</span>
+      <PokemonSprite species={rightPokemon.species} item={rightPokemon.item} size={spriteSize} />
+    </>
+  );
+  const resultLineText = result && (
+    <p className="text-sm text-zinc-900" title={t.calc.resultLineHint}>
+      {/* Bold where the decision is — the percentage and the KO chance; the raw
+          HP range stays plain. The words match the copied line exactly. */}
+      {calcLabel}: {result.rolls[0]}-{result.rolls[result.rolls.length - 1]}{" "}
+      <span className="font-semibold whitespace-nowrap">
+        ({result.minPercent} - {result.maxPercent}%)
+      </span>{" "}
+      -- <span className="font-semibold">{result.koChanceText}</span>
+    </p>
+  );
+  const recoilText = result && attacker && result.recoilMinPercent !== undefined && (
+    <p className="text-xs text-zinc-600" title={t.calc.recoilHint}>
+      {t.calc.recoilTo(text.species(attacker.species))}{" "}
+      {result.recoilMinPercent === result.recoilMaxPercent
+        ? `${result.recoilMinPercent}%`
+        : `${result.recoilMinPercent}% - ${result.recoilMaxPercent}%`}
+    </p>
+  );
+  const rollsText = result && (
+    <p className="min-w-0 flex-1 text-xs text-zinc-600" title={t.calc.rollsHint}>
+      {/* Just the rolls in parentheses, the way Showdown's calc shows them; the label stays for screen readers. */}
+      <span className="sr-only">{t.calc.rolls} </span>({result.rolls.join(", ")})
+    </p>
+  );
+  const actions = (
+    <>
+      <IconButton onClick={copyResultLine} aria-label={t.calc.copyCalc} title={t.calc.copyCalc}>
+        <Icon name={IconName.ContentCopy} size={16} />
+      </IconButton>
+      <IconButton
+        onClick={() => {
+          if ("onSave" in saveCalc && resultLine) saveCalc.onSave(resultLine);
+        }}
+        disabled={!("onSave" in saveCalc) || alreadySaved}
+        aria-label={alreadySaved ? t.calc.calcAlreadySaved : t.calc.saveCalc}
+        title={
+          !("onSave" in saveCalc)
+            ? saveCalc.disabledReason
+            : alreadySaved
+              ? t.calc.calcAlreadySaved
+              : t.calc.saveCalc
+        }
+      >
+        <Icon name={alreadySaved ? IconName.Check : IconName.BookmarkAdd} size={16} />
+      </IconButton>
+    </>
+  );
+  const message =
+    !selectedMove || !attacker || !defender ? (
+      <p className="text-sm text-zinc-500">{t.calc.pickMove}</p>
+    ) : (
+      !result && (
+        <p className="text-sm text-amber-600">
+          {t.calc.cantCalculate(text.move(selectedMove.move))}
+        </p>
+      )
+    );
+  const hasResult = !!(selectedMove && attacker && defender && result);
+
+  if (compact) {
+    return (
+      <div
+        className={cn(
+          "flex items-center gap-3 self-stretch rounded-lg border p-3",
+          cardColors,
+          className,
+        )}
+      >
+        {versus && <div className="flex shrink-0 items-center gap-1.5">{versus}</div>}
+        <div className="flex min-w-0 flex-1 flex-col gap-1">
+          {message}
+          {hasResult && (
+            <>
+              {resultLineText}
+              {recoilText}
+              {rollsText}
+            </>
+          )}
+        </div>
+        {hasResult && <div className="flex shrink-0 flex-col gap-1">{actions}</div>}
+      </div>
+    );
+  }
+
   return (
-    <div
-      className={cn("flex flex-col gap-1.5", compact ? "self-stretch" : "self-start", className)}
-    >
+    <div className={cn("flex flex-col gap-1.5 self-start", className)}>
       {/* Invisible spacer matching MoveList's heading block exactly, so the visible card below starts level with the top move row instead of the "MOVES" heading above it — only needed when they sit side by side. */}
-      <div className={cn("invisible hidden", !compact && "xl:block")} aria-hidden="true">
+      <div className="invisible hidden xl:block" aria-hidden="true">
         <h3 className="text-xs font-semibold tracking-wide uppercase">{t.calc.result}</h3>
         <p className="text-[11px]">{t.calc.clickMove}</p>
       </div>
@@ -378,96 +475,42 @@ export function ResultPanel({
           soft amber as the app's other callouts (Speed Tiers' highlighted rows, the regulation badge). */}
       <div
         className={cn(
-          "flex flex-col justify-center gap-2 rounded-lg border",
-          compact ? "p-3" : "p-3 sm:p-4",
-          result
-            ? "border-amber-300 bg-amber-50 dark:border-amber-800/70 dark:bg-amber-950/40"
-            : "border-zinc-200 bg-zinc-50",
+          "flex flex-col justify-center gap-2 rounded-lg border p-3 sm:p-4",
+          cardColors,
         )}
       >
         {/* Desktop only — on phones the side tabs above already show both Pokémon. */}
-        {leftPokemon && rightPokemon && (
-          <div className="hidden items-center justify-center gap-3 lg:flex">
-            <PokemonSprite
-              species={leftPokemon.species}
-              item={leftPokemon.item}
-              size={compact ? 36 : 48}
-            />
-            <span className="text-xs font-semibold text-zinc-400 uppercase">vs</span>
-            <PokemonSprite
-              species={rightPokemon.species}
-              item={rightPokemon.item}
-              size={compact ? 36 : 48}
-            />
-          </div>
-        )}
-        {!selectedMove || !attacker || !defender ? (
-          <p className="text-sm text-zinc-500">{t.calc.pickMove}</p>
-        ) : (
+        {versus && <div className="hidden items-center justify-center gap-3 lg:flex">{versus}</div>}
+        {message}
+        {hasResult && (
           <>
-            {result ? (
-              <>
-                <p className="text-sm text-zinc-900" title={t.calc.resultLineHint}>
-                  {/* Bold where the decision is — the percentage and the KO chance; the raw
-                      HP range stays plain. The words match the copied line exactly. */}
-                  {calcLabel}: {result.rolls[0]}-{result.rolls[result.rolls.length - 1]}{" "}
-                  <span className="font-semibold whitespace-nowrap">
-                    ({result.minPercent} - {result.maxPercent}%)
-                  </span>{" "}
-                  -- <span className="font-semibold">{result.koChanceText}</span>
-                </p>
-                {result.recoilMinPercent !== undefined && (
-                  <p className="text-xs text-zinc-600" title={t.calc.recoilHint}>
-                    {t.calc.recoilTo(text.species(attacker.species))}{" "}
-                    {result.recoilMinPercent === result.recoilMaxPercent
-                      ? `${result.recoilMinPercent}%`
-                      : `${result.recoilMinPercent}% - ${result.recoilMaxPercent}%`}
-                  </p>
-                )}
-                {/* The rolls (secondary) share a row with the copy/save buttons, so the calc line above
-                    gets the card's full width. */}
-                <div className="flex items-end gap-2">
-                  <p className="min-w-0 flex-1 text-xs text-zinc-600" title={t.calc.rollsHint}>
-                    {/* Just the rolls in parentheses, the way Showdown's calc shows them; the label stays for screen readers. */}
-                    <span className="sr-only">{t.calc.rolls} </span>({result.rolls.join(", ")})
-                  </p>
-                  <div className="flex shrink-0 gap-1">
-                    <IconButton
-                      onClick={copyResultLine}
-                      aria-label={t.calc.copyCalc}
-                      title={t.calc.copyCalc}
-                    >
-                      <Icon name={IconName.ContentCopy} size={16} />
-                    </IconButton>
-                    <IconButton
-                      onClick={() => {
-                        if ("onSave" in saveCalc && resultLine) saveCalc.onSave(resultLine);
-                      }}
-                      disabled={!("onSave" in saveCalc) || alreadySaved}
-                      aria-label={alreadySaved ? t.calc.calcAlreadySaved : t.calc.saveCalc}
-                      title={
-                        !("onSave" in saveCalc)
-                          ? saveCalc.disabledReason
-                          : alreadySaved
-                            ? t.calc.calcAlreadySaved
-                            : t.calc.saveCalc
-                      }
-                    >
-                      <Icon name={alreadySaved ? IconName.Check : IconName.BookmarkAdd} size={16} />
-                    </IconButton>
-                  </div>
-                </div>
-              </>
-            ) : (
-              <p className="text-sm text-amber-600">
-                {t.calc.cantCalculate(text.move(selectedMove.move))}
-              </p>
-            )}
+            {resultLineText}
+            {recoilText}
+            {/* The rolls (secondary) share a row with the copy/save buttons, so the calc line above
+                gets the card's full width. */}
+            <div className="flex items-end gap-2">
+              {rollsText}
+              <div className="flex shrink-0 gap-1">{actions}</div>
+            </div>
           </>
         )}
       </div>
     </div>
   );
+}
+
+/** A side's active conditions, named, in SideConditionsPanel's order — e.g. a summary of the field. */
+export function activeSideConditionLabels(conditions: SideConditions, text: PokemonText): string[] {
+  const labels: [keyof SideConditions, string][] = [
+    ["protect", text.move("Protect")],
+    ["helpingHand", text.move("Helping Hand")],
+    ["auroraVeil", text.move("Aurora Veil")],
+    ["reflect", text.move("Reflect")],
+    ["lightScreen", text.move("Light Screen")],
+    ["tailwind", text.move("Tailwind")],
+    ["friendGuard", text.ability("Friend Guard")],
+  ];
+  return labels.filter(([key]) => conditions[key]).map(([, label]) => label);
 }
 
 interface SideConditionsPanelProps {
@@ -587,6 +630,8 @@ interface MoveListProps {
   doubles: boolean;
   /** Rendered at the right of the header — the phone/tablet switch between both sides' moves. */
   switcher?: ReactNode;
+  /** Leaves out "click a move to see details" under the title — e.g. where the result card says it already. */
+  hideHint?: boolean;
   className?: string;
 }
 
@@ -606,6 +651,7 @@ export function MoveList({
   ability,
   doubles,
   switcher,
+  hideHint = false,
   className = "",
 }: MoveListProps) {
   const t = useMessages();
@@ -619,7 +665,7 @@ export function MoveList({
           <h3 className="truncate text-xs font-semibold tracking-wide text-zinc-500 uppercase">
             {title}
           </h3>
-          <p className="text-[11px] text-zinc-400">{t.calc.clickMove}</p>
+          {!hideHint && <p className="text-[11px] text-zinc-400">{t.calc.clickMove}</p>}
         </div>
         {switcher}
       </div>

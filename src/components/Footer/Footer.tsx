@@ -15,6 +15,8 @@ export function Footer() {
   const isCalc = pathname === "/damage-calc";
   // The admin portal has its own bar and menu — no site footer.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return null;
+  // Nor the Team Builder (a new team's, or a saved one's /teams/<id>/edit): it's a workspace.
+  if (pathname === "/team-builder" || /^\/teams\/[^/]+\/edit$/.test(pathname)) return null;
   return (
     <footer
       className={cn(

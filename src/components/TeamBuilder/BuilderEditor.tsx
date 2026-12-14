@@ -416,6 +416,39 @@ export function BuilderEditor({
     else search?.focus();
   }, [isSheetOpen, active]);
 
+  // Desktop: the results area (the list under the form) is as tall as the screen leaves it, so
+  // the page doesn't scroll — only the list does. Its room is the viewport less what's above it
+  // (from the page's top, so it holds however far the page is scrolled) and what's below it in
+  // the builder's column (the tips), and the page's bottom padding. Never under 12rem.
+  useEffect(() => {
+    const area = areaRef.current;
+    if (!area) return;
+    if (isPhone) {
+      area.style.maxHeight = "";
+      return;
+    }
+    const column = area.closest<HTMLElement>("[data-builder-column]");
+    if (!column) return;
+    const page = column.parentElement?.parentElement;
+    function fit() {
+      const areaRect = area!.getBoundingClientRect();
+      const below = column!.getBoundingClientRect().bottom - areaRect.bottom;
+      const pagePadding = page ? parseFloat(getComputedStyle(page).paddingBottom) || 0 : 0;
+      const top = areaRect.top + window.scrollY;
+      const room = window.innerHeight - top - below - pagePadding;
+      area!.style.maxHeight = `${Math.max(192, Math.floor(room))}px`;
+    }
+    fit();
+    // The column changes height with the form above (and the area itself, which leaves `room` as is).
+    const observer = new ResizeObserver(fit);
+    observer.observe(column);
+    window.addEventListener("resize", fit);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", fit);
+    };
+  }, [isPhone]);
+
   // Keeps the keyboard-highlighted row in view while arrowing through —
   // scrolling only the area (scrollIntoView would scroll the page too),
   // clear of the sticky group heading.
@@ -1094,7 +1127,7 @@ export function BuilderEditor({
   const fieldRow = "flex min-w-0 flex-col gap-0.5";
   const rowTitle = "text-[11px] font-medium text-zinc-500";
   const statsActive = active.kind === "stats";
-  // Its nickname, like Showdown's: a small box over the top of the sprite —
+  // Its nickname: a small box over the bottom of the sprite —
   // optional, so it stays out of the fields' way. Saved as typed (empty removes it).
   const nicknameField = (
     <input
@@ -1112,7 +1145,7 @@ export function BuilderEditor({
         if (!nickname.trim()) delete next.nickname;
         onChange(next);
       }}
-      className="absolute inset-x-1 top-1 z-10 h-6 rounded-md border border-zinc-300 bg-raised/90 px-1.5 text-xs text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-zinc-600 focus:bg-raised focus:ring-2 focus:ring-zinc-400 focus:outline-none disabled:hidden"
+      className="absolute inset-x-1 bottom-1 z-10 h-6 rounded-md border border-zinc-300 bg-raised/90 px-1.5 text-xs text-zinc-900 shadow-sm placeholder:text-zinc-400 focus:border-zinc-600 focus:bg-raised focus:ring-2 focus:ring-zinc-400 focus:outline-none disabled:hidden"
     />
   );
   const spriteBox = (
@@ -1128,23 +1161,23 @@ export function BuilderEditor({
           />
         )}
       </div>
-      {/* Phones: its types on the sprite's lower-left corner (the nickname is on top,
+      {/* Phones: its types on the sprite's upper-left corner (the nickname is at the bottom,
           Mega on the right), leaving its side to the fields. Desktop: beside it. */}
       {isPhone && types.length > 0 && (
-        <div className="absolute bottom-1 left-1 flex gap-1">
+        <div className="absolute top-1 left-1 flex gap-1">
           {types.map((type) => (
             <TypeIcon key={type} type={type} size={18} />
           ))}
         </div>
       )}
-      {/* The Mega toggle sits on the sprite's lower corner — it changes the sprite. */}
+      {/* The Mega toggle sits on the sprite's upper-right corner — it changes the sprite. */}
       {hasMegaForm && (
         <TogglePill
           active={mega}
           onClick={() => setMega(!mega)}
           title={t.teamBuilder.megaHint}
           className={cn(
-            "absolute right-1 bottom-1 px-2 py-0 text-[11px] font-semibold shadow-sm",
+            "absolute top-1 right-1 px-2 py-0 text-[11px] font-semibold shadow-sm",
             !mega && "bg-raised",
           )}
         >
@@ -1482,6 +1515,7 @@ export function BuilderEditor({
         ref={areaRef}
         className={cn(
           "relative flex flex-col rounded-lg border border-zinc-200 bg-raised",
+          // max-h-[60vh] until the effect above fits it to the screen.
           !isPhone && "max-h-[60vh] min-h-48 overflow-y-auto",
         )}
       >

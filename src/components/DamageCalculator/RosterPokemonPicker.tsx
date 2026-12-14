@@ -22,6 +22,7 @@ import { Textarea } from "../Textarea";
 import { cn } from "@/lib/utils";
 import { TypeSwitcher } from "./TypeSwitcher";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from "@/components/ui/drawer";
+import { ContextMenu } from "@base-ui/react/context-menu";
 import { SearchableSelect } from "../SearchableSelect";
 import { useIsPhone } from "@/hooks/useIsPhone";
 import { toast } from "../Toast";
@@ -191,8 +192,9 @@ interface RosterPokemonPickerProps {
   single?: boolean;
   /**
    * In a narrow panel (the Team Builder's calculator): no card of its own,
-   * the title shown on the actions row, the roster as a row on top and the
-   * moves two by two — so it fits beside the builder.
+   * the title shown on the actions row, the roster as a column on the editor's
+   * right (a row on top on phones; Copy and Remove in each tile's context menu) and the moves two by two — so it fits beside
+   * the builder.
    */
   compact?: boolean;
 }
@@ -859,8 +861,9 @@ export function RosterPokemonPicker({
         </Modal>
       )}
 
-      {/* The roster strip sits beside the editor; below lg it moves to MobileRosterBar, fixed to the bottom of the screen. */}
-      <div className={cn("flex flex-col gap-3", !compact && "sm:flex-row")}>
+      {/* The roster strip sits beside the editor (on its right when compact); below lg it moves to
+          MobileRosterBar, fixed to the bottom of the screen (compact: a row on top on phones). */}
+      <div className="flex flex-col gap-3 sm:flex-row">
         <div className="flex min-w-0 flex-1 flex-col gap-3">
           <div className="flex items-center gap-2">
             <PokemonSetPicker
@@ -1015,8 +1018,9 @@ export function RosterPokemonPicker({
 
         <div
           className={cn(
+            // Compact: a column on the editor's right, so the editor keeps the height (a row on top on phones).
             compact
-              ? "order-first flex flex-wrap items-center gap-2"
+              ? "order-first flex shrink-0 flex-wrap items-center gap-2 sm:order-none sm:flex-col sm:flex-nowrap sm:items-start sm:border-l sm:border-zinc-200 sm:pl-3"
               : "hidden shrink-0 flex-col gap-1.5 border-l border-zinc-200 pl-3 lg:flex",
             single && "hidden lg:hidden",
           )}
@@ -1025,40 +1029,78 @@ export function RosterPokemonPicker({
         >
           {sidebar.map((entry, index) => {
             const isSelected = selectedIndex === index;
+            const name = text.species(entry.pokemon.species);
+            const tileName = entry.pokemon.item
+              ? `${name} @ ${text.item(entry.pokemon.item)}`
+              : name;
+            // The badge sits outside the button so the tile's rounded clip doesn't cut it off.
+            const tile = (
+              <>
+                <button
+                  type="button"
+                  role="option"
+                  aria-selected={isSelected}
+                  title={compact ? `${tileName}\n${t.calcPanel.tileMenuHint}` : tileName}
+                  onClick={() => onSelectIndex(index)}
+                  className={cn(
+                    "relative block h-12 w-12 overflow-hidden rounded-lg border-2 bg-zinc-50 transition-colors",
+                    isSelected ? "border-zinc-600" : "border-zinc-300 hover:border-zinc-400",
+                  )}
+                >
+                  <span className="absolute inset-0.5">
+                    {/* The open entry follows the Mega toggle (no item = base form), like the rest of the calc's sprites. */}
+                    <PokemonSprite
+                      species={entry.pokemon.species}
+                      item={isSelected && !mega ? undefined : entry.pokemon.item}
+                      fill
+                    />
+                  </span>
+                </button>
+                {entry.pokemon.item && (
+                  <span className="pointer-events-none absolute -right-1 -bottom-1">
+                    <ItemIcon item={entry.pokemon.item} size={16} />
+                  </span>
+                )}
+              </>
+            );
+            // Compact: Copy and Remove are in a menu (right-click, or long-press on touch)
+            // instead of beside the tile, to keep the column narrow.
+            if (compact) {
+              return (
+                <ContextMenu.Root key={index}>
+                  <ContextMenu.Trigger className="relative shrink-0 select-none [-webkit-touch-callout:none]">
+                    {tile}
+                  </ContextMenu.Trigger>
+                  <ContextMenu.Portal>
+                    {/* Above dialogs and sheets (z-50), like the Select popups. */}
+                    <ContextMenu.Positioner className="z-60 outline-none">
+                      <ContextMenu.Popup
+                        aria-label={name}
+                        className="min-w-40 origin-(--transform-origin) rounded-xl border border-zinc-200 bg-raised p-1 shadow-lg transition-[scale,opacity] duration-100 ease-out outline-none data-ending-style:scale-95 data-ending-style:opacity-0 data-starting-style:scale-95 data-starting-style:opacity-0"
+                      >
+                        <ContextMenu.Item
+                          onClick={() => copyPokemonExportText(entry.pokemon)}
+                          className="flex min-h-11 cursor-default items-center gap-2 rounded-lg px-3 text-sm text-zinc-800 outline-none data-highlighted:bg-zinc-100 md:min-h-8"
+                        >
+                          <Icon name={IconName.ContentCopy} size={16} className="text-zinc-500" />
+                          {t.common.copy}
+                        </ContextMenu.Item>
+                        <ContextMenu.Item
+                          onClick={() => onRemovePokemon(index)}
+                          className="flex min-h-11 cursor-default items-center gap-2 rounded-lg px-3 text-sm text-red-600 outline-none data-highlighted:bg-red-50 md:min-h-8 dark:data-highlighted:bg-red-950"
+                        >
+                          <Icon name={IconName.Delete} size={16} />
+                          {t.common.remove}
+                        </ContextMenu.Item>
+                      </ContextMenu.Popup>
+                    </ContextMenu.Positioner>
+                  </ContextMenu.Portal>
+                </ContextMenu.Root>
+              );
+            }
             return (
               <div key={index} className="flex items-center gap-1">
-                {/* The badge sits outside the button so the tile's rounded clip doesn't cut it off. */}
-                <div className="relative shrink-0">
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={isSelected}
-                    title={
-                      entry.pokemon.item
-                        ? `${text.species(entry.pokemon.species)} @ ${text.item(entry.pokemon.item)}`
-                        : text.species(entry.pokemon.species)
-                    }
-                    onClick={() => onSelectIndex(index)}
-                    className={cn(
-                      "relative block h-12 w-12 overflow-hidden rounded-lg border-2 bg-zinc-50 transition-colors",
-                      isSelected ? "border-zinc-600" : "border-zinc-300 hover:border-zinc-400",
-                    )}
-                  >
-                    <span className="absolute inset-0.5">
-                      {/* The open entry follows the Mega toggle (no item = base form), like the rest of the calc's sprites. */}
-                      <PokemonSprite
-                        species={entry.pokemon.species}
-                        item={isSelected && !mega ? undefined : entry.pokemon.item}
-                        fill
-                      />
-                    </span>
-                  </button>
-                  {entry.pokemon.item && (
-                    <span className="pointer-events-none absolute -right-1 -bottom-1">
-                      <ItemIcon item={entry.pokemon.item} size={16} />
-                    </span>
-                  )}
-                </div>
+                <div className="relative shrink-0">{tile}</div>
                 <div className="flex shrink-0 flex-col gap-0.5">
                   <button
                     type="button"

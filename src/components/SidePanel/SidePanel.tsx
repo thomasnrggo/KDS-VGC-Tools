@@ -21,6 +21,12 @@ interface SidePanelProps {
  * growing from no width, pushing the content over instead of covering it
  * (place it as the last child of a `flex items-start` row); on phones, where
  * there's no room beside anything, it's a drawer filling the screen.
+ *
+ * On desktop it's always the visible height (the viewport below the sticky
+ * site header, less a 1.5rem gap above and below: the page container's
+ * `sm:p-6`, so the page doesn't scroll just for the panel) and pins just under that
+ * header, so its tabs never scroll away: only its content scrolls (the
+ * children should be a `min-h-0 flex-1 overflow-y-auto` box).
  */
 export function SidePanel({ open, onOpenChange, label, header, children }: SidePanelProps) {
   const isPhone = useIsPhone();
@@ -61,13 +67,13 @@ export function SidePanel({ open, onOpenChange, label, header, children }: SideP
         }
       }}
       className={cn(
-        "sticky top-4 shrink-0 overflow-hidden transition-[width,margin-left,opacity] duration-300 ease-out motion-reduce:transition-none",
+        "sticky top-[calc(var(--site-header-height,0px)+1.5rem)] shrink-0 overflow-hidden transition-[width,margin-left,opacity] duration-300 ease-out motion-reduce:transition-none",
         open
           ? "ml-4 w-[min(42rem,45vw)] opacity-100 starting:ml-0 starting:w-0 starting:opacity-0"
           : "ml-0 w-0 opacity-0",
       )}
     >
-      <div className="flex max-h-[calc(100dvh-2rem)] w-[min(42rem,45vw)] flex-col overflow-hidden rounded-lg border border-zinc-200 bg-raised">
+      <div className="flex h-[calc(100dvh-var(--site-header-height,0px)-3rem)] w-[min(42rem,45vw)] flex-col overflow-hidden rounded-lg border border-zinc-200 bg-raised">
         {header}
         {children}
       </div>

@@ -2018,6 +2018,7 @@ export const en = {
     sidebar: (side: string) => `${side} sidebar`,
     copyAsExport: (name: string) => `Copy ${name} as Showdown export text`,
     copyAsExportHint: "Copy as Showdown export text",
+    tileMenuHint: "Right-click or long-press: copy or remove",
     remove: (name: string) => `Remove ${name}`,
     addBlank: (side: string) => `Add a new Pokémon to ${side}`,
     choosePokemon: "Choose a Pokémon",
