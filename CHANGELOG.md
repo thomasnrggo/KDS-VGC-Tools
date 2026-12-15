@@ -10,6 +10,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.55 — 2026-12-15
+
+### Fixed
+
+- Damage Calculator's 2v2 mode (preview): Fake Out no longer stops a Pokémon it can't. It fails on
+  Ghost types (unless its user has Scrappy), in Psychic Terrain on grounded targets, and on Armor
+  Tail, Queenly Majesty or Dazzling holders and their partners (Mold Breaker ignores those), and the
+  turn says so. Inner Focus, Shield Dust and Covert Cloak take the damage but don't flinch.
+
 ## 0.3.54 — 2026-12-14
 
 ### Fixed

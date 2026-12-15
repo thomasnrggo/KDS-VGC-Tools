@@ -314,9 +314,14 @@ export function DoublesTurnPanel({
                         )
                         .join(", "),
                     )
-                  : event.kind === "flinched"
-                    ? d.flinched(name(event.side, event.index))
-                    : d.faintedFirst(name(event.side, event.index))}
+                  : event.kind === "fake-out-failed"
+                    ? d.fakeOutFailed(
+                        name(event.side, event.index),
+                        name(other(event.side), event.target),
+                      )
+                    : event.kind === "flinched"
+                      ? d.flinched(name(event.side, event.index))
+                      : d.faintedFirst(name(event.side, event.index))}
               </li>
             ))}
           </ol>

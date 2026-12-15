@@ -68,6 +68,81 @@ describe("simulateTurn", () => {
     expect(result.events).toContainEqual({ kind: "flinched", side: "yours", index: 0 });
   });
 
+  describe("Fake Out that doesn't stop its target", () => {
+    const farigiraf: ParsedPokemon = {
+      species: "Farigiraf",
+      ability: "Armor Tail",
+      nature: "Quiet",
+      evs: "32 HP / 32 SpA",
+      moves: ["Hyper Voice", "Psychic"],
+    };
+    const dragonite: ParsedPokemon = {
+      species: "Dragonite",
+      ability: "Inner Focus",
+      nature: "Adamant",
+      evs: "32 HP / 32 Atk",
+      moves: ["Dragon Claw"],
+    };
+    const plain: ParsedPokemon = { ...INCINEROAR, item: undefined };
+    const play = (
+      theirs: [ParsedPokemon, ParsedPokemon],
+      { user = SNEASLER, terrain }: { user?: ParsedPokemon; terrain?: "Psychic" } = {},
+    ) => {
+      const { events, hpLeft } = simulateTurn({
+        yours: [user, SWAMPERT],
+        theirs,
+        field: { terrain },
+        fakeOut: { yours: { user: 0, target: 0 } },
+      });
+      return {
+        hpLeft,
+        failed: events.some((event) => event.kind === "fake-out-failed"),
+        flinched: events.some((event) => event.kind === "flinched" && event.side === "theirs"),
+        damage: events.flatMap((event) =>
+          event.kind === "hit" && event.fakeOut ? [event.targets[0].percent] : [],
+        )[0],
+      };
+    };
+
+    it("fails on a Ghost type, unless its user has Scrappy", () => {
+      expect(play([GHOLDENGO, plain])).toMatchObject({ failed: true, flinched: false });
+      const scrappy = { ...SNEASLER, species: "Kangaskhan", item: undefined, ability: "Scrappy" };
+      expect(play([GHOLDENGO, plain], { user: scrappy })).toMatchObject({
+        failed: false,
+        flinched: true,
+      });
+    });
+
+    it("fails on an Armor Tail holder and its partner, but not for Mold Breaker", () => {
+      expect(play([farigiraf, plain])).toMatchObject({ failed: true, flinched: false });
+      expect(play([plain, farigiraf])).toMatchObject({ failed: true, flinched: false });
+      const tinkaton = {
+        ...SNEASLER,
+        species: "Tinkaton",
+        item: undefined,
+        ability: "Mold Breaker",
+      };
+      expect(play([farigiraf, plain], { user: tinkaton }).flinched).toBe(true);
+    });
+
+    it("fails in Psychic Terrain on a grounded target only", () => {
+      expect(play([plain, GHOLDENGO], { terrain: "Psychic" })).toMatchObject({
+        failed: true,
+        flinched: false,
+      });
+      const flying = { ...dragonite, ability: "Multiscale" };
+      expect(play([flying, GHOLDENGO], { terrain: "Psychic" }).flinched).toBe(true);
+    });
+
+    it("still does damage to Inner Focus and Covert Cloak, without the flinch", () => {
+      for (const target of [dragonite, { ...plain, item: "Covert Cloak" }]) {
+        const result = play([target, GHOLDENGO]);
+        expect(result).toMatchObject({ failed: false, flinched: false });
+        expect(result.damage).toBeGreaterThan(0);
+      }
+    });
+  });
+
   it("a spread move hits both of the other side", () => {
     const garchomp: ParsedPokemon = {
       species: "Garchomp",

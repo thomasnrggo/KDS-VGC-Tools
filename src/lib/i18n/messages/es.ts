@@ -1756,6 +1756,7 @@ export const es: Messages = {
       hitTarget: (target, percent, fainted) =>
         `${target} ${percent}${fainted ? " (debilitado)" : ""}`,
       flinched: (name) => `${name} retrocedió (Sorpresa)`,
+      fakeOutFailed: (user, target) => `Sorpresa de ${user} falla contra ${target}`,
       faintedFirst: (name) => `${name} se debilitó antes de moverse`,
       fainted: "debilitado",
       scope:

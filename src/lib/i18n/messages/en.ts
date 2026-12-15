@@ -1749,6 +1749,7 @@ export const en = {
       hitTarget: (target: string, percent: string, fainted: boolean) =>
         `${target} ${percent}${fainted ? " (fainted)" : ""}`,
       flinched: (name: string) => `${name} flinched (Fake Out)`,
+      fakeOutFailed: (user: string, target: string) => `${user}'s Fake Out fails on ${target}`,
       faintedFirst: (name: string) => `${name} fainted before moving`,
       fainted: "fainted",
       scope:

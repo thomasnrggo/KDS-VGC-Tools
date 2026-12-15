@@ -2,6 +2,7 @@ import movesData from "@/data/moves.json";
 import {
   calculateDamage,
   getMoveFlags,
+  isGrounded,
   resolveTypes,
   splitsInDoubles,
 } from "@/lib/damage/calculateDamage";
@@ -89,6 +90,8 @@ export type TurnEvent =
       targets: { index: 0 | 1; percent: number; fainted: boolean }[];
       fakeOut?: boolean;
     }
+  /** Its Fake Out did nothing to `target` (the other side's): a Ghost type, Psychic Terrain, Armor Tail, … */
+  | { kind: "fake-out-failed"; side: TurnSide; index: 0 | 1; target: 0 | 1 }
   | { kind: "flinched"; side: TurnSide; index: 0 | 1 }
   | { kind: "fainted-before-moving"; side: TurnSide; index: 0 | 1 };
 
@@ -174,6 +177,38 @@ function hitWith(
   };
 }
 
+/** Abilities that stop priority moves aimed at their holder or its partner. */
+const BLOCKS_PRIORITY = new Set(["Armor Tail", "Queenly Majesty", "Dazzling"]);
+/** Abilities whose holder doesn't flinch from Fake Out (it still takes the damage). */
+const NO_FLINCH = new Set(["Inner Focus", "Shield Dust"]);
+
+/**
+ * What stops `user`'s Fake Out on `target` besides the target's type:
+ * "fails" (nothing happens), "no-flinch" (damage only), or null. `partner` is
+ * the target's, if it's still standing.
+ */
+function fakeOutStoppedBy(
+  user: ParsedPokemon,
+  target: ParsedPokemon,
+  partner: ParsedPokemon | null,
+  field: TurnInput["field"],
+): "fails" | "no-flinch" | null {
+  const types = resolveTypes(target.species, target.item) ?? [];
+  if (
+    field?.terrain === "Psychic" &&
+    isGrounded(types, ability(target), target.item, field.gravity)
+  ) {
+    return "fails";
+  }
+  if (target.item === "Covert Cloak") return "no-flinch";
+  // Mold Breaker (Tinkaton) goes through the abilities.
+  if (ability(user) === "Mold Breaker") return null;
+  if ([target, partner].some((mon) => mon && BLOCKS_PRIORITY.has(ability(mon) ?? ""))) {
+    return "fails";
+  }
+  return NO_FLINCH.has(ability(target) ?? "") ? "no-flinch" : null;
+}
+
 /** `attacker`'s best hit on `defender` (most damage at the roll; Fake Out and recharge moves left out). */
 function bestHit(
   attacker: ParsedPokemon,
@@ -218,7 +253,8 @@ function autoFocus(fire: FocusFire[], speeds: [number, number], trickRoom: boole
  * your two's best hit on each of theirs and back (Intimidate on entry
  * counted, spread moves at ×0.75 on both), the four in move order (priority,
  * then Speed — reversed under Trick Room, doubled by a side's Tailwind), and
- * the turn played out: Fake Out first (its target doesn't move), then each
+ * the turn played out: Fake Out first (its target doesn't move, unless
+ * something stops it — see fakeOutStoppedBy), then each
  * Pokémon hits its side's focus — the other one when that's fainted —
  * a spread move hitting both; one fainted before its turn doesn't move.
  * Damage counts at the chosen roll. Protect, switching, redirection and
@@ -314,9 +350,21 @@ export function simulateTurn(input: TurnInput): TurnResult {
       const target = plan.target;
       if (hp[foe][target] <= 0) continue;
       const hit = hitWith(attacker, sides[foe][target], "Fake Out", stage[side][index], field);
-      const percent = hit ? atRoll(hit.minPercent, hit.maxPercent, roll) : 0;
+      const partner = target === 0 ? 1 : 0;
+      const stopped = fakeOutStoppedBy(
+        attacker,
+        sides[foe][target],
+        hp[foe][partner] > 0 ? sides[foe][partner] : null,
+        field,
+      );
+      // No damage: a Ghost type (Scrappy hits it, so it flinches).
+      if (!hit || hit.maxPercent <= 0 || stopped === "fails") {
+        events.push({ kind: "fake-out-failed", side, index, target });
+        continue;
+      }
+      const percent = atRoll(hit.minPercent, hit.maxPercent, roll);
       hp[foe][target] -= percent;
-      flinched.add(`${foe}${target}`);
+      if (stopped !== "no-flinch") flinched.add(`${foe}${target}`);
       events.push({
         kind: "hit",
         side,

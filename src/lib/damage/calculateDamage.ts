@@ -141,7 +141,7 @@ function typeEffectiveness(
 }
 
 /** Not affected by Electric/Grassy/Psychic Terrain's boost or Misty Terrain's protection, and immune to Ground moves — unless Gravity is active, which grounds everyone regardless of type/ability/item. */
-function isGrounded(
+export function isGrounded(
   types: string[],
   ability: string | undefined,
   item: string | undefined,
