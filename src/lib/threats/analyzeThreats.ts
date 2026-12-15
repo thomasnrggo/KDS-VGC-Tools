@@ -231,6 +231,9 @@ function bestHitAt(
     spa: clamp(boosts.spa ?? 0),
   };
   const noGuard = ability(attacker) === "No Guard" || ability(defender) === "No Guard";
+  // Either one's Fairy Aura boosts both sides' Fairy moves.
+  const fairyAura =
+    field.fairyAura || ability(attacker) === "Fairy Aura" || ability(defender) === "Fairy Aura";
   let best: (Hit & { stage: number }) | null = null;
   for (const move of attacker.moves ?? []) {
     const key = normalizeSpeciesKey(move);
@@ -239,6 +242,7 @@ function bestHitAt(
     if (/must recharge|cannot move next turn/i.test(data.shortDesc ?? "")) continue;
     const result = calculateDamage(attacker, defender, move, {
       ...field,
+      fairyAura,
       isDoublesFormat: true,
       attackerHitsMultipleTargets: !!data.isSpread,
       attackerStages: stages.atk || stages.spa ? stages : undefined,

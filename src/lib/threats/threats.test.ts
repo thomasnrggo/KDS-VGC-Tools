@@ -210,6 +210,30 @@ describe("bestHit", () => {
     expect(hit?.accuracy).toBe(1);
   });
 
+  it("boosts Fairy moves with Fairy Aura — the Mega's own, and the other side's against it", () => {
+    const [, floette, rillaboom] = TEAM;
+    const base = { ...floette, item: undefined };
+    const sylveon: ParsedPokemon = {
+      species: "Sylveon",
+      ability: "Pixilate",
+      evs: "32 HP / 32 SpA",
+      nature: "Modest",
+      moves: ["Moonblast"],
+    };
+    const own = bestHit(floette, rillaboom, {})!;
+    expect(own.minPercent).toBeCloseTo(
+      bestHit(floette, rillaboom, { fairyAura: true })!.minPercent,
+    );
+    const against = bestHit(sylveon, floette, {})!;
+    expect(against.maxPercent).toBeCloseTo(
+      bestHit(sylveon, floette, { fairyAura: true })!.maxPercent,
+    );
+    // No aura without the Mega: the base form's hits only grow when it's set.
+    expect(bestHit(sylveon, base, {})!.maxPercent).toBeLessThan(
+      bestHit(sylveon, base, { fairyAura: true })!.maxPercent,
+    );
+  });
+
   it("gives Grassy Glide priority only in Grassy Terrain", () => {
     const target: ParsedPokemon = { species: "Basculegion", moves: [] };
     const rillaboom = { ...TEAM[2], moves: ["Grassy Glide"] };

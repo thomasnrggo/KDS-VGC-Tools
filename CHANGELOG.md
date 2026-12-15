@@ -10,6 +10,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.54 — 2026-12-14
+
+### Fixed
+
+- Team analysis: Mega Floette's Fairy Aura now counts. Its Fairy moves (and Fairy moves used against
+  it) were calced without the ×1.33, so Threats, Meta matchups, watch-outs and suggested combinations
+  missed some of its KOs.
+
 ## 0.3.53 — 2026-12-13
 
 ### Added
