@@ -8,14 +8,22 @@
 //   npm run update:meta -- --fixtures --dry-run  offline, from src/lib/meta/__fixtures__
 //   npm run update:meta                          for real (needs FIREBASE_SERVICE_ACCOUNT)
 //
-// Options: --max-events N (default 4) caps how many new events one run fetches.
+// Options: --max-events N (default 4) caps how many new official events one run
+// fetches, --max-community N (default 40) how many new community ones;
+// --skip-official leaves pokedata.ovh alone (the daily runs, for the community events).
+//
+// --out <folder> saves a dry run's public documents there as JSON, to look at.
+//
+// Community tournaments (Limitless's public API — scripts/community-meta.mjs) are
+// kept apart: their own collection, and only in meta/{regulationId}:all, the
+// Metagame page's "All tournaments".
 //
 // pokedata.ovh is one person's site with no API terms, so this is deliberately
 // gentle: finished events only, each fetched once (a finished event never
 // changes), seconds apart, with a user agent saying who's asking. Only our own
 // aggregates are published, never their files or any player's name.
 
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -35,12 +43,10 @@ import { summaryNeedsRebuild } from "../src/lib/meta/excludedEvents.ts";
 import { MIN_JOIN } from "../src/lib/meta/metaImport.ts";
 import { aggregateArchetypes } from "../src/lib/archetypes/aggregateArchetypes.ts";
 import { DEFAULT_ARCHETYPE_SET } from "../src/lib/archetypes/defaultArchetypes.ts";
-import {
-  isFinished,
-  isVgcEvent,
-  parseEventIndex,
-  regulationForDate,
-} from "../src/lib/meta/pokedataIndex.ts";
+import { isFinished, isVgcEvent, parseEventIndex } from "../src/lib/meta/pokedataIndex.ts";
+import { regulationForEvent, regulationForTeams } from "../src/lib/meta/regulationPeriods.ts";
+import { metaAllId } from "../src/lib/meta/metaDocument.ts";
+import { fetchCommunityEvents, publishAllMeta } from "./community-meta.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FIXTURES = path.join(__dirname, "../src/lib/meta/__fixtures__");
@@ -60,6 +66,10 @@ const useFixtures = args.includes("--fixtures");
 const maxEvents = Number(args[args.indexOf("--max-events") + 1]) || 4;
 // Recompute every regulation's summary from the events already stored, even
 // with nothing new to fetch — after a change to what the summary holds.
+const skipOfficial = args.includes("--skip-official");
+const maxCommunity = args.includes("--max-community")
+  ? Number(args[args.indexOf("--max-community") + 1])
+  : 40;
 const rebuild = args.includes("--rebuild");
 const today = new Date().toISOString().slice(0, 10);
 
@@ -115,10 +125,18 @@ async function openStore() {
         written.set(`metaEvents/${id}`, data);
       },
       async eventsFor(regulationId) {
-        return [...written.values()].filter((event) => event.regulationId === regulationId);
+        return [...written.entries()]
+          .filter(([key]) => key.startsWith("metaEvents/"))
+          .map(([, event]) => event)
+          .filter((event) => event.regulationId === regulationId);
       },
       async regulationIds() {
-        return new Set([...written.values()].map((event) => event.regulationId).filter(Boolean));
+        return new Set(
+          [...written.entries()]
+            .filter(([key]) => key.startsWith("metaEvents/"))
+            .map(([, event]) => event.regulationId)
+            .filter(Boolean),
+        );
       },
       async excludedIds() {
         return new Set();
@@ -150,6 +168,27 @@ async function openStore() {
       },
       async saveTeamUsage(regulationId, slice, data) {
         written.set(`meta/${regulationId}/teamUsage/${slice}`, data);
+      },
+      async savedEvents() {
+        return [];
+      },
+      async moveEvent() {},
+      async communityEvents() {
+        return [...written.entries()]
+          .filter(([key]) => key.startsWith("metaCommunityEvents/"))
+          .map(([, { id, title, regulationId }]) => ({ id, title, regulationId }));
+      },
+      async saveCommunityEvent(id, data) {
+        written.set(`metaCommunityEvents/${id}`, data);
+      },
+      async communityEventsFor(regulationId) {
+        return [...written.entries()]
+          .filter(([key]) => key.startsWith("metaCommunityEvents/"))
+          .map(([, event]) => event)
+          .filter((event) => event.regulationId === regulationId);
+      },
+      async publishedAll() {
+        return null;
       },
       written,
     };
@@ -249,6 +288,42 @@ async function openStore() {
     async saveTeamUsage(regulationId, slice, data) {
       await db.collection("meta").doc(regulationId).collection("teamUsage").doc(slice).set(data);
     },
+    /** Every saved official event without its players. */
+    async savedEvents() {
+      const snap = await db
+        .collection("metaEvents")
+        .select("title", "startDate", "regulationId", "uploadedBy")
+        .get();
+      return snap.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
+    },
+    async eventPlayers(id) {
+      return (await db.collection("metaEvents").doc(id).get()).get("players") ?? [];
+    },
+    /** Files a saved event under another regulation; its summary under the old one goes. */
+    async moveEvent(id, from, to) {
+      await db.collection("metaEvents").doc(id).update({ regulationId: to });
+      if (from) await db.collection("meta").doc(from).collection("tournaments").doc(id).delete();
+    },
+    /** Every community event seen — skipped ones too, with no regulation — without its players. */
+    async communityEvents() {
+      const snap = await db.collection("metaCommunityEvents").select("title", "regulationId").get();
+      return snap.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
+    },
+    async saveCommunityEvent(id, data) {
+      await db.collection("metaCommunityEvents").doc(id).set(data);
+    },
+    async communityEventsFor(regulationId) {
+      const snap = await db
+        .collection("metaCommunityEvents")
+        .where("regulationId", "==", regulationId)
+        .get();
+      return snap.docs.map((doc) => doc.data());
+    },
+    /** The events the published "all tournaments" summary counts, or null without one. */
+    async publishedAll(regulationId) {
+      const snap = await db.collection("meta").doc(metaAllId(regulationId)).get();
+      return snap.get("all.tournaments")?.map(({ id, title }) => ({ id, title })) ?? null;
+    },
   };
 }
 
@@ -263,9 +338,8 @@ function finalistsOf(players) {
     .map(({ placing, record, team }) => ({ placing, record, team }));
 }
 
-async function main() {
-  const store = await openStore();
-
+/** Every event in pokedata.ovh's index. */
+async function listOfficialEvents() {
   const indexHtml = await source.index();
   const listed = parseEventIndex(indexHtml);
   // Nothing parsed means the page changed shape: stop rather than publish nothing,
@@ -282,8 +356,34 @@ async function main() {
     );
     throw new Error("No events found in the pokedata.ovh index");
   }
+  return listed;
+}
+
+async function main() {
+  const store = await openStore();
+
+  const listed = skipOfficial ? [] : await listOfficialEvents();
   const processed = await store.processedIds();
   const changedRegulations = new Set();
+
+  // Saved under another regulation than their title and date say (M-D's first
+  // events, filed under M-C before its dates were known): moved, and both
+  // rebuilt. Not uploads, whose regulation an admin picked.
+  for (const event of await store.savedEvents()) {
+    const expected = regulationForEvent(event.title, event.startDate);
+    if (event.uploadedBy || !expected || expected === event.regulationId) continue;
+    // Its teams have the last word (regulationForTeams), read only when there's a doubt.
+    const regulationId = regulationForTeams(
+      event.title,
+      event.startDate,
+      (await store.eventPlayers(event.id)).map((player) => player.team),
+    );
+    if (regulationId === event.regulationId) continue;
+    await store.moveEvent(event.id, event.regulationId, regulationId);
+    if (event.regulationId) changedRegulations.add(event.regulationId);
+    changedRegulations.add(regulationId);
+    console.log(`  ${event.title}: moved from ${event.regulationId} to ${regulationId}`);
+  }
 
   // Uploaded by hand: already parsed and anonymous (the browser did it), so
   // saved like a fetched event — under its pokedata.ovh id when it has one,
@@ -314,7 +414,7 @@ async function main() {
 
   const pending = listed
     .filter((event) => isVgcEvent(event) && isFinished(event, today))
-    .filter((event) => regulationForDate(event.startDate) && !processed.has(event.id))
+    .filter((event) => regulationForEvent(event.title, event.startDate) && !processed.has(event.id))
     // Newest first, so the current regulation fills in before older ones backfill.
     .sort((a, b) => b.startDate.localeCompare(a.startDate))
     .slice(0, maxEvents);
@@ -354,7 +454,11 @@ async function main() {
         );
         continue;
       }
-      const regulationId = regulationForDate(event.startDate);
+      const regulationId = regulationForTeams(
+        event.title,
+        event.startDate,
+        parsed.players.map((player) => player.team),
+      );
       await store.saveEvent(event.id, {
         id: event.id,
         title: event.title,
@@ -534,9 +638,32 @@ async function main() {
     );
   }
 
+  // After the official summaries, so a Limitless problem never costs those.
+  if (!useFixtures) {
+    try {
+      const changed = await fetchCommunityEvents({ store, today, max: maxCommunity, sleep });
+      await publishAllMeta({
+        store,
+        changed: new Set([...changed, ...changedRegulations]),
+        excluded,
+        titles,
+        finalistsOf,
+        rebuild,
+      });
+    } catch (error) {
+      console.error(`Community events: failed — ${error.message}`);
+      process.exitCode = 1;
+    }
+  }
+
   if (dryRun && store.written) {
     const meta = [...store.written.entries()].filter(([key]) => key.startsWith("meta/"));
+    const out = args.includes("--out") ? args[args.indexOf("--out") + 1] : null;
+    if (out) await mkdir(out, { recursive: true });
     for (const [key, value] of meta) {
+      if (out)
+        await writeFile(path.join(out, `${key.replaceAll("/", "_")}.json`), JSON.stringify(value));
+      if (key.includes("/teamUsage/")) continue;
       if (key.includes("/tournaments/")) {
         console.log(
           `(dry run) ${key}: ${(JSON.stringify(value).length / 1024).toFixed(0)} KB — ` +
@@ -554,6 +681,15 @@ async function main() {
         );
         continue;
       }
+      if (value.all) {
+        const { all } = value;
+        console.log(
+          `(dry run) ${key}: ${(JSON.stringify(value).length / 1024).toFixed(0)} KB — ` +
+            `${all.tournaments.length} tournament(s), ${all.teams} teams; ` +
+            `recent: ${all.recent.tournamentIds.length} tournament(s), ${all.recent.teams} teams`,
+        );
+        continue;
+      }
       const { official } = value;
       console.log(
         `(dry run) ${key}: ${(JSON.stringify(value).length / 1024).toFixed(0)} KB — ` +
@@ -568,7 +704,7 @@ async function main() {
 
 // Exit explicitly, so nothing left open (sockets, the Firestore client) keeps the run alive.
 main().then(
-  () => process.exit(0),
+  () => process.exit(process.exitCode ?? 0),
   (error) => {
     console.error(error);
     process.exit(1);

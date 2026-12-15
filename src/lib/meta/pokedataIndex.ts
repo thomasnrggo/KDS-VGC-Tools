@@ -95,22 +95,3 @@ export function isFinished(event: IndexedEvent, today: string): boolean {
   cutoff.setUTCDate(cutoff.getUTCDate() - 1);
   return event.endDate < cutoff.toISOString().slice(0, 10);
 }
-
-/**
- * When each regulation was in play — the app's registry (src/data/regulations)
- * doesn't carry dates. Newest first; `end` is exclusive, null while current.
- */
-export const REGULATION_PERIODS: { id: string; start: string; end: string | null }[] = [
-  { id: "regulation-m-c", start: "2026-09-09", end: null },
-  { id: "regulation-m-b", start: "2026-06-17", end: "2026-09-09" },
-  { id: "regulation-m-a", start: "2026-04-08", end: "2026-06-17" },
-];
-
-/** The regulation an event on this (start) date was played under, or null. */
-export function regulationForDate(date: string): string | null {
-  return (
-    REGULATION_PERIODS.find(
-      (period) => period.start <= date && (period.end === null || date < period.end),
-    )?.id ?? null
-  );
-}

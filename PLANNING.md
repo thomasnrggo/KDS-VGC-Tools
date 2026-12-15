@@ -2793,10 +2793,30 @@ megaStoneItemsForSpecies)` → `SpeedTierRow[]`) is the only new computation —
        apart, an honest user agent naming the app; **only our own aggregates leave the job —
        never their files, never player names**; and we stop if the owner objects. Keep trying
        to contact them.
-    2. **Online tournaments, 100+ players** — the Limitless public API
-       (`play.limitlesstcg.com/api`, no key): current regulation, 100+ players, team lists
+    2. **Online tournaments, 50+ players** (100+ in the first plan) — the Limitless public API
+       (`play.limitlesstcg.com/api`, no key): current regulation, 50+ players, team lists
        required, Bo3. Fresher and larger, community-run. ~30 such events in Reg M-C's first 7
        weeks (~4,200 players).
+       **Built 2026-12-15** (`scripts/community-meta.mjs`, `src/lib/meta/limitless.ts`):
+       - **What counts**, the owner's rule: 50+ players and best-of-three in every phase (a Bo1
+         Swiss is out, whatever its top cut), with team lists.
+       - **Kept apart from official events**, the owner's ask: their own private collection
+         (`metaCommunityEvents/{id}`), and counted only in `meta/{regulationId}:all`
+         (`MetaAllDocument`), which the Metagame page loads when "All tournaments" is picked.
+         Everything else (team analysis, Speed, calculator sets) reads official events only. Later:
+         compare how the two fields differ.
+       - The API's `format` isn't used: it has no M-D, and M-D events come as "CUSTOM" or "M-C".
+         The regulation is the one the title names, else the one in play on its date, for official
+         events too (`src/lib/meta/regulationPeriods.ts`). A date alone can be wrong in a
+         regulation's first days (Las Vegas, 2026-12-04, was M-C: none of 984 teams had an M-D
+         newcomer), so an event by date where under 5% of teams use one counts for the regulation
+         before (`regulationForTeams`; a new regulation needs its dates and `debuts` there).
+       - "Recent" is the last 14 days, not 4 events (several are played a day). No per-event
+         histories, so no trends in that view. Many players have no placing: they're ranked after
+         the placed ones, by record. Pairings nobody won (`-1`, 6–15% of them) weren't played and
+         don't count in win rates.
+       - Rate limit: 50 requests per 5 minutes without a key; 3 per event, 6.5 seconds apart, 40
+         new events a run. Runs daily; pokedata.ovh is still asked only on Mondays.
     3. **Ladder** — Smogon's monthly usage files
        (`smogon.com/stats/{month}/chaos/gen9championsvgc2026regmcbo3-1760.json`): the only source
        with **Stat Point spreads** (team sheets don't show them), plus checks and counters.

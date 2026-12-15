@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import Link from "next/link";
 import { resolveTypes } from "@/lib/damage/calculateDamage";
 import { REGULATIONS } from "@/data/regulations";
-import { useMeta, useMetaTournament } from "@/hooks/useMeta";
+import { useMeta, useMetaAll, useMetaTournament } from "@/hooks/useMeta";
 import { useLanguageSettings, useMessages, usePokemonText } from "@/hooks/useLanguage";
 import { foldForSearch } from "@/lib/pokemonMatchesQuery";
 import { cn } from "@/lib/utils";
@@ -12,9 +12,11 @@ import type { MetaCombo, MetaPokemon } from "@/lib/meta/aggregateMeta";
 import { speciesNamesMegaForm, stripMegaSuffix } from "@/lib/species/megaForm";
 import { speciesLabel } from "@/lib/species/speciesLabel";
 import {
+  RECENT_DAYS,
   shortTournamentName,
   type MetaDocument,
   type MetaFinalist,
+  type MetaSource,
   type MetaTournament,
 } from "@/lib/meta/metaDocument";
 import { useMetaSpreads } from "@/hooks/useMetaSpreads";
@@ -33,7 +35,7 @@ import {
   CardTrend,
   CoreSize,
   MIN_ROUNDS,
-  ROW_GRID,
+  rowGrid,
   Scope,
   Sort,
   TYPES,
@@ -58,8 +60,8 @@ const TAB_CLASS = (active: boolean) =>
 const HINTED = "cursor-help underline decoration-dotted decoration-zinc-400 underline-offset-2";
 
 /**
- * The Metagame page: what official tournaments are bringing in a
- * regulation, from the metagame job's summaries (useMeta, and
+ * The Metagame page: what tournaments are bringing in a regulation —
+ * official ones, or community ones too (useMetaAll) — from the metagame job's summaries (useMeta, and
  * useMetaTournament for one event). Which events — the newest few, the whole
  * regulation, or one tournament — then five views: an overview (the top 20
  * and the top cores, each opening its details), every Pokémon (a Mega apart
@@ -98,17 +100,29 @@ export function MetagameSection({
   const query = url.get("q") ?? "";
   // The overview's Pokémon dialog (its species).
   const detailSpecies = url.get("pokemon");
-  const { meta: ownMeta, isLoading: isOwnLoading } = useMeta(regulationId, initialMeta);
+  // Official events only, or community ones (Limitless) too — loaded only when
+  // picked. Until the job has written those, "all" is the official ones.
+  const source: MetaSource = url.get("source") === "all" ? "all" : "official";
+  const { meta: ownMeta, isLoading: isOwnOfficialLoading } = useMeta(regulationId, initialMeta);
+  const { metaAll, isLoading: isAllLoading } = useMetaAll(
+    source === "all" ? regulationId : undefined,
+  );
+  const isOwnLoading =
+    source === "all" ? !metaAll && (isAllLoading || isOwnOfficialLoading) : isOwnOfficialLoading;
   // A regulation with no official data yet (a new one) shows the one before
   // it instead, under a banner saying so.
   const previousRegulation =
     REGULATIONS[REGULATIONS.findIndex((regulation) => regulation.id === regulationId) + 1];
-  const needsFallback = !isOwnLoading && !ownMeta?.official && !!previousRegulation;
+  const needsFallback = !isOwnLoading && !metaAll && !ownMeta?.official && !!previousRegulation;
   const { meta: fallbackMeta, isLoading: isFallbackLoading } = useMeta(
     needsFallback ? previousRegulation.id : undefined,
   );
   const showingFallback = needsFallback && !!fallbackMeta?.official;
-  const meta = showingFallback ? fallbackMeta : ownMeta;
+  const official = (showingFallback ? fallbackMeta : ownMeta)?.official;
+  /** What's shown: official events, or every one. */
+  const data = metaAll?.all ?? official;
+  const showingAll = !!metaAll;
+  const updatedAt = (metaAll ?? (showingFallback ? fallbackMeta : ownMeta))?.updatedAt;
   const isLoading = isOwnLoading || (needsFallback && isFallbackLoading);
   /** The regulation whose data is shown. */
   const dataRegulationId = showingFallback ? previousRegulation.id : regulationId;
@@ -136,6 +150,10 @@ export function MetagameSection({
     // As typed (spaces too), so the field keeps what's in it.
     setUrl({ q: value.trim() ? value : null });
   }
+  function setSource(value: MetaSource) {
+    setUrl({ source: value === "official" ? null : value, events: null });
+    if (value === "all" && (sort === "rising" || sort === "falling")) setSort("usage");
+  }
   function setScope(value: Scope) {
     setUrl({ events: value === "recent" ? null : value });
   }
@@ -159,8 +177,7 @@ export function MetagameSection({
     finalist: MetaFinalist;
   } | null>(null);
 
-  const official = meta?.official;
-  const tournaments = official?.tournaments ?? [];
+  const tournaments = data?.tournaments ?? [];
   const tournamentScope = tournaments.find((event) => event.id === scope) ?? null;
   const { tournamentMeta, isLoading: isTournamentLoading } = useMetaTournament(
     dataRegulationId,
@@ -169,23 +186,24 @@ export function MetagameSection({
   // The recent slice when the document has one (older documents don't).
   const slice = tournamentScope
     ? tournamentMeta
-    : scope === "recent" && official?.recent
-      ? official.recent
-      : official;
-  const recentIds = new Set(
-    official?.recent?.tournamentIds ?? tournaments.map((event) => event.id),
-  );
+    : scope === "recent" && data?.recent
+      ? data.recent
+      : data;
+  // Only official events carry per-event histories: there are too many others to compare.
+  const hasTrends = !showingAll;
+  const recentIds = new Set(data?.recent?.tournamentIds ?? tournaments.map((event) => event.id));
   // The events the page is showing, newest first — for their winning teams.
   const scopeEvents = (
     tournamentScope
-      ? [tournamentScope]
-      : scope === "recent" && official?.recent
+      ? // The whole list keeps only recent events' finalists; its own document always has them.
+        [tournamentMeta?.tournament ?? tournamentScope]
+      : scope === "recent" && data?.recent
         ? tournaments.filter((event) => recentIds.has(event.id))
         : tournaments
   ).toReversed();
   // Per-event histories live on the whole regulation's list.
   const historyBySpecies = new Map(
-    (official?.pokemon ?? []).map((mon) => [mon.species, mon.history ?? []]),
+    (data?.pokemon ?? []).map((mon) => [mon.species, mon.history ?? []]),
   );
   // The overview cards' arrows: the event in view (the newest, unless one is
   // picked) against the one before it.
@@ -248,7 +266,13 @@ export function MetagameSection({
       ? matching
       : [...matching].sort((a, b) => (sortValue(b) ?? -Infinity) - (sortValue(a) ?? -Infinity));
   const latestEvent = tournaments.at(-1);
-  const previousEvent = tournaments.at(-2);
+  const previousEvent = hasTrends ? tournaments.at(-2) : undefined;
+  /** An event's name in the select: cut short (organizers' run long), official ones marked among the rest. */
+  const eventLabel = (event: MetaTournament) => {
+    const name = shortTournamentName(event.title);
+    const short = name.length > 42 ? `${name.slice(0, 40).trimEnd()}…` : name;
+    return showingAll && !event.community ? `${short} (${t.metagame.sourceOfficial})` : short;
+  };
   const combos = slice?.combos;
   /** A teammate (a plain species) as the list has it: its most-used form, a Mega apart. */
   const formOf = (species: string) =>
@@ -256,13 +280,15 @@ export function MetagameSection({
   // What the usage figures cover, briefly: "last 4 events", "Gdansk"…
   const scopeShort = tournamentScope
     ? shortTournamentName(tournamentScope.title)
-    : scope === "recent" && official?.recent
-      ? t.metagame.scopeShortRecent(official.recent.tournamentIds.length)
+    : scope === "recent" && data?.recent
+      ? showingAll
+        ? t.metagame.scopeShortRecentDays(RECENT_DAYS)
+        : t.metagame.scopeShortRecent(data.recent.tournamentIds.length)
       : t.metagame.scopeShortAll;
   const eventCount = tournamentScope
     ? 1
-    : scope === "recent" && official?.recent
-      ? official.recent.tournamentIds.length
+    : scope === "recent" && data?.recent
+      ? data.recent.tournamentIds.length
       : tournaments.length;
 
   return (
@@ -285,9 +311,9 @@ export function MetagameSection({
         )}
       </div>
 
-      {isLoading && !official ? (
+      {isLoading && !data ? (
         <LoadingState />
-      ) : !official ? (
+      ) : !data ? (
         <p className="rounded-lg border border-dashed border-zinc-300 bg-zinc-50 px-4 py-10 text-center text-sm text-zinc-600">
           {t.metagame.noData}
         </p>
@@ -314,21 +340,37 @@ export function MetagameSection({
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div className="flex flex-wrap items-center gap-2">
               <Select
-                value={tournamentScope ? tournamentScope.id : official.recent ? "recent" : "all"}
+                value={source}
+                onChange={(value) => {
+                  setSource(value as MetaSource);
+                  setOpenSpecies(null);
+                }}
+                ariaLabel={t.metagame.sourceLabel}
+                title={t.metagame.sourceHint}
+                className="px-3.5 py-1.5 text-sm"
+                options={[
+                  { value: "official", label: t.metagame.sourceOfficial },
+                  { value: "all", label: t.metagame.sourceAll },
+                ]}
+              />
+              <Select
+                value={tournamentScope ? tournamentScope.id : data.recent ? "recent" : "all"}
                 onChange={(value) => setScope(value)}
                 ariaLabel={t.metagame.scopeLabel}
                 title={t.metagame.scopeHint}
-                className="px-3.5 py-1.5 text-sm"
+                className="max-w-64 px-3.5 py-1.5 text-sm"
                 options={[
-                  official.recent
+                  data.recent
                     ? {
                         value: "recent",
-                        label: t.metagame.scopeRecent(official.recent.tournamentIds.length),
+                        label: showingAll
+                          ? t.metagame.scopeRecentDays(RECENT_DAYS)
+                          : t.metagame.scopeRecent(data.recent.tournamentIds.length),
                       }
                     : { value: "all", label: t.metagame.scopeAll },
                   ...[...tournaments].reverse().map((tournament) => ({
                     value: tournament.id,
-                    label: `${shortTournamentName(tournament.title)} · ${new Date(
+                    label: `${eventLabel(tournament)} · ${new Date(
                       tournament.startDate,
                     ).toLocaleDateString(appLanguage, {
                       month: "short",
@@ -419,26 +461,42 @@ export function MetagameSection({
               <span className="font-medium text-zinc-800">
                 {tournamentScope
                   ? tournamentScope.title
-                  : t.metagame.basedOn(eventCount, slice?.teams ?? official.teams)}
+                  : (showingAll ? t.metagame.basedOnAll : t.metagame.basedOn)(
+                      eventCount,
+                      slice?.teams ?? data.teams,
+                    )}
               </span>
               {tournamentScope && ` · ${t.metagame.teamsCount(tournamentScope.teams)}`}
               {/* How fresh: the newest event in it, when it was updated, and when next. */}
               {!tournamentScope &&
                 latestEvent &&
                 ` · ${t.metagame.through(
-                  shortTournamentName(latestEvent.title),
+                  eventLabel(latestEvent),
                   eventDate(latestEvent, appLanguage),
                 )}`}
               {" · "}
               {t.metagame.updated(
-                new Date(meta.updatedAt).toLocaleDateString(appLanguage, {
+                new Date(updatedAt!).toLocaleDateString(appLanguage, {
                   month: "short",
                   day: "numeric",
                   // The same day on the server as in the browser.
                   timeZone: "UTC",
                 }),
               )}
-              {` · ${t.metagame.weekly}`}
+              {` · ${showingAll ? t.metagame.daily : t.metagame.weekly}`}
+              {showingAll && (
+                <>
+                  {" · "}
+                  <a
+                    href="https://play.limitlesstcg.com/tournaments/completed?game=VGC"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline underline-offset-2 hover:text-zinc-900"
+                  >
+                    {t.metagame.communitySource}
+                  </a>
+                </>
+              )}
             </p>
           </div>
 
@@ -457,7 +515,7 @@ export function MetagameSection({
               trendOf={cardTrend}
               usageLegend={t.metagame.usageOf(scopeShort)}
               trendLegend={
-                trendIndex >= 1
+                hasTrends && trendIndex >= 1
                   ? t.metagame.trendLegend(
                       shortTournamentName(tournaments[trendIndex].title),
                       shortTournamentName(tournaments[trendIndex - 1].title),
@@ -504,7 +562,7 @@ export function MetagameSection({
               <div className="flex flex-col overflow-hidden rounded-lg border border-zinc-200">
                 <div
                   className={cn(
-                    ROW_GRID,
+                    rowGrid(hasTrends),
                     "bg-zinc-100 py-2 text-[10px] font-semibold tracking-wide text-zinc-500 uppercase",
                   )}
                 >
@@ -520,9 +578,11 @@ export function MetagameSection({
                   >
                     {t.metagame.top}
                   </span>
-                  <span title={t.metagame.latestColumnHint} className={cn("text-right", HINTED)}>
-                    {t.metagame.latest}
-                  </span>
+                  {hasTrends && (
+                    <span title={t.metagame.latestColumnHint} className={cn("text-right", HINTED)}>
+                      {t.metagame.latest}
+                    </span>
+                  )}
                   <span title={t.metagame.winRateColumnHint} className={cn("text-right", HINTED)}>
                     {t.metagame.winRate}
                   </span>
@@ -533,6 +593,7 @@ export function MetagameSection({
                       key={mon.species}
                       mon={mon}
                       rank={rank}
+                      hasTrends={hasTrends}
                       trend={trendOf(mon.species)}
                       latestEvent={latestEvent}
                       previousEvent={previousEvent}
@@ -565,6 +626,7 @@ export function MetagameSection({
                 <PokemonDetailModal
                   mon={slice!.pokemon[index]}
                   rank={index + 1}
+                  hasTrends={hasTrends}
                   trend={trendOf(detailSpecies)}
                   history={historyBySpecies.get(detailSpecies) ?? []}
                   tournaments={tournaments}

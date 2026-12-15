@@ -1,11 +1,13 @@
 # The metagame job — see scripts/update-meta.mjs and PLANNING.md's "Metagame data".
-# Weekly, plus a manual "Run workflow" button (with a dry-run option) in the Actions tab.
+# Official events weekly, community ones (Limitless) daily, plus a manual "Run workflow" button (with a dry-run option) in the Actions tab.
 name: Update metagame data
 
 on:
   schedule:
     # Mondays 06:00 UTC: after the weekend's events have finished.
     - cron: "0 6 * * 1"
+    # The other days: community tournaments only, leaving pokedata.ovh alone.
+    - cron: "0 6 * * 0,2-6"
   workflow_dispatch:
     inputs:
       dry_run:
@@ -16,6 +18,10 @@ on:
         description: "Most new events to fetch in this run"
         type: number
         default: 4
+      max_community:
+        description: "Most new community events (Limitless) to fetch in this run"
+        type: number
+        default: 40
       rebuild:
         description: "Also recompute every summary from the events already saved"
         type: boolean
@@ -44,5 +50,7 @@ jobs:
         run: >
           npm run update:meta --
           --max-events ${{ inputs.max_events || 4 }}
+          --max-community ${{ inputs.max_community || 40 }}
+          ${{ github.event.schedule == '0 6 * * 0,2-6' && '--skip-official' || '' }}
           ${{ (github.event_name == 'workflow_dispatch' && inputs.dry_run) && '--dry-run' || '' }}
           ${{ (github.event_name == 'workflow_dispatch' && inputs.rebuild) && '--rebuild' || '' }}

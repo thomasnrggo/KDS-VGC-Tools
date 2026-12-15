@@ -10,6 +10,21 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.56 — 2026-12-15
+
+### Added
+
+- Metagame: choose **Official** or **All tournaments**. All adds community tournaments from Limitless
+  (50+ players, team lists, best-of-three), refreshed daily and shown over the last 14 days. Official
+  stays the default, and the only source for the team analysis. Admin → Meta events lists them too, to
+  exclude or rename one.
+
+### Fixed
+
+- Metagame: Regulation M-D has its dates, so its events no longer count as M-C. An event goes by the
+  regulation its title names, else by its date. If none of its teams use a Pokémon new in M-D, it
+  counts for M-C (Las Vegas, December 4-6, was still played under M-C).
+
 ## 0.3.55 — 2026-12-15
 
 ### Fixed

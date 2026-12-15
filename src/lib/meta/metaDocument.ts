@@ -4,6 +4,15 @@ import type { MetaCombos, MetaPokemon, TeamUsageSlice } from "./aggregateMeta";
 /** How many of the newest events make up the "recent" metagame. */
 export const RECENT_EVENTS = 4;
 
+/**
+ * "Recent" when community events count too: by days, counted back from the
+ * newest event — there are several a day, so the newest 4 would be one evening.
+ */
+export const RECENT_DAYS = 14;
+
+/** Which events the Metagame page counts: official ones only, or community ones too. */
+export type MetaSource = "official" | "all";
+
 export interface MetaSlice {
   teams: number;
   /** Teams in the top 32 of their event. */
@@ -41,6 +50,32 @@ export interface MetaDocument {
   };
 }
 
+/**
+ * `meta/{regulationId}:all` — official and community tournaments together,
+ * for the Metagame page's "All tournaments". Its own document, so everything
+ * else (the team analysis, the calculator's sets…) stays on official events
+ * and nobody downloads it without asking for it. No per-event histories: too
+ * many events to chart, and to fit in one document.
+ */
+export interface MetaAllDocument {
+  regulationId: string;
+  updatedAt: string;
+  all: {
+    /** Oldest first. Only the recent ones carry their finalists (each one's own document has them). */
+    tournaments: MetaTournament[];
+    /** The whole regulation (teams, topTeams, pokemon — each with an empty `history`). */
+    teams: number;
+    topTeams: number;
+    pokemon: MetaPokemon[];
+    combos?: MetaCombos;
+    /** The last RECENT_DAYS days. */
+    recent: MetaSlice & { tournamentIds: string[] };
+  };
+}
+
+/** A regulation's MetaAllDocument id in `meta`. (Regulation ids never have a colon.) */
+export const metaAllId = (regulationId: string) => `${regulationId}:all`;
+
 /** `meta/{regulationId}/tournaments/{id}` — one event on its own, for the page's tournament chips. */
 export interface MetaTournamentDocument extends MetaSlice {
   regulationId: string;
@@ -55,6 +90,8 @@ export interface MetaTournament {
   startDate: string;
   endDate: string;
   teams: number;
+  /** A community tournament (from Limitless) — absent for an official one. */
+  community?: boolean;
   /** The winner and the runner-up, when their team sheets matched — absent in documents written before they existed. */
   finalists?: MetaFinalist[];
 }

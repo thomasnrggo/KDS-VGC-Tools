@@ -3,6 +3,7 @@
 import movesData from "@/data/moves.json";
 import typeChart from "@/data/typeChart.json";
 import { type MetaFinalist, type MetaTournament } from "@/lib/meta/metaDocument";
+import { cn } from "@/lib/utils";
 import type { MoveData } from "@/types/damage";
 
 export const MOVES = movesData as unknown as Record<string, MoveData>;
@@ -11,6 +12,8 @@ export function percent(share: number, digits = 0): string {
   return `${(share * 100).toFixed(digits)}%`;
 }
 
+/** How many events' winners the overview shows: the largest, when there are more. */
+export const OVERVIEW_WINNERS = 8;
 /** At least this much more (or less) common in the top 32 than overall gets an arrow. */
 export const TOP_DIFFERENCE = 0.05;
 /** Fewer rounds than this and a win rate is mostly noise — shown faded. */
@@ -81,7 +84,14 @@ export function eventDate(event: MetaTournament, language: string): string {
 /**
  * Rank · sprite · name · usage · top 32 (from sm) · latest · win rate. From
  * sm the numbers sit right after the name (a fixed width), and a last empty
- * column takes the rest — read across without a jump over the page.
+ * column takes the rest — read across without a jump over the page. Without
+ * trends (community events), the latest column goes.
  */
-export const ROW_GRID =
-  "grid grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_3.5rem_3.75rem_3rem] items-center gap-x-2 px-3 sm:grid-cols-[2rem_2.25rem_13rem_8rem_5rem_5.5rem_5rem_minmax(0,1fr)] sm:gap-x-3";
+export function rowGrid(hasTrends: boolean): string {
+  return cn(
+    "grid items-center gap-x-2 px-3 sm:gap-x-3",
+    hasTrends
+      ? "grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_3.5rem_3.75rem_3rem] sm:grid-cols-[2rem_2.25rem_13rem_8rem_5rem_5.5rem_5rem_minmax(0,1fr)]"
+      : "grid-cols-[1.25rem_2.5rem_minmax(0,1fr)_3.5rem_3rem] sm:grid-cols-[2rem_2.25rem_13rem_8rem_5rem_5rem_minmax(0,1fr)]",
+  );
+}

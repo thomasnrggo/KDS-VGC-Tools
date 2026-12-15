@@ -42,6 +42,7 @@ import { MetaDetails } from "./MetaTable";
 export function PokemonDetailModal({
   mon,
   rank,
+  hasTrends,
   trend,
   history,
   tournaments,
@@ -54,6 +55,8 @@ export function PokemonDetailModal({
 }: {
   mon: MetaPokemon;
   rank: number;
+  /** Whether to show the latest event's figure. */
+  hasTrends: boolean;
   trend: Trend | null;
   history: MetaPokemon["history"];
   tournaments: MetaTournament[];
@@ -97,37 +100,39 @@ export function PokemonDetailModal({
             caption={t.metagame.ofTopTeams}
             hint={t.metagame.topHint}
           />
-          <Stat
-            label={
-              latestEvent
-                ? t.metagame.atEvent(shortTournamentName(latestEvent.title))
-                : t.metagame.latest
-            }
-            caption={
-              trend?.previous != null && previousEvent
-                ? t.metagame.vsPrevious(
-                    shortTournamentName(previousEvent.title),
-                    percent(trend.previous),
-                  )
-                : undefined
-            }
-            value={
-              trend ? (
-                <>
-                  {percent(trend.latest)}
-                  {delta !== null && Math.abs(delta) >= TREND_DIFFERENCE && (
-                    <span className="ml-1 text-xs">
-                      {delta > 0 ? "▲" : "▼"}
-                      {Math.round(Math.abs(delta) * 100)}
-                    </span>
-                  )}
-                </>
-              ) : (
-                "—"
-              )
-            }
-            className={trendTone(delta)}
-          />
+          {hasTrends && (
+            <Stat
+              label={
+                latestEvent
+                  ? t.metagame.atEvent(shortTournamentName(latestEvent.title))
+                  : t.metagame.latest
+              }
+              caption={
+                trend?.previous != null && previousEvent
+                  ? t.metagame.vsPrevious(
+                      shortTournamentName(previousEvent.title),
+                      percent(trend.previous),
+                    )
+                  : undefined
+              }
+              value={
+                trend ? (
+                  <>
+                    {percent(trend.latest)}
+                    {delta !== null && Math.abs(delta) >= TREND_DIFFERENCE && (
+                      <span className="ml-1 text-xs">
+                        {delta > 0 ? "▲" : "▼"}
+                        {Math.round(Math.abs(delta) * 100)}
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  "—"
+                )
+              }
+              className={trendTone(delta)}
+            />
+          )}
           <Stat
             label={t.metagame.winRate}
             value={mon.winRate === null ? "—" : percent(mon.winRate)}

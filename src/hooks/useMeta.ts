@@ -1,14 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getMeta, getMetaTournament } from "@/lib/firebase";
+import { getMeta, getMetaAll, getMetaTournament } from "@/lib/firebase";
 import {
   getCachedMeta,
+  getCachedMetaAll,
   getCachedMetaTournament,
   saveCachedMeta,
+  saveCachedMetaAll,
   saveCachedMetaTournament,
 } from "@/lib/storage/db";
-import type { MetaDocument, MetaTournamentDocument } from "@/lib/meta/metaDocument";
+import {
+  metaAllId,
+  type MetaAllDocument,
+  type MetaDocument,
+  type MetaTournamentDocument,
+} from "@/lib/meta/metaDocument";
 
 /**
  * One Firestore read per document per session, shared by every page and
@@ -110,6 +117,17 @@ export function useMeta(regulationId: string | undefined, initial?: MetaDocument
     initial && initial.regulationId === regulationId ? initial : null,
   );
   return { meta: value, isLoading };
+}
+
+/** Official and community tournaments together, for the Metagame page — loaded only when asked for. */
+export function useMetaAll(regulationId: string | undefined) {
+  const { value, isLoading } = useMetaDocument<MetaAllDocument>(
+    regulationId ? metaAllId(regulationId) : null,
+    () => getCachedMetaAll(regulationId!),
+    () => getMetaAll(regulationId!),
+    saveCachedMetaAll,
+  );
+  return { metaAll: value, isLoading };
 }
 
 /** One event's own summary, for the Metagame page's tournament chips — loaded only when asked for. */

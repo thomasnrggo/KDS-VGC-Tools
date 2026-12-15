@@ -18,7 +18,7 @@ import { IconButton } from "../Button";
 import { toast } from "../Toast";
 import {
   DETAIL_TITLE,
-  ROW_GRID,
+  rowGrid,
   TOP_DIFFERENCE,
   TREND_DIFFERENCE,
   Trend,
@@ -144,6 +144,7 @@ export function ComboList({
 export function MetaRow({
   mon,
   rank,
+  hasTrends,
   trend,
   latestEvent,
   previousEvent,
@@ -159,6 +160,8 @@ export function MetaRow({
   onOpenPokemon: (species: string) => void;
   mon: MetaPokemon;
   rank: number;
+  /** Whether to show the latest event's column. */
+  hasTrends: boolean;
   trend: Trend | null;
   latestEvent: MetaTournament | undefined;
   previousEvent: MetaTournament | undefined;
@@ -181,7 +184,7 @@ export function MetaRow({
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-label={isOpen ? t.metagame.hideDetails(name) : t.metagame.showDetails(name)}
-        className={cn(ROW_GRID, "w-full py-1 text-left text-sm hover:bg-zinc-100")}
+        className={cn(rowGrid(hasTrends), "w-full py-1 text-left text-sm hover:bg-zinc-100")}
       >
         <span className="text-right text-xs text-zinc-500 tabular-nums">{rank}</span>
         <span className="relative h-10 w-10 sm:h-9 sm:w-9">
@@ -228,27 +231,29 @@ export function MetaRow({
             </span>
           )}
         </span>
-        <span
-          title={
-            trend && latestEvent
-              ? t.metagame.latestHint(
-                  shortTournamentName(latestEvent.title),
-                  percent(trend.latest),
-                  previousEvent ? shortTournamentName(previousEvent.title) : null,
-                  trend.previous !== null ? percent(trend.previous) : null,
-                )
-              : undefined
-          }
-          className={cn("flex items-center justify-end gap-0.5 tabular-nums", trendTone(delta))}
-        >
-          {trend ? percent(trend.latest) : "—"}
-          {delta !== null && Math.abs(delta) >= TREND_DIFFERENCE && (
-            <span aria-hidden="true" className="text-[10px]">
-              {delta > 0 ? "▲" : "▼"}
-              {Math.round(Math.abs(delta) * 100)}
-            </span>
-          )}
-        </span>
+        {hasTrends && (
+          <span
+            title={
+              trend && latestEvent
+                ? t.metagame.latestHint(
+                    shortTournamentName(latestEvent.title),
+                    percent(trend.latest),
+                    previousEvent ? shortTournamentName(previousEvent.title) : null,
+                    trend.previous !== null ? percent(trend.previous) : null,
+                  )
+                : undefined
+            }
+            className={cn("flex items-center justify-end gap-0.5 tabular-nums", trendTone(delta))}
+          >
+            {trend ? percent(trend.latest) : "—"}
+            {delta !== null && Math.abs(delta) >= TREND_DIFFERENCE && (
+              <span aria-hidden="true" className="text-[10px]">
+                {delta > 0 ? "▲" : "▼"}
+                {Math.round(Math.abs(delta) * 100)}
+              </span>
+            )}
+          </span>
+        )}
         <span
           title={t.metagame.winRateHint(mon.rounds)}
           className={cn("text-right tabular-nums", winRateTone(mon.winRate, mon.rounds))}

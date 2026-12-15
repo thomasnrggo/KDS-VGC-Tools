@@ -25,6 +25,7 @@ import {
   HIGHLIGHT_SPRITE,
   OVERVIEW_CORES,
   OVERVIEW_POKEMON,
+  OVERVIEW_WINNERS,
   eventDate,
   formatRecord,
   percent,
@@ -233,7 +234,7 @@ export function TopTeams({
 
   // One row per event: its winner and runner-up side by side (while
   // searching, only those with a match).
-  const finalistsByEvent = events
+  const withFinalists = events
     .map((event) => ({
       event,
       finalists: (event.finalists ?? []).filter(
@@ -241,6 +242,12 @@ export function TopTeams({
       ),
     }))
     .filter(({ finalists }) => finalists.length > 0);
+  // Community events come several a day: only the largest then, still newest first.
+  const isCut = withFinalists.length > OVERVIEW_WINNERS;
+  const largest = new Set(
+    withFinalists.toSorted((a, b) => b.event.teams - a.event.teams).slice(0, OVERVIEW_WINNERS),
+  );
+  const finalistsByEvent = withFinalists.filter((entry) => largest.has(entry));
   const mostUsed = teams
     .map((team, index) => ({ team, rank: index + 1 }))
     .filter(({ team }) => !matches || team.species.some(matches))
@@ -252,7 +259,11 @@ export function TopTeams({
       <div className="flex flex-col gap-1">
         <h3 className="text-lg font-semibold text-zinc-900">{t.metagame.topTeams}</h3>
         <p className="text-sm text-zinc-600">
-          {mode === "winners" ? t.metagame.winningTeamsHint : t.metagame.teamsHint}
+          {mode !== "winners"
+            ? t.metagame.teamsHint
+            : isCut
+              ? t.metagame.winningTeamsLargest(OVERVIEW_WINNERS)
+              : t.metagame.winningTeamsHint}
         </p>
       </div>
       <div className="flex flex-col overflow-hidden rounded-lg border border-zinc-200 bg-raised">

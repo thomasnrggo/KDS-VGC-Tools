@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useAuth } from "@/hooks/useAuth";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
-import { useMeta, useMetaTournament } from "@/hooks/useMeta";
+import { useMeta, useMetaAll, useMetaTournament } from "@/hooks/useMeta";
 import { useExcludedEvents } from "@/hooks/useExcludedEvents";
 import { Button, TextAction } from "@/components/Button";
 import { Icon } from "@/components/Icon";
@@ -38,7 +38,7 @@ const dateRange = (event: Pick<MetaTournament, "startDate" | "endDate">) =>
   event.startDate === event.endDate ? event.startDate : `${event.startDate} – ${event.endDate}`;
 
 /**
- * Each official event behind a regulation's metagame, with a switch to leave
+ * Each event, official or community, behind a regulation's metagame, with a switch to leave
  * one out (src/lib/meta/excludedEvents.ts) — the metagame job rebuilds the
  * summary without it on its next run. Rename one (src/lib/meta/eventTitles.ts)
  * when its file's title is wrong or bare. Open an event to see its own most
@@ -48,7 +48,9 @@ export default function AdminMetaEventsPage() {
   const { user, isLoading: isAuthLoading, signInWithGoogle } = useAuth();
   const { isStaff, isLoading: roleLoading } = useIsAdmin();
   const [regulationId, setRegulationId] = useState(REGULATIONS[0].id);
-  const { meta, isLoading: metaLoading } = useMeta(regulationId);
+  const { meta, isLoading: officialLoading } = useMeta(regulationId);
+  const { metaAll, isLoading: allLoading } = useMetaAll(regulationId);
+  const metaLoading = officialLoading || allLoading;
   const { excluded, isLoading: excludedLoading, setExcluded } = useExcludedEvents();
   const [openId, setOpenId] = useState<string | null>(null);
   const [savingId, setSavingId] = useState<string | null>(null);
@@ -109,19 +111,22 @@ export default function AdminMetaEventsPage() {
     );
   }
 
-  const inSummary = new Set((meta?.official.tournaments ?? []).map((event) => event.id));
+  // Official events, and the community ones "All tournaments" adds.
+  const summaryEvents = [
+    ...(meta?.official.tournaments ?? []),
+    ...(metaAll?.all.tournaments ?? []).filter((event) => event.community),
+  ];
+  const inSummary = new Set(summaryEvents.map((event) => event.id));
   // The summary's events, plus the excluded ones it no longer lists, newest first.
   const events = [
-    ...(meta?.official.tournaments ?? []),
+    ...summaryEvents,
     ...Object.values(excluded).filter(
       (event) => event.regulationId === regulationId && !inSummary.has(event.id),
     ),
     ...reincluded.filter((event) => !inSummary.has(event.id) && !excluded[event.id]),
   ].sort((a, b) => b.startDate.localeCompare(a.startDate));
   const regulationUploads = uploads.filter((upload) => upload.regulationId === regulationId);
-  const summaryTitles = new Map(
-    (meta?.official.tournaments ?? []).map((event) => [event.id, event.title]),
-  );
+  const summaryTitles = new Map(summaryEvents.map((event) => [event.id, event.title]));
   const titleOf = (event: MetaTournament) => eventTitle(event, titles);
   const pending =
     regulationUploads.length > 0 ||
@@ -205,9 +210,10 @@ export default function AdminMetaEventsPage() {
         <div className="flex flex-wrap items-center gap-3">
           <RegulationSelect value={regulationId} onChange={setRegulationId} />
           <p className="max-w-3xl text-sm text-zinc-600">
-            The official events behind this regulation&apos;s metagame. Exclude one to leave it out
-            of every number in the app — usage, items, teams, the Speed and Threats tabs. The
-            metagame job applies changes on its next run (Mondays), or now from{" "}
+            The events behind this regulation&apos;s metagame. Exclude one to leave it out of every
+            number in the app — usage, items, teams, the Speed and Threats tabs. Community events
+            (Limitless) only count in the Metagame page&apos;s &ldquo;All tournaments&rdquo;. The
+            metagame job applies changes on its next run (daily), or now from{" "}
             <a
               href={WORKFLOW_URL}
               target="_blank"
@@ -226,7 +232,7 @@ export default function AdminMetaEventsPage() {
         {pending && (
           <p className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950">
             Changes waiting for the metagame job — the app still shows the old numbers until it runs
-            (Mondays, or Run now above).
+            (daily, or Run now above).
           </p>
         )}
 
@@ -308,6 +314,7 @@ export default function AdminMetaEventsPage() {
                           </span>
                           <span className="text-xs text-zinc-500">
                             {dateRange(event)} · {event.teams} teams
+                            {event.id.startsWith("limitless-") && " · community (Limitless)"}
                             {renamed?.original && ` · renamed from “${renamed.original}”`}
                             {isExcluded &&
                               ` · excluded by ${excluded[event.id].excludedBy}, ${excluded[event.id].excludedAt.slice(0, 10)}`}

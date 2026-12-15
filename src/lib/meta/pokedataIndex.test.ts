@@ -1,13 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import {
-  isFinished,
-  isVgcEvent,
-  parseEventDates,
-  parseEventIndex,
-  regulationForDate,
-} from "./pokedataIndex";
+import { isFinished, isVgcEvent, parseEventDates, parseEventIndex } from "./pokedataIndex";
+import { regulationForDate } from "./regulationPeriods";
 
 const indexHtml = readFileSync(path.join(__dirname, "__fixtures__/pokedata-index.html"), "utf8");
 
@@ -78,15 +73,5 @@ describe("parseEventIndex", () => {
     const puebla = events[3];
     expect(isFinished(puebla, "2026-10-26")).toBe(false);
     expect(isFinished(puebla, "2026-10-27")).toBe(true);
-  });
-});
-
-describe("regulationForDate", () => {
-  it("places events in the regulation in play on their start date", () => {
-    expect(regulationForDate("2026-10-24")).toBe("regulation-m-c");
-    expect(regulationForDate("2026-09-09")).toBe("regulation-m-c");
-    expect(regulationForDate("2026-09-08")).toBe("regulation-m-b");
-    expect(regulationForDate("2026-06-12")).toBe("regulation-m-a");
-    expect(regulationForDate("2026-01-01")).toBeNull();
   });
 });

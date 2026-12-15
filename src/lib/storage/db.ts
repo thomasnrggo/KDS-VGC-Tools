@@ -26,7 +26,12 @@ import type {
   Tournament,
 } from "@/types";
 import { EMPTY_TEAM_FOLDERS } from "@/lib/myTeamFolders";
-import type { MetaDocument, MetaTournamentDocument } from "@/lib/meta/metaDocument";
+import {
+  metaAllId,
+  type MetaAllDocument,
+  type MetaDocument,
+  type MetaTournamentDocument,
+} from "@/lib/meta/metaDocument";
 
 const DB_NAME = "vgc-match-planner";
 const DB_VERSION = 6;
@@ -728,6 +733,19 @@ export async function getCachedMeta(regulationId: string): Promise<MetaDocument 
 export async function saveCachedMeta(meta: MetaDocument): Promise<void> {
   const db = await getDb();
   await db.put(METAGAME_STORE, meta, meta.regulationId);
+}
+
+/** This device's copy of official and community tournaments together — keyed "{regulationId}:all" in the same store. */
+export async function getCachedMetaAll(regulationId: string): Promise<MetaAllDocument | null> {
+  const db = await getDb();
+  return (
+    ((await db.get(METAGAME_STORE, metaAllId(regulationId))) as MetaAllDocument | undefined) ?? null
+  );
+}
+
+export async function saveCachedMetaAll(meta: MetaAllDocument): Promise<void> {
+  const db = await getDb();
+  await db.put(METAGAME_STORE, meta, metaAllId(meta.regulationId));
 }
 
 /** This device's copy of one event's summary — keyed "{regulationId}/{tournamentId}" in the same store. */

@@ -1,10 +1,12 @@
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "./firestore";
 import type { MetaArchetypes } from "@/lib/archetypes/aggregateArchetypes";
-import type {
-  MetaDocument,
-  MetaTeamUsageDocument,
-  MetaTournamentDocument,
+import {
+  metaAllId,
+  type MetaAllDocument,
+  type MetaDocument,
+  type MetaTeamUsageDocument,
+  type MetaTournamentDocument,
 } from "@/lib/meta/metaDocument";
 
 /**
@@ -17,6 +19,12 @@ const META_COLLECTION = "meta";
 export async function getMeta(regulationId: string): Promise<MetaDocument | null> {
   const snap = await getDoc(doc(db, META_COLLECTION, regulationId));
   return snap.exists() ? (snap.data() as MetaDocument) : null;
+}
+
+/** A regulation's official and community tournaments together, or null before the job has written them. */
+export async function getMetaAll(regulationId: string): Promise<MetaAllDocument | null> {
+  const snap = await getDoc(doc(db, META_COLLECTION, metaAllId(regulationId)));
+  return snap.exists() ? (snap.data() as MetaAllDocument) : null;
 }
 
 /** One event's own summary (see the metagame job), or null if there isn't one. */

@@ -17,7 +17,7 @@ import {
   type PokedataRosterEntry,
   type PokedataStandings,
 } from "@/lib/meta/officialTournament";
-import { regulationForDate } from "@/lib/meta/pokedataIndex";
+import { regulationForEvent } from "@/lib/meta/regulationPeriods";
 
 const fieldClass =
   "rounded-md border border-zinc-300 bg-field px-2.5 py-1.5 text-sm text-zinc-900 focus:border-zinc-500 focus:outline-none";
@@ -61,8 +61,8 @@ export function MetaEventUpload({
     }
   }
   const good = !!parsed && joinIsGood(parsed.join);
-  // By date, as the job files a fetched event — unless picked by hand.
-  const dateRegulation = startDate ? regulationForDate(startDate) : null;
+  // By title then date, as the job files a fetched event — unless picked by hand.
+  const dateRegulation = startDate ? regulationForEvent(title, startDate) : null;
   const regulation = regulationId ?? dateRegulation ?? REGULATIONS[0].id;
   const ready = good && !!title.trim() && !!startDate && !!endDate && endDate >= startDate;
 

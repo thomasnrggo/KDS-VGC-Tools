@@ -1294,6 +1294,14 @@ export const es: Messages = {
     title: "Metajuego",
     basedOn: (tournaments, teams) =>
       `${tournaments} torneo${tournaments === 1 ? "" : "s"} oficial${tournaments === 1 ? "" : "es"} · ${teams.toLocaleString("es")} equipos Masters`,
+    basedOnAll: (tournaments, teams) =>
+      `${tournaments} torneo${tournaments === 1 ? "" : "s"}, oficiales y de la comunidad · ${teams.toLocaleString("es")} equipos`,
+    sourceLabel: "Qué torneos cuentan",
+    sourceHint:
+      "Oficiales: Regionales, Internacionales, Mundial y Special Championships. Todos añade los torneos de la comunidad con 50+ jugadores, listas de equipos y al mejor de tres.",
+    sourceOfficial: "Oficiales",
+    sourceAll: "Todos los torneos",
+    communitySource: "torneos de la comunidad vía Limitless",
     updated: (date) => `actualizado el ${date}`,
     source: "Listas de equipos de torneos oficiales, vía pokedata.ovh (de RK9).",
     tournaments: "Torneos",
@@ -1318,6 +1326,7 @@ export const es: Messages = {
     showDetails: (name) => `${name}: ver detalles`,
     hideDetails: (name) => `${name}: ocultar detalles`,
     scopeRecent: (count) => `Últimos ${count} torneos`,
+    scopeRecentDays: (days) => `Últimos ${days} días`,
     scopeAll: "Toda la regulación",
     scopeHint:
       "El metajuego cambia: los últimos torneos lo muestran como está ahora. Elige un torneo para ver solo ese.",
@@ -1364,6 +1373,8 @@ export const es: Messages = {
     winningTeams: "Equipos ganadores",
     winningTeamsHint:
       "El campeón y el subcampeón de cada torneo, según sus listas de equipo abiertas.",
+    winningTeamsLargest: (count) =>
+      `El campeón y el subcampeón de los ${count} torneos más grandes, según sus listas de equipo abiertas.`,
     finalistPlacing: (placing) => (placing === 1 ? "Campeón" : "Subcampeón"),
     copyTeam: "Copiar equipo",
     teamCopied: "Equipo copiado como texto — impórtalo en el Constructor de equipos o en Showdown.",
@@ -1405,8 +1416,10 @@ export const es: Messages = {
     },
     through: (event, date) => `hasta ${event} (${date})`,
     weekly: "datos nuevos cada lunes",
+    daily: "datos nuevos cada día",
     usageOf: (scope) => `% de equipos · ${scope}`,
     scopeShortRecent: (count) => `últimos ${count} eventos`,
+    scopeShortRecentDays: (days) => `últimos ${days} días`,
     scopeShortAll: "toda la regulación",
     atEvent: (event) => `En ${event}`,
     vsPrevious: (event, usage) => `${event}: ${usage}`,
