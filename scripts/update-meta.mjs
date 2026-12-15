@@ -40,6 +40,7 @@ import {
 } from "../src/lib/meta/aggregateMeta.ts";
 import { RECENT_EVENTS } from "../src/lib/meta/metaDocument.ts";
 import { summaryNeedsRebuild } from "../src/lib/meta/excludedEvents.ts";
+import { packPlayers, unpackPlayers } from "../src/lib/meta/packPlayers.ts";
 import { MIN_JOIN } from "../src/lib/meta/metaImport.ts";
 import { aggregateArchetypes } from "../src/lib/archetypes/aggregateArchetypes.ts";
 import { DEFAULT_ARCHETYPE_SET } from "../src/lib/archetypes/defaultArchetypes.ts";
@@ -206,14 +207,14 @@ async function openStore() {
       return new Set(snap.docs.map((doc) => doc.id));
     },
     async saveEvent(id, data) {
-      await db.collection("metaEvents").doc(id).set(data);
+      await db.collection("metaEvents").doc(id).set(packPlayers(data));
     },
     async eventsFor(regulationId) {
       const snap = await db
         .collection("metaEvents")
         .where("regulationId", "==", regulationId)
         .get();
-      return snap.docs.map((doc) => doc.data());
+      return snap.docs.map((doc) => unpackPlayers(doc.data()));
     },
     async regulationIds() {
       const snap = await db.collection("metaEvents").select("regulationId").get();
@@ -297,7 +298,8 @@ async function openStore() {
       return snap.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
     },
     async eventPlayers(id) {
-      return (await db.collection("metaEvents").doc(id).get()).get("players") ?? [];
+      const doc = await db.collection("metaEvents").doc(id).get();
+      return unpackPlayers(doc.data() ?? {}).players ?? [];
     },
     /** Files a saved event under another regulation; its summary under the old one goes. */
     async moveEvent(id, from, to) {
@@ -310,14 +312,14 @@ async function openStore() {
       return snap.docs.map((doc) => ({ ...doc.data(), id: doc.id }));
     },
     async saveCommunityEvent(id, data) {
-      await db.collection("metaCommunityEvents").doc(id).set(data);
+      await db.collection("metaCommunityEvents").doc(id).set(packPlayers(data));
     },
     async communityEventsFor(regulationId) {
       const snap = await db
         .collection("metaCommunityEvents")
         .where("regulationId", "==", regulationId)
         .get();
-      return snap.docs.map((doc) => doc.data());
+      return snap.docs.map((doc) => unpackPlayers(doc.data()));
     },
     /** The events the published "all tournaments" summary counts, or null without one. */
     async publishedAll(regulationId) {
@@ -474,8 +476,10 @@ async function main() {
         `  ${event.title}: ${matched} ${parsed.division} teams (${ranked} in the standings)`,
       );
     } catch (error) {
-      // Left unprocessed, so the next run tries it again.
+      // Left unprocessed, so the next run tries it again — and this one shows as
+      // failed, or a missing event goes unnoticed.
       console.error(`  ${event.title}: failed — ${error.message}`);
+      process.exitCode = 1;
     }
   }
 

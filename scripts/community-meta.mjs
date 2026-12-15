@@ -102,6 +102,7 @@ export async function fetchCommunityEvents({ store, today, max, sleep }) {
       console.log(`  ${title} (${startDate}): ${players.length} teams, ${regulationId}`);
     } catch (error) {
       console.error(`  ${title}: failed — ${error.message}`);
+      process.exitCode = 1;
     }
   }
   return changed;

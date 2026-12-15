@@ -2815,6 +2815,8 @@ megaStoneItemsForSpecies)` → `SpeedTierRow[]`) is the only new computation —
          histories, so no trends in that view. Many players have no placing: they're ranked after
          the placed ones, by record. Pairings nobody won (`-1`, 6–15% of them) weren't played and
          don't count in win rates.
+       - Saved events hold their players gzipped (`src/lib/meta/packPlayers.ts`, official ones too):
+         as plain fields, ~970 teams passed Firestore's 1MB per document.
        - Rate limit: 50 requests per 5 minutes without a key; 3 per event, 6.5 seconds apart, 40
          new events a run. Runs daily; pokedata.ovh is still asked only on Mondays.
     3. **Ladder** — Smogon's monthly usage files

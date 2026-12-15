@@ -10,6 +10,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.57 — 2026-12-15
+
+### Fixed
+
+- Metagame: events of about 970 teams or more are saved. They were too large for one document, so
+  Stuttgart and Las Vegas were missing from M-C. The job now shows as failed when an event can't be
+  fetched or saved.
+
 ## 0.3.56 — 2026-12-15
 
 ### Added
