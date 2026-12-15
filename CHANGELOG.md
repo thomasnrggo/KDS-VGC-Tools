@@ -10,6 +10,15 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.58 — 2026-12-15
+
+### Added
+
+- Metagame: open a common team (Teams tab, or Top teams → Most used) to see how it does across
+  tournaments: what it loses most to, what it does best against, and its best run round by round.
+  Records that could be chance say so. A winner or runner-up shows its run too. Cores and teams open
+  from their tabs.
+
 ## 0.3.57 — 2026-12-15
 
 ### Fixed

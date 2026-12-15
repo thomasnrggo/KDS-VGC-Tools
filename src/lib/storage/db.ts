@@ -28,8 +28,11 @@ import type {
 import { EMPTY_TEAM_FOLDERS } from "@/lib/myTeamFolders";
 import {
   metaAllId,
+  metaResultsId,
   type MetaAllDocument,
   type MetaDocument,
+  type MetaResultsDocument,
+  type MetaSource,
   type MetaTournamentDocument,
 } from "@/lib/meta/metaDocument";
 
@@ -746,6 +749,26 @@ export async function getCachedMetaAll(regulationId: string): Promise<MetaAllDoc
 export async function saveCachedMetaAll(meta: MetaAllDocument): Promise<void> {
   const db = await getDb();
   await db.put(METAGAME_STORE, meta, metaAllId(meta.regulationId));
+}
+
+/** This device's copy of the common teams' results — keyed by metaResultsId in the same store. */
+export async function getCachedMetaResults(
+  regulationId: string,
+  source: MetaSource,
+): Promise<MetaResultsDocument | null> {
+  const db = await getDb();
+  return (
+    ((await db.get(METAGAME_STORE, metaResultsId(regulationId, source))) as
+      MetaResultsDocument | undefined) ?? null
+  );
+}
+
+export async function saveCachedMetaResults(
+  meta: MetaResultsDocument,
+  source: MetaSource,
+): Promise<void> {
+  const db = await getDb();
+  await db.put(METAGAME_STORE, meta, metaResultsId(meta.regulationId, source));
 }
 
 /** This device's copy of one event's summary — keyed "{regulationId}/{tournamentId}" in the same store. */

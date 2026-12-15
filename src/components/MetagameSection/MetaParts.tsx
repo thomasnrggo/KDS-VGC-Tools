@@ -29,9 +29,11 @@ export function DetailHeader({
   onClose: () => void;
 }) {
   const t = useMessages();
+  // Four or more leave a phone no room for the title: they go on a row under it.
+  const isWide = species.length > 3;
   return (
-    <div className="flex shrink-0 items-center gap-3 pb-3">
-      <span className="flex shrink-0 gap-0.5">
+    <div className={cn("flex shrink-0 items-center gap-3 pb-3", isWide && "max-sm:flex-wrap")}>
+      <span className={cn("flex shrink-0 gap-0.5", isWide && "max-sm:order-last max-sm:w-full")}>
         {species.map((name) => (
           <span
             key={name}
@@ -42,7 +44,7 @@ export function DetailHeader({
         ))}
       </span>
       <div className="min-w-0 flex-1">
-        <ModalTitle id={id} className="mb-0 truncate">
+        <ModalTitle id={id} className={cn("mb-0 truncate", isWide && "max-sm:whitespace-normal")}>
           {title}
         </ModalTitle>
         <p className="text-sm text-zinc-500">{subtitle}</p>

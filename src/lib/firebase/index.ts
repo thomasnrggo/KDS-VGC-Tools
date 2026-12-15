@@ -8,6 +8,7 @@ export {
   getMeta,
   getMetaAll,
   getMetaArchetypes,
+  getMetaResults,
   getMetaTeamUsage,
   getMetaTournament,
 } from "./meta";

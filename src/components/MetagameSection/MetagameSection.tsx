@@ -548,6 +548,7 @@ export function MetagameSection({
                 }
                 hint={tab === "teams" ? t.metagame.teamsHint : t.metagame.coresHint}
                 isTeams={tab === "teams"}
+                onOpen={setDetailCore}
                 matches={(combo) => combo.species.some(matchesQuery)}
                 emptyLabel={t.metagame.noMatches(query.trim())}
               />
@@ -654,6 +655,8 @@ export function MetagameSection({
           {detailCore && (
             <CoreDetailModal
               core={detailCore}
+              regulationId={dataRegulationId}
+              source={showingAll ? "all" : "official"}
               pokemon={slice?.pokemon ?? []}
               onOpenPokemon={(species) => {
                 setDetailCore(null);

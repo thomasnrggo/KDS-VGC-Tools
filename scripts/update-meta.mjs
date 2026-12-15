@@ -46,7 +46,8 @@ import { aggregateArchetypes } from "../src/lib/archetypes/aggregateArchetypes.t
 import { DEFAULT_ARCHETYPE_SET } from "../src/lib/archetypes/defaultArchetypes.ts";
 import { isFinished, isVgcEvent, parseEventIndex } from "../src/lib/meta/pokedataIndex.ts";
 import { regulationForEvent, regulationForTeams } from "../src/lib/meta/regulationPeriods.ts";
-import { metaAllId } from "../src/lib/meta/metaDocument.ts";
+import { metaAllId, metaResultsId } from "../src/lib/meta/metaDocument.ts";
+import { aggregateTeamResults, runOf, teamKey } from "../src/lib/meta/teamResults.ts";
 import { fetchCommunityEvents, publishAllMeta } from "./community-meta.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -332,12 +333,28 @@ async function openStore() {
 /**
  * The winner and runner-up of an event: placing, record and team sheet (open
  * team sheets are public) — never who played them, like everything published.
+ * `withRuns`: also each one's rounds, for an event's own document.
  */
-function finalistsOf(players) {
+function finalistsOf(players, { withRuns = false } = {}) {
   return players
     .filter((player) => player.placing <= FINALISTS)
     .sort((a, b) => a.placing - b.placing)
-    .map(({ placing, record, team }) => ({ placing, record, team }));
+    .map((player) => ({
+      placing: player.placing,
+      record: player.record,
+      team: player.team,
+      ...(withRuns && { rounds: runOf(player, players) }),
+    }));
+}
+
+/** How the common teams did: those the summaries list (`combos`), then the next most common. */
+function resultsOf(regulationId, events, combos) {
+  const listed = combos.flatMap(({ teams }) => teams.map((team) => teamKey(team.species)));
+  return {
+    regulationId,
+    updatedAt: new Date().toISOString(),
+    teams: aggregateTeamResults(events, listed),
+  };
 }
 
 /** Every event in pokedata.ovh's index. */
@@ -545,6 +562,8 @@ async function main() {
     // start of the regulation.
     const recentEvents = events.slice(-RECENT_EVENTS);
     const recent = aggregateOfficialMeta(recentEvents);
+    const combos = aggregateCombinations(events);
+    const recentCombos = aggregateCombinations(recentEvents);
     await store.saveMeta(regulationId, {
       regulationId,
       updatedAt: new Date().toISOString(),
@@ -564,12 +583,12 @@ async function main() {
         teams: summary.teams,
         topTeams: summary.topTeams,
         pokemon: summary.pokemon,
-        combos: aggregateCombinations(events),
+        combos,
         recent: {
           tournamentIds: recentEvents.map((event) => event.id),
           teams: recent.teams,
           topTeams: recent.topTeams,
-          combos: aggregateCombinations(recentEvents),
+          combos: recentCombos,
           // Histories come from the whole regulation's list; leave them off here.
           pokemon: recent.pokemon.map((mon) => {
             const copy = { ...mon };
@@ -579,6 +598,10 @@ async function main() {
         },
       },
     });
+    await store.saveMeta(
+      metaResultsId(regulationId, "official"),
+      resultsOf(regulationId, events, [combos, recentCombos]),
+    );
     // Each event on its own, for the page's tournament chips — separate documents,
     // since all of them in the summary would outgrow Firestore's 1MB limit.
     for (const event of events) {
@@ -592,7 +615,7 @@ async function main() {
           startDate: event.startDate,
           endDate: event.endDate,
           teams: event.players.length,
-          finalists: finalistsOf(event.players),
+          finalists: finalistsOf(event.players, { withRuns: true }),
         },
         teams: single.teams,
         topTeams: single.topTeams,
@@ -652,6 +675,7 @@ async function main() {
         excluded,
         titles,
         finalistsOf,
+        resultsOf,
         rebuild,
       });
     } catch (error) {
@@ -682,6 +706,14 @@ async function main() {
             `v${value.version}, ${value.teams} teams, ${value.labels.length} labels, ` +
             `${value.matchups.length} pairings; most common: ${first?.key} (${first?.teams}), ` +
             `${second?.key} (${second?.teams})`,
+        );
+        continue;
+      }
+      if (key.endsWith(":results")) {
+        const [first] = value.teams;
+        console.log(
+          `(dry run) ${key}: ${(JSON.stringify(value).length / 1024).toFixed(0)} KB — ` +
+            `${value.teams.length} teams; ${first?.key}: ${first?.won}-${first?.lost}`,
         );
         continue;
       }

@@ -1412,6 +1412,20 @@ export const en = {
       matchupPlanner: { title: "Matchup Planner", body: "Plan your leads and backs per opponent" },
     },
     through: (event: string, date: string) => `through ${event} (${date})`,
+    results: { win: "Win", loss: "Loss", tie: "Tie", bye: "Bye" },
+    opponentFinish: "Where the opponent finished",
+    fullTeam: "Full team",
+    roundByRound: "Round by round",
+    commonLosses: "Loses most to",
+    commonWins: "Does best against",
+    matchupHint: "Could be chance",
+    noMatchups: "Nothing stands out yet.",
+    matchupsNote:
+      "Matches against teams with that Pokémon, compared with the team's other matches. It may be the Pokémon or the ones usually beside it. At least 15 matches each.",
+    resultsSummary: (copies: number, tournaments: number, record: string) =>
+      `Whole regulation: ${copies} player${copies === 1 ? "" : "s"}, ${tournaments} tournament${tournaments === 1 ? "" : "s"}, ${record} in matches (mirrors, ties and byes left out).`,
+    bestRun: (placing: string, event: string, record: string) =>
+      `Best run: ${placing} · ${event} · ${record}`,
     weekly: "new data every Monday",
     daily: "new data every day",
     usageOf: (scope: string) => `% of teams · ${scope}`,

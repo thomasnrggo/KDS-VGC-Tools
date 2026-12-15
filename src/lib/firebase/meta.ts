@@ -3,8 +3,11 @@ import { db } from "./firestore";
 import type { MetaArchetypes } from "@/lib/archetypes/aggregateArchetypes";
 import {
   metaAllId,
+  metaResultsId,
   type MetaAllDocument,
   type MetaDocument,
+  type MetaResultsDocument,
+  type MetaSource,
   type MetaTeamUsageDocument,
   type MetaTournamentDocument,
 } from "@/lib/meta/metaDocument";
@@ -25,6 +28,15 @@ export async function getMeta(regulationId: string): Promise<MetaDocument | null
 export async function getMetaAll(regulationId: string): Promise<MetaAllDocument | null> {
   const snap = await getDoc(doc(db, META_COLLECTION, metaAllId(regulationId)));
   return snap.exists() ? (snap.data() as MetaAllDocument) : null;
+}
+
+/** How the common full teams did, or null before the job has written it. */
+export async function getMetaResults(
+  regulationId: string,
+  source: MetaSource,
+): Promise<MetaResultsDocument | null> {
+  const snap = await getDoc(doc(db, META_COLLECTION, metaResultsId(regulationId, source)));
+  return snap.exists() ? (snap.data() as MetaResultsDocument) : null;
 }
 
 /** One event's own summary (see the metagame job), or null if there isn't one. */

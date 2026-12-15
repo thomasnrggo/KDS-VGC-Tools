@@ -2907,6 +2907,16 @@ megaStoneItemsForSpecies)` → `SpeedTierRow[]`) is the only new computation —
     official team sheets whose player names we never publish. Tabs map regulation → `gid` in
     `sources.ts`; add the next when VGCPastes opens it. Behind the `teamLibrary` flag (off by
     default).
+  - **Team results** (2026-12-15, the owner's ask: the same team across tournaments, its common
+    wins and losses; `src/lib/meta/teamResults.ts`). The same six Pokémon pooled over the whole
+    regulation, against what opponents brought, plus the best finish round by round. One document
+    per source, `meta/{regulationId}:results` and `meta/{regulationId}:all:results` (the listed teams
+    and the 80 next most common), loaded when a team opens. Each record is compared with the team's
+    other matches (at least 15 each): 1.3 standard errors off is listed as "could be chance", 2.5 as
+    clear. Not exact team against exact team: the commonest pairings met 5-8 times in 14 events.
+    Finalists' rounds are in each event's own document. Existing data needs one run with
+    "rebuild". Leads, the four brought and game scores aren't in the data. Later: results against
+    archetypes, and the same list in My Teams when a team matches a common one.
   - **Overview** (2026-10-30, the owner's sketch): the default tab — the top 20 Pokémon as
     cards and the top 5 pairs, trios and quads side by side ("See all" → the Cores tab). Details
     open in a dialog (full screen on phones) instead of an expanding row: a Pokémon's numbers,

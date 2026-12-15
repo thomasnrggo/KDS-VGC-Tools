@@ -1,5 +1,6 @@
 import type { ParsedPokemon } from "@/types";
 import type { MetaCombos, MetaPokemon, TeamUsageSlice } from "./aggregateMeta";
+import type { RunRound, TeamResult } from "./teamResults";
 
 /** How many of the newest events make up the "recent" metagame. */
 export const RECENT_EVENTS = 4;
@@ -76,6 +77,21 @@ export interface MetaAllDocument {
 /** A regulation's MetaAllDocument id in `meta`. (Regulation ids never have a colon.) */
 export const metaAllId = (regulationId: string) => `${regulationId}:all`;
 
+/**
+ * `meta/{regulationId}:results` (official events) and
+ * `meta/{regulationId}:all:results` (community ones too) — how the most common
+ * full teams did over the whole regulation (src/lib/meta/teamResults.ts).
+ * Loaded when a team's details open.
+ */
+export interface MetaResultsDocument {
+  regulationId: string;
+  updatedAt: string;
+  teams: TeamResult[];
+}
+
+export const metaResultsId = (regulationId: string, source: MetaSource) =>
+  `${source === "all" ? metaAllId(regulationId) : regulationId}:results`;
+
 /** `meta/{regulationId}/tournaments/{id}` — one event on its own, for the page's tournament chips. */
 export interface MetaTournamentDocument extends MetaSlice {
   regulationId: string;
@@ -101,6 +117,8 @@ export interface MetaFinalist {
   placing: number;
   record: { wins: number; losses: number; ties: number };
   team: ParsedPokemon[];
+  /** Round by round — only in the event's own document, and absent in ones written before it existed. */
+  rounds?: RunRound[];
 }
 
 /** "2027 Puebla Pokémon VGC Regional Championships" → "Puebla"; "2026 Pokémon VGC World Championship" → "Worlds". */

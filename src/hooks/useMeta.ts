@@ -1,19 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { getMeta, getMetaAll, getMetaTournament } from "@/lib/firebase";
+import { getMeta, getMetaAll, getMetaResults, getMetaTournament } from "@/lib/firebase";
 import {
   getCachedMeta,
   getCachedMetaAll,
+  getCachedMetaResults,
   getCachedMetaTournament,
   saveCachedMeta,
   saveCachedMetaAll,
+  saveCachedMetaResults,
   saveCachedMetaTournament,
 } from "@/lib/storage/db";
 import {
   metaAllId,
+  metaResultsId,
   type MetaAllDocument,
   type MetaDocument,
+  type MetaResultsDocument,
+  type MetaSource,
   type MetaTournamentDocument,
 } from "@/lib/meta/metaDocument";
 
@@ -128,6 +133,17 @@ export function useMetaAll(regulationId: string | undefined) {
     saveCachedMetaAll,
   );
   return { metaAll: value, isLoading };
+}
+
+/** How the common full teams did over a regulation — loaded only when a team's details ask for it. */
+export function useMetaResults(regulationId: string | undefined, source: MetaSource) {
+  const { value, isLoading } = useMetaDocument<MetaResultsDocument>(
+    regulationId ? metaResultsId(regulationId, source) : null,
+    () => getCachedMetaResults(regulationId!, source),
+    () => getMetaResults(regulationId!, source),
+    (meta) => saveCachedMetaResults(meta, source),
+  );
+  return { metaResults: value, isLoading };
 }
 
 /** One event's own summary, for the Metagame page's tournament chips — loaded only when asked for. */

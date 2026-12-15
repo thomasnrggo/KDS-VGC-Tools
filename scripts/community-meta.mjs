@@ -9,7 +9,7 @@ import { aggregateCombinations, aggregateOfficialMeta } from "../src/lib/meta/ag
 import { summarizeAll } from "../src/lib/meta/allMeta.ts";
 import { eventTitle } from "../src/lib/meta/eventTitles.ts";
 import { MIN_PLAYERS, parseLimitlessEvent, skipReason } from "../src/lib/meta/limitless.ts";
-import { metaAllId } from "../src/lib/meta/metaDocument.ts";
+import { metaAllId, metaResultsId } from "../src/lib/meta/metaDocument.ts";
 import { withOfficialSpeciesNames } from "../src/lib/meta/officialTournament.ts";
 import { regulationForEvent, regulationForTeams } from "../src/lib/meta/regulationPeriods.ts";
 
@@ -113,7 +113,15 @@ export async function fetchCommunityEvents({ store, today, max, sleep }) {
  * every regulation in `changed`, or whose published events no longer match (an
  * admin excluded, included or renamed one).
  */
-export async function publishAllMeta({ store, changed, excluded, titles, finalistsOf, rebuild }) {
+export async function publishAllMeta({
+  store,
+  changed,
+  excluded,
+  titles,
+  finalistsOf,
+  resultsOf,
+  rebuild,
+}) {
   const savedByRegulation = new Map();
   for (const event of await store.communityEvents()) {
     if (!event.regulationId || excluded.has(event.id)) continue;
@@ -154,6 +162,10 @@ export async function publishAllMeta({ store, changed, excluded, titles, finalis
     const updatedAt = new Date().toISOString();
     const all = summarizeAll(events, finalistsOf);
     await store.saveMeta(metaAllId(regulationId), { regulationId, updatedAt, all });
+    await store.saveMeta(
+      metaResultsId(regulationId, "all"),
+      resultsOf(regulationId, events, [all.combos, all.recent.combos]),
+    );
 
     // Each one's own summary never changes: only new or renamed ones, unless rebuilding.
     for (const event of events.filter(
@@ -170,7 +182,7 @@ export async function publishAllMeta({ store, changed, excluded, titles, finalis
           endDate: event.endDate,
           teams: event.players.length,
           community: true,
-          finalists: finalistsOf(event.players),
+          finalists: finalistsOf(event.players, { withRuns: true }),
         },
         teams,
         topTeams,
