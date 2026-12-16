@@ -1,4 +1,5 @@
 import { megaFormSpecies, stripMegaSuffix } from "@/lib/species/megaForm";
+import type { ParsedPokemon } from "@/types";
 import type { OfficialPlayer, RoundResult } from "./officialTournament";
 
 /**
@@ -23,6 +24,16 @@ export interface VersusRecord {
   lost: number;
 }
 
+/** How many of a team's players agree with one Pokémon of its typical sheet. */
+export interface SheetShares {
+  /** With the same item, and with the same moves (0-1). */
+  item: number;
+  moves: number;
+  /** Other items and moves a fair share of them run, most common first. */
+  otherItems: { name: string; share: number }[];
+  otherMoves: { name: string; share: number }[];
+}
+
 export interface TeamResult {
   /** The team's teamKey. */
   key: string;
@@ -34,6 +45,11 @@ export interface TeamResult {
   lost: number;
   /** Most met first. */
   versus: VersusRecord[];
+  /**
+   * The sheet most like everyone's: a real one, so its six items and sets go
+   * together, with each Pokémon's shares. Absent in documents written before it existed.
+   */
+  sheet?: { team: ParsedPokemon[]; shares: SheetShares[] };
   best: {
     placing: number;
     tournament: string;
@@ -69,6 +85,50 @@ export function runOf(player: OfficialPlayer, players: OfficialPlayer[]): RunRou
     const opponent = players.find((other) => other.placing === opponentPlacing);
     return { result, opponentPlacing, ...(opponent && { opponent: formsOf(opponent) }) };
   });
+}
+
+/** Run by fewer of a team's players than this, an item or move isn't listed as another option. */
+const MIN_OTHER = 0.2;
+
+/** The sheet of `copies` (the same six Pokémon, best finish first) closest to all the others. */
+export function typicalSheet(copies: ParsedPokemon[][]): NonNullable<TeamResult["sheet"]> {
+  const movesOf = (mon: ParsedPokemon) => [...new Set(mon.moves ?? [])].sort();
+  // What each Pokémon runs across the copies: how many have each item, move…
+  const counts = new Map<string, Map<string, number>>();
+  const countsOf = (mon: ParsedPokemon, kind: "item" | "ability" | "nature" | "move" | "set") => {
+    const key = `${stripMegaSuffix(mon.species)}|${kind}`;
+    if (!counts.has(key)) counts.set(key, new Map());
+    return counts.get(key)!;
+  };
+  const featuresOf = (mon: ParsedPokemon) => [
+    { count: countsOf(mon, "item"), name: mon.item ?? "" },
+    { count: countsOf(mon, "ability"), name: mon.ability ?? "" },
+    { count: countsOf(mon, "nature"), name: mon.nature ?? "" },
+    ...movesOf(mon).map((name) => ({ count: countsOf(mon, "move"), name })),
+  ];
+  for (const mon of copies.flat()) {
+    for (const { count, name } of featuresOf(mon)) count.set(name, (count.get(name) ?? 0) + 1);
+    const set = movesOf(mon).join("|");
+    countsOf(mon, "set").set(set, (countsOf(mon, "set").get(set) ?? 0) + 1);
+  }
+  const score = (team: ParsedPokemon[]) =>
+    team.flatMap(featuresOf).reduce((sum, { count, name }) => sum + count.get(name)!, 0);
+  const team = copies.reduce((a, b) => (score(b) > score(a) ? b : a));
+
+  const others = (count: Map<string, number>, own: string[]) =>
+    [...count]
+      .filter(([name, n]) => name && !own.includes(name) && n / copies.length >= MIN_OTHER)
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([name, n]) => ({ name, share: n / copies.length }));
+  return {
+    team,
+    shares: team.map((mon) => ({
+      item: countsOf(mon, "item").get(mon.item ?? "")! / copies.length,
+      moves: countsOf(mon, "set").get(movesOf(mon).join("|"))! / copies.length,
+      otherItems: others(countsOf(mon, "item"), [mon.item ?? ""]),
+      otherMoves: others(countsOf(mon, "move"), movesOf(mon)),
+    })),
+  };
 }
 
 /** Every `required` team brought (by teamKey), then the most common others, two copies or more. */
@@ -132,6 +192,11 @@ export function aggregateTeamResults(
         versus: [...versus.values()]
           .filter((record) => record.won + record.lost >= MIN_MET)
           .sort((a, b) => b.won + b.lost - a.won - a.lost || a.species.localeCompare(b.species)),
+        sheet: typicalSheet(
+          [...copies]
+            .sort((a, b) => a.player.placing - b.player.placing)
+            .map((copy) => copy.player.team),
+        ),
         best: {
           placing: best.player.placing,
           tournament: best.event.title,

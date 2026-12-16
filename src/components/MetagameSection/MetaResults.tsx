@@ -8,6 +8,7 @@ import { speciesLabel } from "@/lib/species/speciesLabel";
 import { shortTournamentName } from "@/lib/meta/metaDocument";
 import { teamMatchups, type Matchup, type RunRound, type TeamResult } from "@/lib/meta/teamResults";
 import { PokemonSprite } from "../PokemonSprite";
+import { TeamSheetPreview } from "../TeamSheetPreview";
 import { DETAIL_TITLE, formatRecord, percent } from "./metaShared";
 
 const RESULT_TONE: Record<RunRound["result"], string> = {
@@ -111,6 +112,29 @@ function MatchupList({
           ))}
         </ul>
       )}
+    </div>
+  );
+}
+
+/** The sheet most like everyone's, each Pokémon with how many run it and what else they run. */
+export function TypicalSheet({ sheet }: { sheet: NonNullable<TeamResult["sheet"]> }) {
+  const t = useMessages();
+  const text = usePokemonText();
+  const notes = Object.fromEntries(
+    sheet.shares.map(({ item, moves, otherItems, otherMoves }, index) => {
+      const others = [
+        ...otherItems.map(({ name, share }) => `${text.item(name)} ${percent(share)}`),
+        ...otherMoves.map(({ name, share }) => `${text.move(name)} ${percent(share)}`),
+      ].join(", ");
+      const shares = t.metagame.sheetShares(percent(item), percent(moves));
+      return [index, others ? `${shares}\n${t.metagame.sheetOthers(others)}` : shares];
+    }),
+  );
+  return (
+    <div className="flex flex-col gap-1.5 pb-4">
+      <h3 className={DETAIL_TITLE}>{t.metagame.typicalSheet}</h3>
+      <p className="text-xs text-zinc-500">{t.metagame.typicalSheetHint}</p>
+      <TeamSheetPreview pokemon={sheet.team} notes={notes} />
     </div>
   );
 }

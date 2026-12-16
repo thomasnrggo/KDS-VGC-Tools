@@ -10,6 +10,14 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.59 — 2026-12-15
+
+### Added
+
+- Metagame: a common team's details show its typical sets: a real team sheet, the one closest to what
+  everyone runs, with how many share each item and moveset and what else they run.
+- Metagame: "Add to Matchup Planner" on common teams, winners and runners-up.
+
 ## 0.3.58 — 2026-12-15
 
 ### Added

@@ -2914,6 +2914,10 @@ megaStoneItemsForSpecies)` → `SpeedTierRow[]`) is the only new computation —
     and the 80 next most common), loaded when a team opens. Each record is compared with the team's
     other matches (at least 15 each): 1.3 standard errors off is listed as "could be chance", 2.5 as
     clear. Not exact team against exact team: the commonest pairings met 5-8 times in 14 events.
+    Also its typical sets (`typicalSheet`): the real sheet closest to everyone's, not the commonest
+    set of each Pokémon, which could repeat an item. In M-D the copies mostly agree (61 of 71 of the
+    top team share all six items) but few sheets are identical (22). That sheet is what "Add to
+    Matchup Planner" saves, without Stat Points (sheets have none).
     Finalists' rounds are in each event's own document. Existing data needs one run with
     "rebuild". Leads, the four brought and game scores aren't in the data. Later: results against
     archetypes, and the same list in My Teams when a team matches a common one.

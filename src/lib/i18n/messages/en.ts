@@ -1414,6 +1414,12 @@ export const en = {
     through: (event: string, date: string) => `through ${event} (${date})`,
     results: { win: "Win", loss: "Loss", tie: "Tie", bye: "Bye" },
     opponentFinish: "Where the opponent finished",
+    typicalSheet: "Typical sets",
+    typicalSheetHint:
+      "A real team sheet, the one closest to what everyone on this team runs. Stat Points aren't on team sheets.",
+    sheetShares: (item: string, moves: string) =>
+      `${item} run this item · ${moves} these four moves`,
+    sheetOthers: (options: string) => `Also: ${options}`,
     fullTeam: "Full team",
     roundByRound: "Round by round",
     commonLosses: "Loses most to",

@@ -14,6 +14,10 @@ import { IconButton } from "../Button";
 import { TypeIcon } from "../TypeIcon";
 import { DETAIL_TITLE, MOVES, percent } from "./metaShared";
 
+/** A team dialog's buttons: on a phone, small enough to share one row. */
+export const FOOTER_BUTTON =
+  "flex items-center gap-1.5 whitespace-nowrap max-sm:px-3 max-sm:text-xs";
+
 /** A dialog's header: sprites, a title, the close button. */
 export function DetailHeader({
   id,

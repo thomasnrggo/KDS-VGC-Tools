@@ -1417,6 +1417,11 @@ export const es: Messages = {
     through: (event, date) => `hasta ${event} (${date})`,
     results: { win: "Gana", loss: "Pierde", tie: "Empate", bye: "Bye" },
     opponentFinish: "En qué puesto quedó el rival",
+    typicalSheet: "Sets típicos",
+    typicalSheetHint:
+      "Una hoja de equipo real, la más parecida a lo que llevan todos con este equipo. Las hojas no incluyen los Stat Points.",
+    sheetShares: (item, moves) => `${item} lleva este objeto · ${moves} estos cuatro movimientos`,
+    sheetOthers: (options) => `También: ${options}`,
     fullTeam: "Equipo completo",
     roundByRound: "Ronda a ronda",
     commonLosses: "Pierde más contra",

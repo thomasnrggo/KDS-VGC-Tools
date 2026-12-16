@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { OfficialPlayer } from "./officialTournament";
-import { aggregateTeamResults, runOf, teamKey, teamMatchups } from "./teamResults";
+import { aggregateTeamResults, runOf, teamKey, teamMatchups, typicalSheet } from "./teamResults";
 
 const player = (
   placing: number,
@@ -73,6 +73,39 @@ describe("aggregateTeamResults", () => {
       { result: "bye" },
       { result: "win", opponentPlacing: 2, opponent: ["Charizard-Mega-Y", "Sneasler"] },
     ]);
+  });
+});
+
+describe("typicalSheet", () => {
+  const sheet = (item: string, moves: string[]) => [
+    { species: "Sneasler", item, moves },
+    { species: "Heatran", item: "Shuca Berry", moves: ["Protect"] },
+  ];
+
+  it("is the real sheet closest to the rest, with each Pokémon's shares", () => {
+    const common = sheet("White Herb", ["Protect", "Close Combat"]);
+    const { team, shares } = typicalSheet([
+      sheet("Grassy Seed", ["Close Combat", "Dire Claw"]),
+      common,
+      // The same moves in another order.
+      sheet("White Herb", ["Close Combat", "Protect"]),
+      sheet("White Herb", ["Close Combat", "Dire Claw"]),
+    ]);
+    expect(team).toBe(common);
+    expect(shares).toEqual([
+      {
+        item: 0.75,
+        moves: 0.5,
+        otherItems: [{ name: "Grassy Seed", share: 0.25 }],
+        otherMoves: [{ name: "Dire Claw", share: 0.5 }],
+      },
+      { item: 1, moves: 1, otherItems: [], otherMoves: [] },
+    ]);
+  });
+
+  it("takes the better finish when level", () => {
+    const [first, second] = [sheet("White Herb", ["Protect"]), sheet("Focus Sash", ["Protect"])];
+    expect(typicalSheet([first, second]).team).toBe(first);
   });
 });
 

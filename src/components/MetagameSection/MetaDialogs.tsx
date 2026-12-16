@@ -7,7 +7,7 @@ import { useMetaResults, useMetaTournament } from "@/hooks/useMeta";
 import { useLanguageSettings, useMessages, usePokemonText } from "@/hooks/useLanguage";
 import { cn } from "@/lib/utils";
 import type { MetaCombo, MetaPokemon } from "@/lib/meta/aggregateMeta";
-import { stripMegaSuffix } from "@/lib/species/megaForm";
+import { megaFormSpecies, stripMegaSuffix } from "@/lib/species/megaForm";
 import { speciesLabel } from "@/lib/species/speciesLabel";
 import {
   shortTournamentName,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/meta/metaDocument";
 import { teamKey } from "@/lib/meta/teamResults";
 import { formatTeamPaste } from "@/lib/formatPokemonPaste";
+import { copyTeamExport } from "@/lib/teamExport";
 import { createTeam, validateTeamSize } from "@/lib/team";
 import { type MetaSpreads } from "@/lib/meta/metaSpreads";
 import type { Team } from "@/types";
@@ -39,8 +40,9 @@ import {
   trendTone,
   winRateTone,
 } from "./metaShared";
-import { DetailHeader, Stat } from "./MetaParts";
-import { TeamResults, TeamRun } from "./MetaResults";
+import { DetailHeader, FOOTER_BUTTON, Stat } from "./MetaParts";
+import { PlannerButton } from "./PlannerButton";
+import { TeamResults, TeamRun, TypicalSheet } from "./MetaResults";
 import { MetaDetails } from "./MetaTable";
 
 /** Everything about one Pokémon: its numbers, history, sets, items, moves and teammates. */
@@ -197,6 +199,16 @@ export function CoreDetailModal({
   const { metaResults, isLoading } = useMetaResults(isTeam ? regulationId : undefined, source);
   const key = teamKey(core.species);
   const result = metaResults?.teams.find((team) => team.key === key);
+  const sheet = result?.sheet;
+  // Its name as an opponent: the Megas tell teams apart best, so they lead.
+  const forms = (sheet?.team ?? []).map((mon) => ({
+    mega: megaFormSpecies(mon.species, mon.item),
+    species: mon.species,
+  }));
+  const opponentName = [...forms.filter((mon) => mon.mega), ...forms.filter((mon) => !mon.mega)]
+    .slice(0, 3)
+    .map((mon) => speciesLabel(text, mon.mega ?? mon.species))
+    .join(" / ");
 
   return (
     <Modal onClose={onClose} labelledBy="meta-core-title" size="wide" fullScreenOnPhone>
@@ -223,6 +235,7 @@ export function CoreDetailModal({
             className={winRateTone(core.winRate, core.rounds)}
           />
         </div>
+        {sheet && <TypicalSheet sheet={sheet} />}
         {result ? (
           <TeamResults
             result={result}
@@ -266,6 +279,23 @@ export function CoreDetailModal({
           })}
         </ul>
       </div>
+      {sheet && (
+        <div className="flex flex-wrap justify-end gap-2 pt-3">
+          <Button
+            variant="outline"
+            onClick={() => copyTeamExport(sheet.team)}
+            className={FOOTER_BUTTON}
+          >
+            <Icon name={IconName.ContentCopy} size={16} />
+            <span className="max-sm:sr-only">{t.metagame.copyTeam}</span>
+          </Button>
+          <PlannerButton
+            name={t.watchouts.prepName(opponentName)}
+            pokemon={sheet.team}
+            regulationId={regulationId}
+          />
+        </div>
+      )}
     </Modal>
   );
 }
@@ -342,12 +372,13 @@ export function FinalistModal({
         )}
       </div>
       <div className="flex flex-wrap justify-end gap-2 pt-3">
-        <Button variant="outline" onClick={copyTeam} className="flex items-center gap-1.5">
+        <Button variant="outline" onClick={copyTeam} className={FOOTER_BUTTON}>
           <Icon name={IconName.ContentCopy} size={16} />
-          {t.metagame.copyTeam}
+          <span className="max-sm:sr-only">{t.metagame.copyTeam}</span>
         </Button>
-        <Button onClick={addToMyTeams} className="flex items-center gap-1.5">
-          <Icon name={IconName.Add} size={16} />
+        <PlannerButton name={teamName} pokemon={finalist.team} regulationId={regulationId} />
+        <Button variant="outline" onClick={addToMyTeams} className={FOOTER_BUTTON}>
+          <Icon name={IconName.Add} size={16} className="max-sm:hidden" />
           {t.metagame.addToMyTeams}
         </Button>
       </div>
