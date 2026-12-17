@@ -880,6 +880,8 @@ export const es: Messages = {
     openInCalc: "Abrir en la calculadora de daño",
   },
   opponentCard: {
+    renameHint: "Haz clic para cambiar el nombre",
+    renameLabel: "Nombre del equipo",
     copiedFromTitle: (label) =>
       `Este plan se copió de ${label} cuando este equipo pasó a ser su variante. Edítalo para que sea propio de este equipo.`,
     copiedFrom: (label) => `Copiado de ${label}`,

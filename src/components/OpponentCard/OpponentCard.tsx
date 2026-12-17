@@ -6,6 +6,7 @@ import { Fragment, useState, type ReactNode } from "react";
 import { getPlanForTeam } from "@/lib/opponent";
 import { suggestTags } from "@/lib/opponentTags";
 import type { MatchupPlan, Opponent, ParsedPokemon } from "@/types";
+import { OpponentName } from "./OpponentName";
 import { TeamRoster } from "../TeamRoster";
 import { OpponentTags } from "../OpponentTags";
 import { leadBackSlotProps, PokemonSlotPicker } from "../PokemonSlotPicker";
@@ -36,13 +37,14 @@ export interface OpponentCardProps {
   /** False when there's an active team but it isn't tagged for the page's currently selected regulation — blocks Lead/Back picking with an explanatory message instead of letting you plan with an off-regulation team (see MyTeamHeader's matching warning badge on the team switcher). */
   activeTeamMatchesRegulation: boolean;
   onEdit: () => void;
+  onRename: (label: string) => void;
   /** Moves a Pokémon within the opponent's roster; omit to keep the order fixed. */
   onMovePokemon?: (from: number, to: number) => void;
   /** Omit to hide Remove — a prep-group opponent only its adder and the group owner may remove. */
   onRemove?: () => void;
   /** Opens this opponent's team in the Damage Calculator (a new tab) — an icon next to the name. */
   calcHref?: string;
-  /** The opponent's matchup page — makes its name a link, with an icon beside the calculator's. */
+  /** The opponent's matchup page — an icon beside the calculator's (its name is renamed in place). */
   matchupHref?: string;
   /** Extra ⋮ menu items — Move up/down, Make variant of…, Set as main, etc. */
   extraActions?: RowAction[];
@@ -175,6 +177,7 @@ export function OpponentCard({
   activeTeamId,
   activeTeamMatchesRegulation,
   onEdit,
+  onRename,
   onRemove,
   calcHref,
   matchupHref,
@@ -376,22 +379,7 @@ export function OpponentCard({
             <div className="mb-1 flex h-7 items-center gap-1">
               <div className="flex min-w-0 flex-1 items-center gap-1">
                 {dragHandle}
-                {matchupHref ? (
-                  <Link
-                    href={matchupHref}
-                    title={t.matchupPage.open}
-                    className="min-w-0 truncate text-xs font-semibold tracking-wide text-zinc-600 uppercase hover:text-zinc-900 hover:underline"
-                  >
-                    {opponent.label}
-                  </Link>
-                ) : (
-                  <span
-                    title={opponent.label}
-                    className="min-w-0 truncate text-xs font-semibold tracking-wide text-zinc-600 uppercase"
-                  >
-                    {opponent.label}
-                  </span>
-                )}
+                <OpponentName label={opponent.label} onRename={onRename} />
                 {isVariant && (
                   <span className="shrink-0 rounded-full bg-zinc-300 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-zinc-600 uppercase">
                     {t.opponentCard.variant}
@@ -485,22 +473,7 @@ export function OpponentCard({
             <div className="mb-1 flex h-7 w-0 min-w-full items-center gap-1">
               <div className="flex min-w-0 flex-1 items-center gap-1">
                 {dragHandle}
-                {matchupHref ? (
-                  <Link
-                    href={matchupHref}
-                    title={t.matchupPage.open}
-                    className="min-w-0 truncate text-xs font-semibold tracking-wide text-zinc-600 uppercase hover:text-zinc-900 hover:underline"
-                  >
-                    {opponent.label}
-                  </Link>
-                ) : (
-                  <span
-                    title={opponent.label}
-                    className="min-w-0 truncate text-xs font-semibold tracking-wide text-zinc-600 uppercase"
-                  >
-                    {opponent.label}
-                  </span>
-                )}
+                <OpponentName label={opponent.label} onRename={onRename} />
                 {isVariant && (
                   <span className="shrink-0 rounded-full bg-zinc-300 px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-zinc-600 uppercase">
                     {t.opponentCard.variant}

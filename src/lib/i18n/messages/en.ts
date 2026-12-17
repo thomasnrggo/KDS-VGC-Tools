@@ -877,6 +877,8 @@ export const en = {
     openInCalc: "Open in Damage Calculator",
   },
   opponentCard: {
+    renameHint: "Click to rename",
+    renameLabel: "Team name",
     copiedFromTitle: (label: string) =>
       `This plan was copied from ${label} when this team became its variant. Edit it to make it this team's own.`,
     copiedFrom: (label: string) => `Copied from ${label}`,

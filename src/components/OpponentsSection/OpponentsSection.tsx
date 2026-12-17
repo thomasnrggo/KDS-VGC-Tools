@@ -250,6 +250,7 @@ export function OpponentsSection({
     updateOpponentPlan,
     setOpponentTags,
     moveOpponentPokemon,
+    renameOpponent,
     editOpponentTeam,
     canRemove,
   } = source;
@@ -559,6 +560,7 @@ export function OpponentsSection({
         activeTeamId={activeTeamId}
         activeTeamMatchesRegulation={activeTeamMatchesRegulation}
         onEdit={() => startEditing(opponent.id)}
+        onRename={(label) => renameOpponent(opponent.id, label)}
         onMovePokemon={
           canReorderPokemon ? (from, to) => moveOpponentPokemon(opponent.id, from, to) : undefined
         }

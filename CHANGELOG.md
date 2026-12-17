@@ -10,6 +10,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.61 — 2026-12-17
+
+### Changed
+
+- Matchup Planner: click an opposing team's name to rename it in place (Enter saves, Esc cancels). Its
+  matchup page opens from the icon beside the name.
+
 ## 0.3.60 — 2026-12-16
 
 ### Added

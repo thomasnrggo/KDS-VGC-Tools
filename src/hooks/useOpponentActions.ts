@@ -313,6 +313,17 @@ export function useOpponentActions(
     [updateOpponent],
   );
 
+  const renameOpponent = useCallback(
+    (id: string, label: string) => {
+      updateOpponent(id, (opponent) => ({
+        ...opponent,
+        label,
+        team: { ...opponent.team, name: label },
+      }));
+    },
+    [updateOpponent],
+  );
+
   const setOpponentTags = useCallback(
     (id: string, tags: string[]) => {
       updateOpponent(id, (opponent) => ({ ...opponent, tags }));
@@ -359,6 +370,7 @@ export function useOpponentActions(
     updateOpponentPlan,
     setOpponentTags,
     moveOpponentPokemon,
+    renameOpponent,
     editOpponentTeam,
   };
 }
