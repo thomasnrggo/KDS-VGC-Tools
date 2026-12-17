@@ -41,6 +41,12 @@ means something to the user:
   is free. Stored per browser in `localStorage` (a viewing preference, not team data). Dragging in
   reversed view works on the displayed order and is translated back.
 
+- **A team's Pokémon can be reordered too** (2026-12-16): drag a sprite onto another, or the arrows in
+  its card (touch, keyboard). Plans save their expected picks and per-Pokémon notes as roster
+  positions, so `opponentWithPokemonMoved` (`src/lib/rosterSlots.ts`) remaps every team's plans and
+  moves the paste's own blocks. **Personal lists only**: a prep group's roster is shared, but each
+  member's private plans point at its positions and only they can write them.
+
 ### Tags
 - `Opponent.tags: string[]`, free-text, lower-cased, de-duplicated.
 - Search matches tags alongside Pokémon and items (same AND-of-terms semantics).

@@ -62,7 +62,8 @@ export function parsePokemonBlock(block: string): ParsedPokemon {
   return parsed;
 }
 
-function splitIntoBlocks(raw: string): string[] {
+/** A team export's Pokémon blocks, one per parseTeam entry, as written. */
+export function splitIntoBlocks(raw: string): string[] {
   return raw
     .split(/\r?\n\s*\r?\n/)
     .map((block) => block.trim())

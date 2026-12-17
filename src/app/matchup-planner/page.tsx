@@ -345,6 +345,9 @@ export default function MatchupPlanner() {
             }
             banner={banner}
             regulationLocked={!!group}
+            // A group's rosters are shared, but each member's private plans
+            // save positions in them that nobody else can update.
+            canReorderPokemon={!group}
             canClearAll={!group || group.ownerUid === user?.uid}
             // Needs a prep group somewhere to copy from or to — so signed in.
             onAddFromList={user ? () => setIsAddingFromList(true) : undefined}

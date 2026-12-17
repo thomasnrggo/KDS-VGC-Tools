@@ -1,6 +1,7 @@
 import { formatTeamPaste } from "./formatPokemonPaste";
+import { splitIntoBlocks } from "./parseTeam";
 import type { LeadBackPicks } from "./slotPicks";
-import type { MatchupPlan, PokemonSlot, Team, Tournament } from "@/types";
+import type { MatchupPlan, Opponent, PokemonSlot, Team, Tournament } from "@/types";
 
 /**
  * Everything that picks from a team's roster saves positions (lead/back
@@ -110,6 +111,44 @@ export function teamWithPokemonMoved(team: Team, from: number, to: number): Team
   const [moved] = pokemon.splice(from, 1);
   pokemon.splice(to, 0, moved);
   return remapTeamSlots(team, pokemon, moveMap(from, to));
+}
+
+/** Their side of a matchup's plans: the picks you expect and your notes per Pokémon; your own picks stay. */
+export function remapTheirSide(plan: MatchupPlan, map: SlotMap): MatchupPlan {
+  return {
+    ...plan,
+    ...(plan.theirs && { theirs: remapPicks(plan.theirs, map) }),
+    ...(plan.pokemonNotes && { pokemonNotes: remapNotes(plan.pokemonNotes, map) }),
+    ...(plan.morePlans && {
+      morePlans: plan.morePlans.map((more) =>
+        more.theirs ? { ...more, theirs: remapPicks(more.theirs, map) } : more,
+      ),
+    }),
+  };
+}
+
+/**
+ * The opponent with its Pokémon at `from` moved to `to`, every plan against it
+ * following. The paste's own text is moved rather than rewritten: an opponent's
+ * often has no nature or EVs, and formatTeamPaste would make them up.
+ */
+export function opponentWithPokemonMoved(opponent: Opponent, from: number, to: number): Opponent {
+  const team = teamWithPokemonMoved(opponent.team, from, to);
+  if (team === opponent.team) return opponent;
+  const blocks = splitIntoBlocks(opponent.team.rawPaste);
+  if (blocks.length === team.pokemon.length) {
+    const [moved] = blocks.splice(from, 1);
+    blocks.splice(to, 0, moved);
+    team.rawPaste = blocks.join("\n\n");
+  }
+  const map = moveMap(from, to);
+  return {
+    ...opponent,
+    team,
+    plansByTeamId: Object.fromEntries(
+      Object.entries(opponent.plansByTeamId).map(([id, plan]) => [id, remapTheirSide(plan, map)]),
+    ),
+  };
 }
 
 /** Lead/back picks with the removed Pokémon's slot cleared and later ones shifted. */

@@ -10,6 +10,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.60 — 2026-12-16
+
+### Added
+
+- Matchup Planner: reorder an opposing team's Pokémon: drag one onto another, or tap it and use the
+  arrows in its card. Your plans and notes follow them. Not in prep groups, where the team is shared.
+
 ## 0.3.59 — 2026-12-15
 
 ### Added

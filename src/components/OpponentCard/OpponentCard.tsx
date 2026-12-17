@@ -36,6 +36,8 @@ export interface OpponentCardProps {
   /** False when there's an active team but it isn't tagged for the page's currently selected regulation — blocks Lead/Back picking with an explanatory message instead of letting you plan with an off-regulation team (see MyTeamHeader's matching warning badge on the team switcher). */
   activeTeamMatchesRegulation: boolean;
   onEdit: () => void;
+  /** Moves a Pokémon within the opponent's roster; omit to keep the order fixed. */
+  onMovePokemon?: (from: number, to: number) => void;
   /** Omit to hide Remove — a prep-group opponent only its adder and the group owner may remove. */
   onRemove?: () => void;
   /** Opens this opponent's team in the Damage Calculator (a new tab) — an icon next to the name. */
@@ -182,6 +184,7 @@ export function OpponentCard({
   copiedFromLabel,
   dragHandle,
   onUpdatePlan,
+  onMovePokemon,
   onUpdateTags,
   knownTags,
   isMatch,
@@ -443,7 +446,12 @@ export function OpponentCard({
                 </CollapsibleTrigger>
               </div>
             </div>
-            <TeamRoster pokemon={opponent.team.pokemon} isMatch={isMatch} speedMode="range" />
+            <TeamRoster
+              pokemon={opponent.team.pokemon}
+              isMatch={isMatch}
+              speedMode="range"
+              onMove={onMovePokemon}
+            />
             <div className="mt-2">{tagsContent}</div>
           </div>
           <CollapsibleContent>
@@ -539,7 +547,12 @@ export function OpponentCard({
                 {variantToggleButton}
               </div>
             </div>
-            <TeamRoster pokemon={opponent.team.pokemon} isMatch={isMatch} speedMode="range" />
+            <TeamRoster
+              pokemon={opponent.team.pokemon}
+              isMatch={isMatch}
+              speedMode="range"
+              onMove={onMovePokemon}
+            />
           </div>
         </div>
 

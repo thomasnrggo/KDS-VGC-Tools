@@ -106,6 +106,8 @@ interface PokemonHoverCardProps {
    * opponent's, whose real Stat Points aren't known — a best-guess range.
    */
   speedMode?: "exact" | "range";
+  /** Buttons at the card's foot — e.g. moving the Pokémon within its roster. With them the card opens even when there's no other info. */
+  actions?: ReactNode;
 }
 
 /**
@@ -133,6 +135,7 @@ export function PokemonHoverCard({
   megaEnabled,
   onMegaToggle,
   speedMode = "exact",
+  actions,
 }: PokemonHoverCardProps) {
   const t = useMessages();
   const text = usePokemonText();
@@ -253,7 +256,7 @@ export function PokemonHoverCard({
   // Round's opponent roster, which often reveals only species + item — since
   // the Mega toggle below is the only way to mark it as the side's Mega for
   // that game (see TournamentGameCard's single-Mega-per-side logic).
-  if (!hasInfo && !hasMegaForm) {
+  if (!hasInfo && !hasMegaForm && !actions) {
     return <>{resolvedChildren}</>;
   }
 
@@ -446,6 +449,17 @@ export function PokemonHoverCard({
                           )}
                     </span>
                   )}
+                </div>
+              )}
+              {actions && (
+                // Enter/Space on these would otherwise reach the trigger and close the card.
+                <div
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") event.stopPropagation();
+                  }}
+                  className="mt-2 flex items-center gap-1"
+                >
+                  {actions}
                 </div>
               )}
             </div>

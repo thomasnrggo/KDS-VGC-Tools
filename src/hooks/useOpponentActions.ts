@@ -23,6 +23,7 @@ import {
 } from "@/lib/opponentVariants";
 import { createTeam, validateTeamSize } from "@/lib/team";
 import { parseTeam } from "@/lib/parseTeam";
+import { opponentWithPokemonMoved } from "@/lib/rosterSlots";
 import { getMessages } from "@/lib/i18n/settings";
 import type { BulkImportResult, MatchupPlan, Opponent } from "@/types";
 
@@ -304,6 +305,14 @@ export function useOpponentActions(
     [updateOpponent],
   );
 
+  /** Moves a Pokémon to another place in the opponent's roster; plans against it keep their picks and notes. */
+  const moveOpponentPokemon = useCallback(
+    (id: string, from: number, to: number) => {
+      updateOpponent(id, (opponent) => opponentWithPokemonMoved(opponent, from, to));
+    },
+    [updateOpponent],
+  );
+
   const setOpponentTags = useCallback(
     (id: string, tags: string[]) => {
       updateOpponent(id, (opponent) => ({ ...opponent, tags }));
@@ -349,6 +358,7 @@ export function useOpponentActions(
     updateOpponent,
     updateOpponentPlan,
     setOpponentTags,
+    moveOpponentPokemon,
     editOpponentTeam,
   };
 }

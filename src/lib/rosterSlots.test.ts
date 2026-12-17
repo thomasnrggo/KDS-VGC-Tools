@@ -7,7 +7,10 @@ import {
   shiftSlot,
   teamWithoutSlot,
   tournamentWithoutSlot,
+  opponentWithPokemonMoved,
 } from "./rosterSlots";
+import { createOpponent } from "./opponent";
+import { EMPTY_PLAN } from "@/constants";
 import { createTeam } from "./team";
 import type { MatchupPlan, Tournament, TournamentGame } from "@/types";
 
@@ -143,5 +146,53 @@ describe("moving a Pokémon", () => {
     expect(next.combinations?.[0].leadPair).toEqual([2, 0]);
     expect(next.combinations?.[0].backPair).toEqual([1, 3]);
     expect(teamWithPokemonMoved(team, 1, 1)).toBe(team);
+  });
+});
+
+describe("opponentWithPokemonMoved", () => {
+  const paste = [
+    "Incineroar @ Sitrus Berry\n- Fake Out",
+    "Rillaboom",
+    "Pelipper\nTera Type: Water",
+  ];
+  const opponent = createOpponent("Rain", paste.join("\n\n"), "m-a");
+  const theirs = {
+    leadPair: [0, 2] as [number, number],
+    backPair: [1, null] as [number, null],
+    leadMega: [true, true] as [boolean, boolean],
+    backMega: [true, true] as [boolean, boolean],
+  };
+  const planned = {
+    ...opponent,
+    plansByTeamId: {
+      mine: {
+        ...EMPTY_PLAN,
+        leadPair: [0, 1] as [number, number],
+        theirs,
+        pokemonNotes: { 0: "cat", 2: "bird" },
+        morePlans: [{ ...EMPTY_PLAN, id: "b", leadPair: [2, 3] as [number, number], theirs }],
+      },
+    },
+  };
+
+  it("moves the roster and the paste as written", () => {
+    const { team } = opponentWithPokemonMoved(planned, 2, 0);
+    expect(team.pokemon.map((mon) => mon.species)).toEqual(["Pelipper", "Incineroar", "Rillaboom"]);
+    expect(team.rawPaste).toBe([paste[2], paste[0], paste[1]].join("\n\n"));
+  });
+
+  it("keeps their picks and notes on the same Pokémon, and yours untouched", () => {
+    const plan = opponentWithPokemonMoved(planned, 2, 0).plansByTeamId.mine;
+    expect(plan.leadPair).toEqual([0, 1]);
+    expect(plan.theirs).toMatchObject({ leadPair: [1, 0], backPair: [2, null] });
+    expect(plan.pokemonNotes).toEqual({ 1: "cat", 0: "bird" });
+    expect(plan.morePlans?.[0]).toMatchObject({
+      leadPair: [2, 3],
+      theirs: { leadPair: [1, 0], backPair: [2, null] },
+    });
+  });
+
+  it("changes nothing for a move out of range", () => {
+    expect(opponentWithPokemonMoved(planned, 0, 3)).toBe(planned);
   });
 });

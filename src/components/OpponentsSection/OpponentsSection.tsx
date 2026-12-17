@@ -58,6 +58,8 @@ interface OpponentsSectionProps {
   banner?: ReactNode;
   /** A prep group belongs to one regulation: shown, not switchable. */
   regulationLocked?: boolean;
+  /** Lets each roster be reordered. Only your own lists: a group's is shared, and its members' private plans point at it. */
+  canReorderPokemon?: boolean;
   /** False hides "Clear all data" (a prep group's members other than its owner). */
   canClearAll?: boolean;
   /** Adds "Add from another list…" to the ⋮ menu and the empty state (copying teams in from your list or a group). */
@@ -220,6 +222,7 @@ export function OpponentsSection({
   teamPicker,
   banner,
   regulationLocked = false,
+  canReorderPokemon = false,
   canClearAll = true,
   cardActions,
   onAddFromList,
@@ -246,6 +249,7 @@ export function OpponentsSection({
     detachVariant,
     updateOpponentPlan,
     setOpponentTags,
+    moveOpponentPokemon,
     editOpponentTeam,
     canRemove,
   } = source;
@@ -555,6 +559,9 @@ export function OpponentsSection({
         activeTeamId={activeTeamId}
         activeTeamMatchesRegulation={activeTeamMatchesRegulation}
         onEdit={() => startEditing(opponent.id)}
+        onMovePokemon={
+          canReorderPokemon ? (from, to) => moveOpponentPokemon(opponent.id, from, to) : undefined
+        }
         onRemove={
           !canRemove || canRemove(opponent) ? () => setConfirmRemoveId(opponent.id) : undefined
         }
