@@ -51,4 +51,6 @@ export const SPECIES_ALIASES: Record<string, string> = {
   // Showdown writes Curly Tatsugiri as plain "Tatsugiri", so its Mega Stone
   // makes "tatsugiri-mega"; species.json names that form by its pattern.
   "tatsugiri-mega": "tatsugiri-curly-mega",
+  // And the form by its full name is the plain one.
+  "tatsugiri-curly": "tatsugiri",
 };

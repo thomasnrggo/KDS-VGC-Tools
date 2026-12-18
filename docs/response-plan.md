@@ -1,6 +1,8 @@
 # Response plan (a plan B, worked out by code)
 
-Status: **planned** 2026-12-15. Phase 1 (the Fake Out fix) shipped in 0.3.55.
+Status: **planned** 2026-12-15. Phase 1 (the Fake Out fix) shipped in 0.3.55;
+phases 2 and 3 (the turn engine, the plan itself) are built, not yet released. Next: phase 4, judging
+it on real matchups.
 
 When an opponent is hard for your usual plan, the app says why, and suggests a lead and back that
 handle it better. Everything is computed in the browser: no AI, no cost per use. AI is a possible
@@ -101,6 +103,20 @@ Rules it must get right:
 
 Damage is calculated once per attacker, move, target and field, then looked up.
 
+As built, it's two steps: `startTurn` brings the four in (the field, Megas), and `playTurn` plays a set
+of actions from there, so comparing many actions doesn't repeat the first. Every move is taken to hit,
+and each hit carries its accuracy and its chance to KO for the scoring to weigh. Speed ties go to the
+opponent. It also counts Sitrus and resist Berries, White Herb, Life Orb and recoil, a partner's Fairy
+Aura, Earthquake on your own partner, and stat changes that always happen (Close Combat, Icy Wind).
+
+Not modelled, to keep in mind when scoring: redirection (Follow Me, Lightning Rod), Commander (Dondozo
+with Tatsugiri), Wide Guard, Reflect and Light Screen, Weakness Policy, Trace, status moves such as
+Encore or Taunt, and moves without a fixed power (Super Fang, Counter, Beat Up), which count as no
+damage.
+
+Measured in Node: 90,000 turns of the sample matchup in 1.6 s (about 0.02 ms each, against 0.3 ms for
+`simulateTurn`). A phone is slower, so phase 3 still has to keep the actions few.
+
 `simulateTurn` stays as it is for the 2v2 mode, with its Fake Out bug fixed. Moving the 2v2 mode to
 the new engine is a later cleanup.
 
@@ -108,15 +124,17 @@ the new engine is a later cleanup.
 
 A team has 15 pairs, a few more with two Mega Stones, so a matchup is about 250 pairs of leads.
 
-1. For each Pokémon, keep its sensible actions: its best move on each target, its best spread move,
-   Fake Out, Protect, and its field moves. That's 4 to 6.
-2. Play each combination of your actions against each of theirs.
-3. **Score a turn** from the HP difference, a bonus per KO, and a bonus for the field you end with
-   (Tailwind, Trick Room for a slow team, your weather).
-4. **Your best turn** is the one with the best mix of average and worst result across their actions,
+1. For each Pokémon, keep its sensible actions: its best hit and best priority hit on each target, its
+   best spread move, Fake Out, Protect, and its field moves.
+2. Keep each side's 6 best turns, judged against a few plain turns of the other side (both hit one
+   foe, or support and a hit). A Tailwind or Trick Room turn is always kept.
+3. Play your 6 against their 6. **Score a turn** from the HP left (a Pokémon still standing counts for
+   at least half), who KOs whom next turn (with the new Speeds and the HP left), and a bonus for a
+   Tailwind or Aurora Veil that's up. A move under 85% accuracy has its miss played out too.
+4. **Your best turn** is the one with the best mix of average and worst result across their replies,
    since you don't know what they'll do.
-5. **A lead's score** mixes its average and its worst result across their leads. If the plan already
-   has their expected picks (`theirs`), those count more.
+5. **A lead's score** is half its average across their leads, half the average of its 3 worst. If
+   the plan already has their expected picks (`theirs`), that lead counts as much as the rest together.
 
 Damage counts at the middle roll. A KO that needs a high roll counts for part, and a move that can
 miss counts by its accuracy.
@@ -126,8 +144,9 @@ same unless the user picks one. The card must not call a lead "likely".
 
 ### 3. Choosing the back (`chooseBack.ts`)
 
-From the other four, the pair that best answers what beats the lead, using `teamMatchup`'s duels.
-Only one Mega counts among the four.
+From the other four, the pair that best answers their six, using `teamMatchup`'s duels: what your lead
+does badly against counts more. Only one Mega counts among the four, and a second Mega Stone costs the
+same 0.15 as in `suggestCombinations`. A plan's score is its lead's plus half of this.
 
 ### 4. Reasons (`reasons.ts`)
 
@@ -147,10 +166,12 @@ Text goes in `src/lib/i18n/messages` (en/es), as sentences with the numbers fill
 
 Each one is a normal patch release.
 
-1. ~~**Fix Fake Out** in `simulateTurn` against targets it can't affect.~~ Done (`fakeOutStoppedBy`).
-2. **The turn engine** with tests for every rule above. Nothing visible.
-3. **Compare leads, choose the back, reasons.** Plus a script that prints the result for a pair of
-   teams, to judge it before there's any UI.
+1. ~~**Fix Fake Out** in `simulateTurn` against targets it can't affect.~~ Done (`priorityBlocked`).
+2. ~~**The turn engine** with tests for every rule above. Nothing visible.~~ Done
+   (`src/lib/response/playTurn.ts`).
+3. ~~**Compare leads, choose the back, reasons.**~~ Done (`responsePlan.ts`). To print a plan for two
+   pastes: `npm run response-plan -- yours.txt theirs.txt "Lead, Lead / Back, Back"` (your usual plan,
+   optional).
 4. **Check it on 5–10 real matchups** with the owner (below). Adjust the weights. **Stop here if it
    isn't better than `suggestCombinations`.**
 5. **The card** on the matchup page, behind a new `responsePlan` flag, off by default; staff see it.
@@ -164,7 +185,8 @@ meta teams instead of one), and "which teams beat you" by Pokémon.
 **The first test case** is the matchup above (owner's team against
 [this paste](https://pokepast.es/254b43589257261c)). The engine should find that:
 
-- If both Megas evolve on the same turn, sun stays, and Aurora Veil fails.
+- If both Megas evolve on the same turn, sun stays, so Aurora Veil would fail (Charizard's Heat Wave
+  KOs Froslass before it gets there).
 - With Rillaboom + Heatran against Whimsicott + Regidrago, Fake Out on Whimsicott and Heatran's
   attack on it stop Tailwind and KO it, with both of yours standing.
 - Heatran is KO'd by Sneasler's Close Combat before it moves.
@@ -176,6 +198,17 @@ meta teams instead of one), and "which teams beat you" by Pokémon.
 - no turn it shows is illegal;
 - its plan B is one the owner would consider in at least 7 of 10;
 - it beats `suggestCombinations` more often than it loses to it.
+
+**First results** (2026-12-15, the owner's team against the 80 public M-D teams). Not proof it's good:
+only the engine's own score says these plans are better.
+
+- Against the sample matchup it suggests Mega Raichu Y + Rillaboom, back Heatran + Primarina.
+- The usual plan was already the best, or close to it, in 13 of the 80.
+- About 1.2 s a matchup in Node, so a phone will be slower: the card needs a Web Worker.
+
+**To settle with the owner:** against Whimsicott + Regidrago, Rillaboom + Heatran's best turn is Fake
+Out on Regidrago (it takes no damage, but Tailwind goes up), not on Whimsicott (which stops Tailwind,
+but is wasted if Whimsicott Protects). Which would a player pick?
 
 **Speed:** under 1 second on a phone for one matchup. If it takes longer, move it to a Web Worker or
 drop more actions first.

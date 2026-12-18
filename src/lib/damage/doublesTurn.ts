@@ -183,30 +183,32 @@ const BLOCKS_PRIORITY = new Set(["Armor Tail", "Queenly Majesty", "Dazzling"]);
 const NO_FLINCH = new Set(["Inner Focus", "Shield Dust"]);
 
 /**
- * What stops `user`'s Fake Out on `target` besides the target's type:
- * "fails" (nothing happens), "no-flinch" (damage only), or null. `partner` is
- * the target's, if it's still standing.
+ * Whether a priority move of `user`'s fails on `target`, a foe: Psychic
+ * Terrain (a grounded target), or Armor Tail and the like on it or its
+ * `partner` (null once it's fainted).
  */
-function fakeOutStoppedBy(
+export function priorityBlocked(
   user: ParsedPokemon,
   target: ParsedPokemon,
   partner: ParsedPokemon | null,
   field: TurnInput["field"],
-): "fails" | "no-flinch" | null {
+): boolean {
   const types = resolveTypes(target.species, target.item) ?? [];
   if (
     field?.terrain === "Psychic" &&
     isGrounded(types, ability(target), target.item, field.gravity)
   ) {
-    return "fails";
+    return true;
   }
-  if (target.item === "Covert Cloak") return "no-flinch";
   // Mold Breaker (Tinkaton) goes through the abilities.
-  if (ability(user) === "Mold Breaker") return null;
-  if ([target, partner].some((mon) => mon && BLOCKS_PRIORITY.has(ability(mon) ?? ""))) {
-    return "fails";
-  }
-  return NO_FLINCH.has(ability(target) ?? "") ? "no-flinch" : null;
+  if (ability(user) === "Mold Breaker") return false;
+  return [target, partner].some((mon) => mon && BLOCKS_PRIORITY.has(ability(mon) ?? ""));
+}
+
+/** Whether `user`'s Fake Out does damage to `target` without the flinch. */
+export function resistsFlinch(user: ParsedPokemon, target: ParsedPokemon): boolean {
+  if (target.item === "Covert Cloak") return true;
+  return ability(user) !== "Mold Breaker" && NO_FLINCH.has(ability(target) ?? "");
 }
 
 /** `attacker`'s best hit on `defender` (most damage at the roll; Fake Out and recharge moves left out). */
@@ -254,7 +256,7 @@ function autoFocus(fire: FocusFire[], speeds: [number, number], trickRoom: boole
  * counted, spread moves at ×0.75 on both), the four in move order (priority,
  * then Speed — reversed under Trick Room, doubled by a side's Tailwind), and
  * the turn played out: Fake Out first (its target doesn't move, unless
- * something stops it — see fakeOutStoppedBy), then each
+ * something stops it — see priorityBlocked), then each
  * Pokémon hits its side's focus — the other one when that's fainted —
  * a spread move hitting both; one fainted before its turn doesn't move.
  * Damage counts at the chosen roll. Protect, switching, redirection and
@@ -351,20 +353,20 @@ export function simulateTurn(input: TurnInput): TurnResult {
       if (hp[foe][target] <= 0) continue;
       const hit = hitWith(attacker, sides[foe][target], "Fake Out", stage[side][index], field);
       const partner = target === 0 ? 1 : 0;
-      const stopped = fakeOutStoppedBy(
+      const blocked = priorityBlocked(
         attacker,
         sides[foe][target],
         hp[foe][partner] > 0 ? sides[foe][partner] : null,
         field,
       );
       // No damage: a Ghost type (Scrappy hits it, so it flinches).
-      if (!hit || hit.maxPercent <= 0 || stopped === "fails") {
+      if (!hit || hit.maxPercent <= 0 || blocked) {
         events.push({ kind: "fake-out-failed", side, index, target });
         continue;
       }
       const percent = atRoll(hit.minPercent, hit.maxPercent, roll);
       hp[foe][target] -= percent;
-      if (stopped !== "no-flinch") flinched.add(`${foe}${target}`);
+      if (!resistsFlinch(attacker, sides[foe][target])) flinched.add(`${foe}${target}`);
       events.push({
         kind: "hit",
         side,

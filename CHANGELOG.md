@@ -10,6 +10,18 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.62 — 2026-12-17
+
+### Added
+
+- The response plan, worked out by code (`src/lib/response`, docs/response-plan.md): a lead and back
+  for one opponent, and why your usual plan struggles. Not in the app yet, only as a script that
+  prints it for two pastes (`npm run response-plan`).
+
+### Fixed
+
+- A Tatsugiri pasted as "Tatsugiri-Curly" is recognized as Tatsugiri (stats, types, calcs).
+
 ## 0.3.61 — 2026-12-17
 
 ### Changed

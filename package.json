@@ -1,6 +1,6 @@
 {
   "name": "vgc-match-planner",
-  "version": "0.3.61",
+  "version": "0.3.62",
   "private": true,
   "description": "A personal tool for planning Pokémon VGC matchups — paste your team and opponent teams, then plan lead/back picks with notes.",
   "author": "thomasnrggo",
@@ -23,6 +23,7 @@
     "generate:learnsets": "node scripts/generate-learnsets.mjs",
     "generate:icons": "node scripts/generate-icons.mjs",
     "update:meta": "tsx scripts/update-meta.mjs",
+    "response-plan": "tsx scripts/response-plan.ts",
     "set-role": "node scripts/set-role.mjs"
   },
   "dependencies": {
