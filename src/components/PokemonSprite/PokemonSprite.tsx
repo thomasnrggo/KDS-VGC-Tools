@@ -2,8 +2,12 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import Image from "next/image";
-import { resolveSpeciesImage } from "@/lib/species/resolveSpeciesImage";
+import { championsIconUrl, resolveSpeciesImage } from "@/lib/species/resolveSpeciesImage";
+import { cn } from "@/lib/utils";
 import { usePokemonText } from "@/hooks/useLanguage";
+
+/** Sprites up to this size (px) are the Champions icons, unless told otherwise. */
+const ICON_MAX_SIZE = 48;
 
 interface PokemonSpriteProps {
   species: string;
@@ -16,6 +20,12 @@ interface PokemonSpriteProps {
    * Lets the sprite scale proportionally with a responsive grid cell.
    */
   fill?: boolean;
+  /**
+   * Its Pokémon Champions menu icon instead of the artwork: easier to tell
+   * apart when small. On by default up to ICON_MAX_SIZE; a `fill` sprite
+   * doesn't know its size, so pass it where the tile is that small.
+   */
+  icon?: boolean;
 }
 
 /**
@@ -37,7 +47,13 @@ export function NoSpriteTitles({ children }: { children: ReactNode }) {
   return <SpriteTitleContext.Provider value={false}>{children}</SpriteTitleContext.Provider>;
 }
 
-export function PokemonSprite({ species, item, size = 96, fill = false }: PokemonSpriteProps) {
+export function PokemonSprite({
+  species,
+  item,
+  size = 96,
+  fill = false,
+  icon = !fill && size <= ICON_MAX_SIZE,
+}: PokemonSpriteProps) {
   const resolved = resolveSpeciesImage(species, item);
   // Only the label is translated — `species` itself stays the English name the sprite lookup needs.
   const label = usePokemonText().species(species);
@@ -63,23 +79,26 @@ export function PokemonSprite({ species, item, size = 96, fill = false }: Pokemo
     );
   }
 
+  const src = icon ? championsIconUrl(resolved) : resolved.imageUrl;
+
   if (fill) {
     return (
       <Image
-        src={resolved.imageUrl}
+        src={src}
         alt={label}
         title={title}
         fill
         unoptimized
         sizes="(max-width: 768px) 15vw, 80px"
-        className="object-contain p-1"
+        // The icons have a margin of their own.
+        className={cn("object-contain", icon ? "p-0.5" : "p-1")}
       />
     );
   }
 
   return (
     <Image
-      src={resolved.imageUrl}
+      src={src}
       alt={label}
       title={title}
       width={size}

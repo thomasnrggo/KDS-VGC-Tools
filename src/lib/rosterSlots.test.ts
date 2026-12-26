@@ -6,7 +6,12 @@ import {
   notesWithoutSlot,
   shiftSlot,
   teamWithoutSlot,
+  calcsLost,
+  withoutLostCalcs,
   tournamentWithoutSlot,
+  opponentRosterPaste,
+  opponentWithNewTeam,
+  opponentWithoutPokemon,
   opponentWithPokemonMoved,
 } from "./rosterSlots";
 import { createOpponent } from "./opponent";
@@ -30,6 +35,31 @@ describe("shiftSlot", () => {
 describe("notesWithoutSlot", () => {
   it("re-keys notes and drops the removed Pokémon's", () => {
     expect(notesWithoutSlot({ 0: "a", 1: "b", 3: "d" }, 1)).toEqual({ 0: "a", 2: "d" });
+  });
+});
+
+describe("saved calcs of Pokémon that leave", () => {
+  const calc = (id: string, species: string | null) => ({ id, text: id, species, side: null });
+  const team = {
+    ...createTeam(PASTE, "Rain", "regulation-m-c"),
+    calcs: [calc("a", "garchomp"), calc("b", "pelipper"), calc("c", "rillaboom"), calc("d", null)],
+  };
+  const ids = (calcs?: { id: string }[]) => calcs?.map(({ id }) => id);
+
+  it("go with a removed Pokémon; the others' and unfiled ones stay", () => {
+    expect(ids(teamWithoutSlot(team, 1).calcs)).toEqual(["a", "c", "d"]);
+  });
+
+  it("go with a swapped one, but not when it only moved or Mega Evolved", () => {
+    const [garchomp, pelipper, ...rest] = team.pokemon;
+    expect(ids(calcsLost(team, [garchomp, ...rest]))).toEqual(["b"]);
+    const mega = { ...garchomp, species: "Garchomp-Mega" };
+    expect(withoutLostCalcs(team, [pelipper, mega, ...rest])).toBe(team);
+  });
+
+  it("stay while another of the same Pokémon is on the team", () => {
+    const twice = { ...team, pokemon: [...team.pokemon, team.pokemon[1]] };
+    expect(ids(teamWithoutSlot(twice, 1).calcs)).toEqual(["a", "b", "c", "d"]);
   });
 });
 
@@ -194,5 +224,58 @@ describe("opponentWithPokemonMoved", () => {
 
   it("changes nothing for a move out of range", () => {
     expect(opponentWithPokemonMoved(planned, 0, 3)).toBe(planned);
+  });
+});
+
+describe("editing an opponent's roster", () => {
+  const paste = ["Incineroar @ Sitrus Berry\nTera Type: Water", "Rillaboom", "Pelipper"];
+  const opponent = {
+    ...createOpponent("Rain", paste.join("\n\n"), "m-a"),
+    plansByTeamId: {
+      mine: {
+        ...EMPTY_PLAN,
+        leadPair: [2, 1] as [number, number],
+        theirs: {
+          leadPair: [0, 2] as [number, number],
+          backPair: [1, null] as [number, null],
+          leadMega: [true, true] as [boolean, boolean],
+          backMega: [true, true] as [boolean, boolean],
+        },
+        pokemonNotes: { 0: "cat", 2: "bird" },
+      },
+    },
+  };
+
+  it("removes a Pokémon, its picks and notes, leaving the rest and your picks", () => {
+    const next = opponentWithoutPokemon(opponent, 0);
+    expect(next.team.rawPaste).toBe("Rillaboom\n\nPelipper");
+    const plan = next.plansByTeamId.mine;
+    expect(plan.leadPair).toEqual([2, 1]);
+    expect(plan.theirs).toMatchObject({ leadPair: [null, 1], backPair: [0, null] });
+    expect(plan.pokemonNotes).toEqual({ 1: "bird" });
+  });
+
+  it("writes only what's known about a changed Pokémon, and keeps the others as pasted", () => {
+    const [cat, monkey, bird] = opponent.team.pokemon;
+    const text = opponentRosterPaste(opponent.team, [
+      cat,
+      { ...monkey, item: "Assault Vest" },
+      bird,
+    ]);
+    expect(text).toBe([paste[0], "Rillaboom @ Assault Vest\nLevel: 50", "Pelipper"].join("\n\n"));
+  });
+
+  it("follows the Pokémon through a new paste", () => {
+    const team = createTeam("Pelipper\n\nArchaludon\n\nIncineroar", "Rain", "m-a");
+    const plan = opponentWithNewTeam(opponent, team).plansByTeamId.mine;
+    // Rillaboom (1) was swapped for Archaludon in the same place.
+    expect(plan.theirs).toMatchObject({ leadPair: [2, 0], backPair: [1, null] });
+    expect(plan.pokemonNotes).toEqual({ 2: "cat", 0: "bird" });
+  });
+
+  it("clears the pick of a Pokémon that's gone", () => {
+    const team = createTeam("Rillaboom\n\nPelipper", "Rain", "m-a");
+    const plan = opponentWithNewTeam(opponent, team).plansByTeamId.mine;
+    expect(plan.theirs).toMatchObject({ leadPair: [null, 1], backPair: [0, null] });
   });
 });

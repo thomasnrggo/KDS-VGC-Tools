@@ -116,7 +116,7 @@ export function SuggestedCombinations({
         title={name(index)}
         className="relative h-10 w-10 shrink-0 rounded-md bg-zinc-100"
       >
-        <PokemonSprite species={species} fill />
+        <PokemonSprite species={species} fill icon />
       </span>
     );
   };

@@ -120,7 +120,7 @@ export function PokemonReportCard({
             className="absolute inset-0 z-0 focus-visible:ring-2 focus-visible:ring-zinc-400 focus-visible:outline-none focus-visible:ring-inset active:bg-zinc-200/60"
           />
           <span className="pointer-events-none relative h-12 w-12 shrink-0">
-            <PokemonSprite species={formPokemon.species} item={formPokemon.item} fill />
+            <PokemonSprite species={formPokemon.species} item={formPokemon.item} fill icon />
           </span>
           <span className="pointer-events-none min-w-0 truncate text-sm font-semibold text-zinc-900">
             {text.species(formPokemon.species)}

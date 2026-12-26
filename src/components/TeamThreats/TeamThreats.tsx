@@ -525,7 +525,7 @@ function ThreatName({
   const label = speciesLabel(text, group.species);
   const sprite = (
     <span className="relative h-7 w-7 shrink-0">
-      <PokemonSprite species={group.species} item={item} fill />
+      <PokemonSprite species={group.species} item={item} fill icon />
     </span>
   );
   if (compact) {
@@ -580,7 +580,7 @@ function ThreatRow({ group, pokemon }: { group: ThreatGroup; pokemon: ParsedPoke
       <div className="flex flex-col gap-2 px-3 py-2.5 @4xl:flex-row @4xl:items-center @4xl:gap-4">
         <div className="flex min-w-0 items-center gap-2.5 @4xl:w-72 @4xl:shrink-0">
           <span className="relative h-10 w-10 shrink-0">
-            <PokemonSprite species={group.species} item={set.pokemon.item} fill />
+            <PokemonSprite species={group.species} item={set.pokemon.item} fill icon />
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="flex items-center gap-2">
@@ -883,7 +883,7 @@ function SpeedControlCard({
             {report.setters.map((setter) => (
               <span key={setter.species} className="flex items-center gap-1.5">
                 <span className="relative h-8 w-8 shrink-0">
-                  <PokemonSprite species={setter.species} fill />
+                  <PokemonSprite species={setter.species} fill icon />
                 </span>
                 <span className="flex flex-col leading-tight">
                   <span className="text-sm text-zinc-800">
@@ -965,7 +965,7 @@ function MemberSprite({
         tone === "good" && "ring-2 ring-green-500",
       )}
     >
-      <PokemonSprite species={mon.species} item={mon.item} fill />
+      <PokemonSprite species={mon.species} item={mon.item} fill icon />
     </span>
   );
 }

@@ -10,6 +10,31 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.63 — 2026-12-26
+
+### Added
+
+- Matchup Planner: "Add opponent" and Edit open the Team Builder instead of a form. Paste a team or a
+  Poképaste link (Import / Export, or anywhere on the page), or build it by hand; what you don't know
+  stays blank (a species is enough). Your own lists only; prep groups keep the form.
+- Team Builder: Import / Export has a Poképaste link field, for your own teams too. Add a link and its
+  team is read in, ready to save; it names a team that has no name yet and is kept as the team's link.
+- Team Analysis: "All" in Calcs shows every saved calc of the team at once, each with the attacker and
+  the target. It replaces "Other".
+
+### Changed
+
+- Taking a Pokémon off a team deletes its saved calcs, instead of leaving them behind with no
+  hint of whose they were. Removing one says so first; swapping or importing over it offers an Undo.
+- Small Pokémon pictures (Calcs, the Matchup Planner, the team switcher, the Damage Calculator, Metagame, search lists and
+  others) are the Pokémon Champions icons, easier to tell apart. Bigger ones keep the artwork.
+- Matchup Planner: Mass import opens in a dialog instead of pushing the list down the page.
+
+### Fixed
+
+- Matchup Planner: re-pasting an opponent's team in another order keeps your plans' expected picks
+  and notes on the same Pokémon. A Pokémon that's gone loses them.
+
 ## 0.3.62 — 2026-12-17
 
 ### Added

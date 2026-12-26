@@ -221,7 +221,7 @@ function MarkerIcon({ entry, highlighted }: { entry: LineEntry; highlighted: boo
           RING_CLASS_BY_SIDE[entry.side],
         )}
       >
-        <PokemonSprite species={entry.pokemon.species} item={entry.pokemon.item} fill />
+        <PokemonSprite species={entry.pokemon.species} item={entry.pokemon.item} fill icon />
       </div>
       {entry.pokemon.item && entry.speedAffectingItem && (
         <span className="absolute -right-1 -bottom-1">

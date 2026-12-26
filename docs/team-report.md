@@ -79,12 +79,14 @@ Team.calcs?: TeamCalc[];
 ```
 
 Filing by species (not roster index) keeps calcs attached to the right Pokémon if the paste is
-re-ordered. Parsed fields aren't stored, so parser improvements apply to existing calcs.
+re-ordered. When a Pokémon leaves the team its calcs go with it (`calcsLost` in
+`src/lib/rosterSlots.ts`; swaps and imports offer an Undo). Parsed fields aren't stored, so parser improvements apply to existing calcs.
 
 ### UI (new "Calcs" tab)
 
 - Grouped per Pokémon of yours in roster order, then Offensive / Defensive; anything not on the
-  roster under "Other".
+  roster under "Other" (`TeamCalcsList`, in the matchup view). The Calcs tab itself (`TeamCalcsByKo`)
+  shows one Pokémon at a time, or "All": every saved calc, with attacker → target on each tile.
 - Each calc: the threat's sprite, the line, and the % range + KO verdict pulled out on the right. An
   OHKO verdict is green when you deal it (Offensive) and red when you take it (Defensive). Delete per
   line. Free-text entries show in italics under "Notes".

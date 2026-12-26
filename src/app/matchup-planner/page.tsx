@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { use, useState } from "react";
 import { useMyTeams } from "@/hooks/useMyTeams";
 import { isTeamWip } from "@/lib/team";
 import { useAuth } from "@/hooks/useAuth";
@@ -47,7 +47,13 @@ import { REGULATIONS } from "@/data/regulations";
 import type { Opponent, PrepGroup } from "@/types";
 import { LoadingState } from "@/components/LoadingState";
 
-export default function MatchupPlanner() {
+interface MatchupPlannerProps {
+  /** ?regulation= — the one to open on (coming back from an opponent's Team Builder). */
+  searchParams: Promise<{ regulation?: string }>;
+}
+
+export default function MatchupPlanner({ searchParams }: MatchupPlannerProps) {
+  const { regulation: initialRegulationId } = use(searchParams);
   const t = useMessages();
   const {
     activeTeams: allActiveTeams,
@@ -59,7 +65,12 @@ export default function MatchupPlanner() {
     setActiveTeamId,
   } = useMyTeams();
   const { user, isLoading: isAuthLoading, signInWithGoogle, signOut } = useAuth();
-  const [pickedRegulationId, setSelectedRegulationId] = useState(REGULATIONS[0]?.id ?? "");
+  const [pickedRegulationId, setSelectedRegulationId] = useState(
+    () =>
+      REGULATIONS.find((regulation) => regulation.id === initialRegulationId)?.id ??
+      REGULATIONS[0]?.id ??
+      "",
+  );
 
   // Which opponent list is open: My opponents, one of your own lists
   // (docs/opponent-lists.md), or one of your prep groups (docs/prep-groups.md).
@@ -348,6 +359,9 @@ export default function MatchupPlanner() {
             // A group's rosters are shared, but each member's private plans
             // save positions in them that nobody else can update.
             canReorderPokemon={!group}
+            // Editing a roster can move or remove Pokémon, so the same goes for the builder.
+            addHref={group ? undefined : `/matchup-planner/new?regulation=${selectedRegulationId}`}
+            editHref={group ? undefined : (opponent) => `/matchup-planner/${opponent.id}/edit`}
             canClearAll={!group || group.ownerUid === user?.uid}
             // Needs a prep group somewhere to copy from or to — so signed in.
             onAddFromList={user ? () => setIsAddingFromList(true) : undefined}

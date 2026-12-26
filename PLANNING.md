@@ -43,7 +43,8 @@ Recorded so we don't re-litigate them each session. Revisit only if something co
   after all.
 - **Showdown export paste is the only import method for now.** No manual team builder UI _(superseded
   2026-09-16 — a Team Builder is now planned, see [docs/team-builder.md](./docs/team-builder.md); it
-  ships as a separate flow first, not replacing paste-in)_, no Poképaste API integration (the user
+  ships as a separate flow first, not replacing paste-in; since 2026-12-26 it builds and edits
+  opponents too, see its §14a)_, no Poképaste API integration (the user
   pastes the exported text themselves, even if it originated from a Poképaste link). The one exception
   (2026-08-08): a **bulk import** for opponents accepts a Showdown
   _team folder_ export — multiple teams in one paste, each preceded by a `=== [format] Name ===` header
@@ -520,6 +521,11 @@ configured yet.
 4. **Fallback**: if the species isn't in the table (or an image 404s at render time), show a
    placeholder (e.g. a Poké Ball icon) rather than a broken image — and this is a signal the static
    table needs an entry added.
+
+**Small sprites** (up to 48px, the phone roster bars and the Matchup Planner's tiles) use the Pokémon Champions menu icons instead
+(`PokemonSprite`'s `icon`, on by default for a `size` that small; `fill` ones pass it), falling back to the artwork. They come from PokeAPI's sprite repo, a few
+Megas from Legends: Z-A (`npm run generate:champions-icons`). Showdown's pixel sprites were considered
+and not used: the ones for newer Pokémon are community-made, and their terms ask to talk to them first.
 
 ### Building `species.json` and `baseStats.json`
 

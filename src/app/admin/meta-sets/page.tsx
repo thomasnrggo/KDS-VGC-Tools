@@ -322,7 +322,7 @@ export default function AdminMetaSetsPage() {
                           {metaPokemon.indexOf(candidate) + 1}
                         </span>
                         <span className="relative h-7 w-7 shrink-0 overflow-hidden rounded">
-                          <PokemonSprite species={candidate.species} fill />
+                          <PokemonSprite species={candidate.species} fill icon />
                         </span>
                         <span className="min-w-0 flex-1 truncate">{candidate.species}</span>
                         {count > 0 && (
@@ -348,7 +348,7 @@ export default function AdminMetaSetsPage() {
               <section className="flex min-w-0 flex-col gap-4">
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-zinc-500/20">
-                    <PokemonSprite species={entry.species} fill />
+                    <PokemonSprite species={entry.species} fill icon />
                   </span>
                   <div className="flex min-w-0 flex-col">
                     <h2 className="text-lg font-semibold text-zinc-900">{entry.species}</h2>

@@ -22,6 +22,8 @@ import {
 import { REGULATIONS } from "@/data/regulations";
 import { useAuth } from "./useAuth";
 import { useCollabTeams } from "./useCollabTeams";
+import { calcsLost, withoutLostCalcs } from "@/lib/rosterSlots";
+import { toast } from "@/components/Toast";
 import { sameRecords } from "@/lib/sameRecords";
 import { diffCollabTeam, hasCollabChanges } from "@/lib/collabTeam";
 import { createKeyedDebouncer } from "@/lib/keyedDebounce";
@@ -329,7 +331,7 @@ export function useMyTeams() {
     }
 
     const updated: Team = {
-      ...existing,
+      ...(existing && withoutLostCalcs(existing, reparsed.pokemon)),
       ...reparsed,
       id,
       regulationIds: existing?.regulationIds ?? reparsed.regulationIds,
@@ -339,6 +341,26 @@ export function useMyTeams() {
       // existing position.
       sortOrder: existing?.sortOrder ?? reparsed.sortOrder,
     };
+    // The calcs of Pokémon the new paste leaves out go with them: say so, with a way back.
+    const lost = existing ? calcsLost(existing, updated.pokemon) : [];
+    if (existing && lost.length > 0) {
+      const t = getMessages().teamBuilder;
+      toast(t.calcsRemoved(lost.length), {
+        description: t.calcsRemovedBody,
+        duration: 10_000,
+        action: {
+          label: t.undo,
+          onClick: () =>
+            updateTeam(id, (current) => ({
+              ...current,
+              name: existing.name,
+              pokemon: existing.pokemon,
+              rawPaste: existing.rawPaste,
+              calcs: existing.calcs,
+            })),
+        },
+      });
+    }
     if (existing?.collab) {
       saveCollabTeam({ ...updated, updatedAt: new Date().toISOString() });
       return null;

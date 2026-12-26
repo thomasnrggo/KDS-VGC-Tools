@@ -1215,7 +1215,7 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
                         <tr key={stat.index} className="border-t border-zinc-100">
                           <td className="flex items-center gap-2 py-1.5">
                             <span className="relative h-6 w-6 shrink-0">
-                              <PokemonSprite species={stat.pokemon.species} fill />
+                              <PokemonSprite species={stat.pokemon.species} fill icon />
                             </span>
                             <span className="truncate font-medium text-zinc-900">
                               {pokemonText.species(stat.pokemon.species)}

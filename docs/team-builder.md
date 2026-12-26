@@ -508,6 +508,34 @@ running` — worth actually reading the dev server's own log output when a chang
     - Saved calc sets aren't offered in the builder any more (step 16 had them through
       `PokemonSetPicker`).
 
+## 14a. Opponents in the builder (2026-12-26)
+
+The Matchup Planner uses the same `TeamBuilder` for opposing teams, through its `opponent` prop
+(`OpponentBuilding`). It's what "Add opponent" and Edit open; the old form (`OpponentForm`) is only
+for prep groups.
+
+- **Pasting** goes through Import / Export only (a paste box over the empty roster was tried and
+  dropped as a duplicate). Pasting a team or link anywhere in the builder, its one-line fields
+  included, opens the dialog with it.
+- **Poképaste links** live in Import / Export, your own teams included: a link added there is read into
+  the text at once (`readImportLink`), and Save applies both. The paste's title names a team without a
+  name. Clearing or changing the field changes the team's saved link.
+- **Adding** (`/matchup-planner/new?regulation=`): a draft saved with a button, not as you go, so the
+  finished team goes through the same duplicate check and variant review as a paste
+  (`analyzeImport`). It joins the list the planner has open. Going back with the back link asks first;
+  the browser's own Back doesn't.
+- **Editing** (`/matchup-planner/[opponentId]/edit`): saved as you go, like your own teams. A saved
+  opponent keeps at least one Pokémon.
+- **Unknowns stay blank**: a new Pokémon has only its species (and its ability when it can have just
+  one); the nature field is empty until picked. `opponentRosterPaste` keeps an unchanged Pokémon's
+  text as pasted and writes a changed one without a made-up nature (`asKnown`).
+- **Plans follow**: removing (`opponentWithoutPokemon`), moving and importing/re-pasting
+  (`opponentWithNewTeam`, matched by species) remap their side of every plan against it.
+- **Hidden**: your sets, benchmarks, and the notes/calculator/calcs panel. The regulation is fixed:
+  it's the list the opponent is in.
+- **Not for prep groups**: the roster is shared, but each member's private plans point at positions in
+  it that nobody else can update (why reordering is off there too).
+
 ## 15. Deferred / explicitly out of scope for this phase
 
 - _(Done in step 16: wiring into My Teams, removing a Pokémon, Import/Export, regulation-aware

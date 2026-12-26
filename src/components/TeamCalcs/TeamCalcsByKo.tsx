@@ -15,6 +15,7 @@ import {
   calcOutdated,
   calcPercentRange,
   calcThreat,
+  parseCalcLine,
   KO_GROUPS,
   type CalcChange,
   type CalcModifiers,
@@ -66,6 +67,10 @@ interface KoEntry {
   title: string;
   /** What changed in your set since a saved calc (calcOutdated). */
   changes: CalcChange[];
+  /** Your Pokémon in it — shown beside the other one when the view has the whole team's calcs. */
+  owner?: string;
+  /** Its Pokémon isn't on the team (saved before calcs left with theirs). */
+  isOffTeam?: boolean;
   /** The saved calc itself (none for a meta one). */
   calc?: TeamCalc;
   /** Helping Hand and stat stages it was worked out with (saved calcs only). */
@@ -194,7 +199,25 @@ function KoTile({
             </span>
           )}
           <NoSpriteTitles>
-            <PokemonSprite species={entry.species} size={40} />
+            {entry.owner ? (
+              // Attacker → target, so whose calc it is reads at a glance.
+              <span
+                className={cn(
+                  "flex h-10 items-center justify-center",
+                  entry.side === "defensive" && "flex-row-reverse",
+                )}
+              >
+                <span className={cn(entry.isOffTeam && "opacity-40 grayscale")}>
+                  <PokemonSprite species={entry.owner} size={38} />
+                </span>
+                <span aria-hidden className="text-xs text-zinc-500">
+                  →
+                </span>
+                <PokemonSprite species={entry.species} size={38} />
+              </span>
+            ) : (
+              <PokemonSprite species={entry.species} size={40} />
+            )}
           </NoSpriteTitles>
           {/* One line, so every tile is the same height; the full name is in the title and popover. */}
           <span
@@ -233,6 +256,7 @@ function KoTile({
               <p className="text-zinc-500">
                 {t.pokemonCard.hpLeft(Math.round(left), t.pokemonCard.rolls[roll].toLowerCase())}
               </p>
+              {entry.isOffTeam && <p className="text-zinc-500">{t.pokemonCard.calcOffTeam}</p>}
               {why && <p className="font-medium text-amber-800">{why}</p>}
             </Popover.Popup>
           </Popover.Positioner>
@@ -322,6 +346,21 @@ function savedEntry(calc: TeamCalc, mon: ParsedPokemon | null): KoEntry | null {
   };
 }
 
+/** A saved calc's tile among the whole team's: it says which of yours it's for. */
+function teamEntry(calc: TeamCalc, teamPokemon: ParsedPokemon[]): KoEntry | null {
+  const mon = teamPokemon.find((teamMon) => speciesIdentity(teamMon.species) === calc.species);
+  const entry = savedEntry(calc, mon ?? null);
+  if (!entry) return null;
+  const { attacker, defender } = parseCalcLine(calc.text);
+  const mine = entry.side === "offensive" ? attacker : defender;
+  return {
+    ...entry,
+    // As the calc names it (its Mega form too).
+    owner: mine ? formatSpeciesDisplayName(mine.spriteKey) : mon?.species,
+    isOffTeam: !mon,
+  };
+}
+
 interface TeamCalcsByKoProps {
   /** The saved calcs to show (already narrowed by a search). */
   calcs: TeamCalc[];
@@ -365,7 +404,9 @@ interface SearchVerdict {
  * calcs the Threats tab makes against the recent events' most-used
  * Pokémon (their most common set), worked out now and never saved — tagged "Meta"
  * (no card), and left out where a saved calc against that Pokémon exists.
- * Notes follow as text; calcs filed under no team Pokémon get an "Other" pick.
+ * Notes follow as text. The "All" pick has every saved calc of the team at
+ * once, each tile showing which of yours it's for — saved ones only, as the
+ * whole team's meta calcs would bury them.
  */
 export function TeamCalcsByKo({
   calcs,
@@ -384,30 +425,36 @@ export function TeamCalcsByKo({
 }: TeamCalcsByKoProps) {
   const t = useMessages();
   const text = usePokemonText();
-  const [picked, setPicked] = useState(0);
+  const [picked, setPicked] = useState<number | "all">(0);
   const [roll, setRoll] = useState<Roll>("high");
   const { meta, isLoading: metaLoading } = useMeta(regulationId);
   const { spreads, isLoading: spreadsLoading } = useMetaSpreads(regulationId);
 
   const rosterIdentities = teamPokemon.map((mon) => speciesIdentity(mon.species));
-  const others = calcs.filter(
-    (calc) => calc.species === null || !rosterIdentities.includes(calc.species),
+  const isAll = !embedded && picked === "all";
+  const index = Math.min(
+    pickedIndex ?? (picked === "all" ? 0 : picked),
+    Math.max(0, teamPokemon.length - 1),
   );
-  // The roster, then "Other" when some calcs are filed under no team Pokémon.
-  const choices = others.length > 0 ? teamPokemon.length + 1 : teamPokemon.length;
-  const index = Math.min(pickedIndex ?? picked, Math.max(0, choices - 1));
-  const mon: ParsedPokemon | null = teamPokemon[index] ?? null;
+  const mon: ParsedPokemon | null = isAll ? null : (teamPokemon[index] ?? null);
 
-  const ownCalcs = mon ? calcs.filter((calc) => calc.species === rosterIdentities[index]) : others;
-  const saved = showSaved ? ownCalcs.flatMap((calc) => savedEntry(calc, mon) ?? []) : [];
-  const notes = showSaved ? ownCalcs.filter((calc) => !savedEntry(calc, mon)) : [];
-  // What "Clear" works on: every saved calc of the picked Pokémon (or "Other"), whatever the search.
-  const pickedAll = allCalcs.filter((calc) =>
-    mon
-      ? calc.species === rosterIdentities[index]
-      : calc.species === null || !rosterIdentities.includes(calc.species),
+  const ownCalcs = isAll
+    ? calcs
+    : mon
+      ? calcs.filter((calc) => calc.species === rosterIdentities[index])
+      : [];
+  const entryOf = (calc: TeamCalc) =>
+    isAll ? teamEntry(calc, teamPokemon) : savedEntry(calc, mon);
+  const saved = isAll || showSaved ? ownCalcs.flatMap((calc) => entryOf(calc) ?? []) : [];
+  const notes = isAll || showSaved ? ownCalcs.filter((calc) => !entryOf(calc)) : [];
+  // What the menu's first "Clear" works on, whatever the search: the picked
+  // Pokémon's saved calcs — or, with all shown, those of Pokémon not on the team.
+  const clearable = allCalcs.filter((calc) =>
+    isAll
+      ? calc.species !== null && !rosterIdentities.includes(calc.species)
+      : calc.species === rosterIdentities[index],
   );
-  const pickedName = mon ? text.species(mon.species) : t.pokemonCard.otherPokemon;
+  const clearName = mon ? text.species(mon.species) : t.pokemonCard.offTeamPokemon;
 
   // Meta calcs for the picked Pokémon: each most-used Pokémon's most common set, both ways.
   const metaPokemon = meta ? (meta.official.recent?.pokemon ?? meta.official.pokemon) : [];
@@ -520,7 +567,7 @@ export function TeamCalcsByKo({
                   !embedded && "md:flex",
                 )}
               >
-                {mon ? text.species(mon.species) : t.pokemonCard.otherPokemon}
+                {isAll ? t.pokemonCard.allCalcs : mon && text.species(mon.species)}
                 {showMeta && mon && (
                   <span className="hidden text-xs font-normal tracking-normal text-zinc-500 normal-case sm:inline">
                     {metaPending
@@ -530,13 +577,15 @@ export function TeamCalcsByKo({
                 )}
               </h3>
               <div className="flex flex-wrap items-center gap-2">
-                <TogglePill
-                  active={showSaved}
-                  onClick={() => onShowSavedChange(!showSaved)}
-                  className="px-2.5 py-0.5 text-xs"
-                >
-                  {t.pokemonCard.savedCalcs}
-                </TogglePill>
+                {mon && (
+                  <TogglePill
+                    active={showSaved}
+                    onClick={() => onShowSavedChange(!showSaved)}
+                    className="px-2.5 py-0.5 text-xs"
+                  >
+                    {t.pokemonCard.savedCalcs}
+                  </TogglePill>
+                )}
                 {mon && (
                   <TogglePill
                     active={showMeta}
@@ -551,16 +600,20 @@ export function TeamCalcsByKo({
                   <RowActionsMenu
                     label={t.pokemonCard.calcOptions}
                     extraActions={[
-                      {
-                        label: t.pokemonCard.clearPokemonCalcs(pickedName),
-                        icon: IconName.Delete,
-                        onClick: () =>
-                          onClearCalcs(
-                            pickedAll.map((calc) => calc.id),
-                            pickedName,
-                          ),
-                        disabled: pickedAll.length === 0,
-                      },
+                      ...(mon || clearable.length > 0
+                        ? [
+                            {
+                              label: t.pokemonCard.clearPokemonCalcs(clearName),
+                              icon: IconName.Delete,
+                              onClick: () =>
+                                onClearCalcs(
+                                  clearable.map((calc) => calc.id),
+                                  clearName,
+                                ),
+                              disabled: clearable.length === 0,
+                            },
+                          ]
+                        : []),
                       {
                         label: t.pokemonCard.clearCalcs,
                         icon: IconName.Delete,
@@ -603,6 +656,19 @@ export function TeamCalcsByKo({
                 role="radiogroup"
                 aria-label={t.pokemonCard.calcsPickPokemon}
               >
+                <button
+                  type="button"
+                  role="radio"
+                  aria-checked={isAll}
+                  title={t.pokemonCard.allCalcs}
+                  onClick={() => setPicked("all")}
+                  className={cn(
+                    "flex h-11 items-center rounded-xl border-2 border-zinc-200 bg-raised px-3 text-sm font-medium text-zinc-700 transition-colors hover:border-zinc-400",
+                    isAll && "ring-2 ring-chrome-800 ring-offset-2",
+                  )}
+                >
+                  {t.pokemonCard.all}
+                </button>
                 {teamPokemon.map((teamMon, choice) => {
                   const { kos, kod } = verdicts[choice];
                   const name = text.species(teamMon.species);
@@ -618,7 +684,7 @@ export function TeamCalcsByKo({
                       key={`${teamMon.species}-${choice}`}
                       type="button"
                       role="radio"
-                      aria-checked={choice === index}
+                      aria-checked={!isAll && choice === index}
                       aria-label={label}
                       title={label}
                       onClick={() => setPicked(choice)}
@@ -631,29 +697,13 @@ export function TeamCalcsByKo({
                             : kod.length > 0
                               ? "border-red-500 bg-red-100 dark:bg-red-950"
                               : "border-zinc-200 hover:border-zinc-400",
-                        choice === index && "ring-2 ring-chrome-800 ring-offset-2",
+                        !isAll && choice === index && "ring-2 ring-chrome-800 ring-offset-2",
                       )}
                     >
                       <PokemonSprite species={teamMon.species} item={teamMon.item} size={36} />
                     </button>
                   );
                 })}
-                {others.length > 0 && (
-                  <button
-                    type="button"
-                    role="radio"
-                    aria-checked={index === teamPokemon.length}
-                    onClick={() => setPicked(teamPokemon.length)}
-                    className={cn(
-                      "flex h-11 items-center rounded-xl border-2 bg-raised px-3 text-sm font-medium text-zinc-700",
-                      index === teamPokemon.length
-                        ? "border-chrome-800 ring-2 ring-chrome-800"
-                        : "border-zinc-200 hover:border-zinc-400",
-                    )}
-                  >
-                    {t.pokemonCard.otherPokemon}
-                  </button>
-                )}
               </div>
             </div>
             {searching && searchedSets.length + calcs.length > 0 && (
@@ -732,8 +782,7 @@ export function TeamCalcsByKo({
         <MobileCalcsRosterBar
           teamPokemon={teamPokemon}
           verdicts={verdicts}
-          selected={index}
-          hasOther={others.length > 0}
+          selected={isAll ? "all" : index}
           onSelect={setPicked}
         />
       )}
@@ -753,14 +802,12 @@ function MobileCalcsRosterBar({
   teamPokemon,
   verdicts,
   selected,
-  hasOther,
   onSelect,
 }: {
   teamPokemon: ParsedPokemon[];
   verdicts: SearchVerdict[];
-  selected: number;
-  hasOther: boolean;
-  onSelect: (index: number) => void;
+  selected: number | "all";
+  onSelect: (pick: number | "all") => void;
 }) {
   const t = useMessages();
   const text = usePokemonText();
@@ -788,6 +835,21 @@ function MobileCalcsRosterBar({
       className="fixed inset-x-0 bottom-0 z-40 border-t border-chrome-700 bg-chrome-800 pb-[env(safe-area-inset-bottom)] md:hidden"
     >
       <div role="radiogroup" className="flex items-center justify-center gap-2 px-3 py-3">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={selected === "all"}
+          aria-label={t.pokemonCard.allCalcs}
+          onClick={() => onSelect("all")}
+          className={cn(
+            "flex aspect-square max-w-16 min-w-0 flex-1 items-center justify-center rounded-lg border-2 text-xs font-medium text-chrome-100",
+            selected === "all"
+              ? "border-chrome-100 ring-2 ring-chrome-100 ring-offset-2 ring-offset-chrome-800"
+              : "border-chrome-500",
+          )}
+        >
+          {t.pokemonCard.all}
+        </button>
         {teamPokemon.map((mon, choice) => {
           const { kos, kod } = verdicts[choice];
           const name = text.species(mon.species);
@@ -824,7 +886,7 @@ function MobileCalcsRosterBar({
                 )}
               >
                 <span className="absolute inset-0.5">
-                  <PokemonSprite species={mon.species} fill />
+                  <PokemonSprite species={mon.species} fill icon />
                 </span>
               </button>
               {mon.item && (
@@ -835,20 +897,6 @@ function MobileCalcsRosterBar({
             </div>
           );
         })}
-        {hasOther && (
-          <button
-            type="button"
-            role="radio"
-            aria-checked={selected === teamPokemon.length}
-            onClick={() => onSelect(teamPokemon.length)}
-            className={cn(
-              "flex aspect-square max-w-16 min-w-0 flex-1 items-center justify-center rounded-lg border-2 text-xs font-medium text-chrome-100",
-              selected === teamPokemon.length ? "border-chrome-100" : "border-chrome-500",
-            )}
-          >
-            {t.pokemonCard.otherPokemon}
-          </button>
-        )}
       </div>
     </nav>
   );

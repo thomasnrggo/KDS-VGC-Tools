@@ -276,6 +276,11 @@ export const en = {
     roll: "Roll",
     rolls: { low: "Low", medium: "Medium", high: "High" },
     otherPokemon: "Other",
+    all: "All",
+    allCalcs: "All calcs",
+    /** Fills in a name: "Clear removed Pokémon's calcs". */
+    offTeamPokemon: "removed Pokémon",
+    calcOffTeam: "This Pokémon isn't on the team anymore.",
     removeCalc: "Delete calc",
     ability: "Ability:",
     nature: "Nature:",
@@ -875,6 +880,19 @@ export const en = {
     setAsMain: "Set as main",
     removeFromGroup: "Remove from group",
     openInCalc: "Open in Damage Calculator",
+    builder: {
+      title: "New opponent",
+      saved: (label: string) => `Added ${label}`,
+      importReplaces:
+        "It replaces this team's Pokémon. Your plans follow the ones that stay, and lose the picks that are gone.",
+      confirmRemoveBody:
+        "Your plans against this team lose that pick and its notes. Everything else keeps pointing at the same Pokémon.",
+      discardTitle: "Discard this team?",
+      discardBody: "It hasn't been added to your opponents yet.",
+      discard: "Discard",
+      keepEditing: "Keep editing",
+      backToPlanner: "← Back to the Matchup Planner",
+    },
   },
   opponentCard: {
     renameHint: "Click to rename",
@@ -1842,6 +1860,9 @@ export const en = {
     coverageFine: "No typing holes",
     ownSetsCount: (count: number) => `Your sets · ${count}`,
     setCalcs: (count: number) => `${count} calc${count === 1 ? "" : "s"}`,
+    calcsRemoved: (count: number) => `Removed ${count} saved calc${count === 1 ? "" : "s"}`,
+    calcsRemovedBody: "Their Pokémon is no longer on the team.",
+    undo: "Undo",
     setCalcsCarried: (count: number) =>
       `Set used — its ${count} calc${count === 1 ? "" : "s"} came with it`,
     calcsHint: "The open Pokémon's saved calcs and meta calcs, grouped by hits to KO",
@@ -1924,7 +1945,7 @@ export const en = {
     remove: (name: string) => `Remove ${name}`,
     confirmRemoveTitle: (name: string) => `Remove ${name}?`,
     confirmRemoveBody:
-      "Plans, combinations and logged games that picked it lose that pick. Everything else keeps pointing at the same Pokémon.",
+      "Its saved calcs are deleted, and plans, combinations and logged games that picked it lose that pick. Everything else keeps pointing at the same Pokémon.",
     removed: (name: string) => `Removed ${name}`,
     moveLeft: (name: string) => `Move ${name} left`,
     moveRight: (name: string) => `Move ${name} right`,
@@ -1947,7 +1968,7 @@ export const en = {
     calcTheirMoves: (name: string) => `${name}'s moves`,
     calcOpponent: "Opponent",
     importIntro:
-      "The team as Showdown export text: copy it, or paste a full team over it (a blank line between each Pokémon) and save.",
+      "The team as Showdown export text: copy it, or paste a full team over it (a blank line between each Pokémon) and save. Add a Poképaste link and its team is read in here.",
     importReplaces:
       "It replaces this team's Pokémon. Plans and combinations keep their picks by position, so check them afterwards.",
     importTextLabel: "Team Showdown export text",

@@ -59,7 +59,7 @@ export function TeamPicker({ teams, activeTeamId, regulationId, onSelect }: Team
           <span className="flex gap-0.5">
             {activeTeam.pokemon.map((mon, index) => (
               <span key={index} className="relative h-9 w-9 shrink-0">
-                <PokemonSprite species={mon.species} fill />
+                <PokemonSprite species={mon.species} fill icon />
                 {mon.item && (
                   <span className="absolute -right-0.5 -bottom-0.5">
                     <ItemIcon item={mon.item} size={14} />
@@ -116,7 +116,7 @@ export function TeamPicker({ teams, activeTeamId, regulationId, onSelect }: Team
                       <span className="flex">
                         {team.pokemon.map((mon, index) => (
                           <span key={index} className="relative h-12 w-12 shrink-0">
-                            <PokemonSprite species={mon.species} fill />
+                            <PokemonSprite species={mon.species} fill icon />
                           </span>
                         ))}
                       </span>

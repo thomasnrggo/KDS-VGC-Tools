@@ -140,7 +140,7 @@ export function StatBenchmarks({ pokemon, regulationId, onApply }: StatBenchmark
                 className="flex items-center gap-2 border-b border-zinc-100 py-1 text-xs last:border-b-0"
               >
                 <span className="relative h-7 w-7 shrink-0">
-                  <PokemonSprite species={benchmark.set.species} fill />
+                  <PokemonSprite species={benchmark.set.species} fill icon />
                 </span>
                 <span className="w-24 shrink-0 font-semibold text-zinc-900 tabular-nums">
                   {points}

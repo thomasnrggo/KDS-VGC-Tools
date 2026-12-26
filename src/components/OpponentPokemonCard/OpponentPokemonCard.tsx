@@ -60,7 +60,7 @@ export function OpponentPokemonCard({ pokemon, note, onNoteChange }: OpponentPok
       <div className="flex items-center gap-3 bg-chrome-800 px-4 py-3">
         <span className="relative h-12 w-12 shrink-0">
           <span className="absolute inset-0 overflow-hidden rounded-lg bg-chrome-700">
-            <PokemonSprite species={pokemon.species} item={pokemon.item} fill />
+            <PokemonSprite species={pokemon.species} item={pokemon.item} fill icon />
           </span>
           {pokemon.item && (
             <span className="absolute -right-1 -bottom-1">

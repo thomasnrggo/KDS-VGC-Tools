@@ -398,7 +398,7 @@ export function SearchableSelect({
                 <>
                   {option.sprite && (
                     <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-zinc-50">
-                      <PokemonSprite species={option.sprite} fill />
+                      <PokemonSprite species={option.sprite} fill icon />
                     </span>
                   )}
                   <span className="truncate">{option.label}</span>
@@ -566,7 +566,7 @@ function PhoneSelect({
                     <>
                       {option.sprite && (
                         <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-zinc-50">
-                          <PokemonSprite species={option.sprite} fill />
+                          <PokemonSprite species={option.sprite} fill icon />
                         </span>
                       )}
                       <span className="min-w-0 flex-1 truncate">{option.label}</span>

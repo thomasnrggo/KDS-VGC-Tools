@@ -101,7 +101,7 @@ export function ComboList({
                           title={text.species(species)}
                           className="relative h-9 w-9"
                         >
-                          <PokemonSprite species={species} fill />
+                          <PokemonSprite species={species} fill icon />
                         </span>
                       ))}
                     </span>
@@ -200,7 +200,7 @@ export function MetaRow({
       >
         <span className="text-right text-xs text-zinc-500 tabular-nums">{rank}</span>
         <span className="relative h-10 w-10 sm:h-9 sm:w-9">
-          <PokemonSprite species={mon.species} fill />
+          <PokemonSprite species={mon.species} fill icon />
         </span>
         <span className="flex min-w-0 items-center gap-1">
           <span className="truncate font-medium text-zinc-900">{name}</span>
@@ -454,7 +454,7 @@ export function MetaDetails({
               const label = (
                 <>
                   <span className="relative h-7 w-7 shrink-0">
-                    <PokemonSprite species={name} fill />
+                    <PokemonSprite species={name} fill icon />
                   </span>
                   <span className="truncate">{text.species(name)}</span>
                 </>

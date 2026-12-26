@@ -63,7 +63,7 @@ export function speciesOptionContent(
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2">
       <span className="relative h-9 w-9 shrink-0 overflow-hidden rounded bg-zinc-100">
-        <PokemonSprite species={englishName} fill />
+        <PokemonSprite species={englishName} fill icon />
       </span>
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
         <div className="flex items-center gap-1.5">
@@ -340,6 +340,8 @@ export interface PokemonEditorProps {
   movesInGrid?: boolean;
   /** Which regulation's items are offered — the current one when omitted (the Team Builder passes the team's). */
   regulationId?: string;
+  /** Leaves the nature field empty while the Pokémon has none (an opponent's unknown nature), instead of showing Hardy. */
+  blankUnknownNature?: boolean;
 }
 
 /**
@@ -378,6 +380,7 @@ export function PokemonEditor({
   simpleFields = false,
   movesInGrid = false,
   regulationId,
+  blankUnknownNature = false,
 }: PokemonEditorProps) {
   const t = useMessages();
   const text = usePokemonText();
@@ -709,7 +712,11 @@ export function PokemonEditor({
       options={options.natures}
       placeholder={t.editor.selectNature}
       ariaLabel={t.editor.fieldLabel(title, t.editor.nature)}
-      value={natureLabel(currentNature.toLowerCase(), { text, t })}
+      value={
+        blankUnknownNature && !pokemon?.nature && !statOverrides.nature
+          ? ""
+          : natureLabel(currentNature.toLowerCase(), { text, t })
+      }
       onSelect={(option) => onStatOverridesChange({ ...statOverrides, nature: option.id })}
       compact={!isPhone}
     />
@@ -1010,7 +1017,7 @@ export function PokemonEditor({
               <>
                 {option.sprite && (
                   <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded bg-zinc-50">
-                    <PokemonSprite species={option.sprite} fill />
+                    <PokemonSprite species={option.sprite} fill icon />
                   </span>
                 )}
                 <span className="truncate">{option.label}</span>

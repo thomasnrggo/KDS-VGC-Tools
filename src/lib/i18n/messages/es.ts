@@ -277,6 +277,11 @@ export const es: Messages = {
     roll: "Tirada",
     rolls: { low: "Baja", medium: "Media", high: "Alta" },
     otherPokemon: "Otros",
+    all: "Todos",
+    allCalcs: "Todos los cálculos",
+    /** Fills in a name: "Clear removed Pokémon's calcs". */
+    offTeamPokemon: "Pokémon quitados",
+    calcOffTeam: "Este Pokémon ya no está en el equipo.",
     removeCalc: "Eliminar cálculo",
     ability: "Habilidad:",
     nature: "Naturaleza:",
@@ -878,6 +883,19 @@ export const es: Messages = {
     setAsMain: "Hacer principal",
     removeFromGroup: "Quitar del grupo",
     openInCalc: "Abrir en la calculadora de daño",
+    builder: {
+      title: "Nuevo rival",
+      saved: (label) => `${label} añadido`,
+      importReplaces:
+        "Reemplaza los Pokémon de este equipo. Tus planes siguen a los que se quedan y pierden las elecciones de los que ya no están.",
+      confirmRemoveBody:
+        "Tus planes contra este equipo pierden esa elección y sus notas. Todo lo demás sigue apuntando al mismo Pokémon.",
+      discardTitle: "¿Descartar este equipo?",
+      discardBody: "Todavía no se ha añadido a tus rivales.",
+      discard: "Descartar",
+      keepEditing: "Seguir editando",
+      backToPlanner: "← Volver al planificador",
+    },
   },
   opponentCard: {
     renameHint: "Haz clic para cambiar el nombre",
@@ -1847,6 +1865,10 @@ export const es: Messages = {
     coverageFine: "Sin huecos de tipos",
     ownSetsCount: (count) => `Tus sets · ${count}`,
     setCalcs: (count) => `${count} cálculo${count === 1 ? "" : "s"}`,
+    calcsRemoved: (count) =>
+      count === 1 ? "Se borró 1 cálculo guardado" : `Se borraron ${count} cálculos guardados`,
+    calcsRemovedBody: "Su Pokémon ya no está en el equipo.",
+    undo: "Deshacer",
     setCalcsCarried: (count) =>
       `Set usado — ${count === 1 ? "su cálculo vino" : `sus ${count} cálculos vinieron`} con él`,
     calcsHint:
@@ -1930,7 +1952,7 @@ export const es: Messages = {
     remove: (name) => `Quitar a ${name}`,
     confirmRemoveTitle: (name) => `¿Quitar a ${name}?`,
     confirmRemoveBody:
-      "Los planes, combinaciones y partidas registradas que lo eligieron pierden esa elección. Todo lo demás sigue apuntando al mismo Pokémon.",
+      "Se borran sus cálculos guardados, y los planes, combinaciones y partidas registradas que lo eligieron pierden esa elección. Todo lo demás sigue apuntando al mismo Pokémon.",
     removed: (name) => `${name} quitado`,
     moveLeft: (name) => `Mover ${name} a la izquierda`,
     moveRight: (name) => `Mover ${name} a la derecha`,
@@ -1958,7 +1980,7 @@ export const es: Messages = {
     calcTheirMoves: (name) => `Movimientos de ${name}`,
     calcOpponent: "Rival",
     importIntro:
-      "El equipo como texto de exportación de Showdown: cópialo, o pega encima un equipo completo (una línea en blanco entre cada Pokémon) y guarda.",
+      "El equipo como texto de exportación de Showdown: cópialo, o pega encima un equipo completo (una línea en blanco entre cada Pokémon) y guarda. Si añades un enlace de Poképaste, su equipo se lee aquí.",
     importReplaces:
       "Reemplaza los Pokémon de este equipo. Los planes y combinaciones guardan sus elecciones por posición, así que revísalos después.",
     importTextLabel: "Texto de exportación de Showdown del equipo",

@@ -1,7 +1,7 @@
 "use client";
 
 import { Select } from "@/components/Select";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, IconButton, iconButtonVariants, TextAction, TogglePill } from "../Button";
 import { Icon } from "../Icon";
@@ -37,8 +37,15 @@ import { hasSavedCalc } from "@/lib/teamCalcs";
 import { speciesIdentity } from "@/lib/teamIdentity";
 import { formatPokemonPaste, formatTeamPaste } from "@/lib/formatPokemonPaste";
 import { parseTeam } from "@/lib/parseTeam";
+import { fetchPokepaste, isPokepasteUrl } from "@/lib/pokepaste/fetchPokepaste";
 import { getRegulationLegalityIssues } from "@/lib/regulationLegality";
-import { teamWithPokemonMoved, teamWithoutSlot } from "@/lib/rosterSlots";
+import {
+  calcsLost,
+  opponentRosterPaste,
+  teamWithPokemonMoved,
+  teamWithoutSlot,
+  withoutLostCalcs,
+} from "@/lib/rosterSlots";
 import { isEditableTarget } from "@/lib/isEditableTarget";
 import { cn } from "@/lib/utils";
 import { isBox, maxPokemon } from "@/lib/team";
@@ -68,6 +75,29 @@ interface TeamBuilderProps {
   heading: string;
   /** The slot to open on (a Pokémon card clicked on the team's Overview). */
   initialSlot?: number;
+  /** The team is an opponent's (the Matchup Planner), not one of yours — see OpponentBuilding. */
+  opponent?: OpponentBuilding;
+}
+
+/**
+ * Building an opponent's team: what's unknown about it stays blank, its
+ * regulation is fixed (the list it's in), and what's only for your own teams
+ * — your sets, benchmarks, the panel's notes and calcs — is hidden.
+ */
+export interface OpponentBuilding {
+  backHref: string;
+  /** Asks before the back link leaves (an unsaved draft) instead of following it. */
+  onBack?: () => void;
+  /** What a cleared name goes back to. */
+  defaultName: string;
+  /** Replaces the whole roster on import (with its text as pasted), so the plans against it can follow. */
+  onImport?: (pokemon: ParsedPokemon[], rawPaste: string) => void;
+  /** Already saved: it keeps at least one Pokémon. */
+  isSaved?: boolean;
+  /** Shown in the header — a draft's save button. */
+  action?: ReactNode;
+  /** A dialog of the page's is open: the builder's keyboard shortcuts wait. */
+  isPaused?: boolean;
 }
 
 /**
@@ -77,6 +107,18 @@ interface TeamBuilderProps {
  * (one dialog) works on the whole team; Copy/Paste on one Pokémon, also from the
  * keyboard (Ctrl/⌘+C and Ctrl/⌘+V outside a text field).
  */
+/** One "calcs removed" message at a time: a newer one replaces it. */
+const LOST_CALCS_TOAST = "lost-calcs";
+
+/** What's in Import / Export: the team's text and its Poképaste link, which fills the text when added. */
+interface ImportDraft {
+  text: string;
+  url: string;
+  /** The title of the paste read from the link — names a team without a name. */
+  title?: string;
+  error: string | null;
+}
+
 /** What the panel beside the builder shows. */
 type PanelMode = "analysis" | "calculator" | "calcs" | "notes";
 // TODO: evaluate the Analysis section (the team page's Threats in the panel: archetype, roles,
@@ -91,15 +133,17 @@ export function TeamBuilder({
   teamHref,
   heading,
   initialSlot = 0,
+  opponent,
 }: TeamBuilderProps) {
   const t = useMessages();
   const text = usePokemonText();
   const isPhone = useIsPhone();
   const [selectedIndex, setSelectedIndex] = useState(initialSlot);
   const [pasteDraft, setPasteDraft] = useState<{ text: string; error: string | null } | null>(null);
-  const [importDraft, setImportDraft] = useState<{ text: string; error: string | null } | null>(
-    null,
-  );
+  const [importDraft, setImportDraft] = useState<ImportDraft | null>(null);
+  // Loading a Poképaste link; closing the dialog meanwhile drops what it brings (a newer run id).
+  const [isLoadingPaste, setIsLoadingPaste] = useState(false);
+  const loadRun = useRef(0);
   const [confirmRemoveIndex, setConfirmRemoveIndex] = useState<number | null>(null);
   const stripRef = useRef<HTMLDivElement>(null);
   // Dragging a tile to reorder: the one dragged, and the tile it's over.
@@ -126,7 +170,7 @@ export function TeamBuilder({
   // Your sets of the selected Pokémon from your other teams, to fill the slot with.
   // Boxes included: a box is where sets wait to be copied into a team.
   const { allTeams: myTeams } = useMyTeams();
-  const ownSets = selected ? setsFromOwnTeams(myTeams, selected.species, team.id) : [];
+  const ownSets = selected && !opponent ? setsFromOwnTeams(myTeams, selected.species, team.id) : [];
   const selectedName = selected ? text.species(selected.species) : t.teamBuilder.slot(index + 1);
   const issues = getRegulationLegalityIssues(pokemon, regulation);
   // The panel beside the builder (a drawer on phones): the analysis (the team
@@ -143,17 +187,66 @@ export function TeamBuilder({
   const { flags } = useFeatureFlags();
   const { isStaff } = useIsAdmin();
   // A box isn't a team, so the team's analysis and calcs don't apply.
-  const canUsePanel = (flags.teamThreats || isStaff) && pokemon.length > 0 && !isBox(team);
+  const canUsePanel =
+    !opponent && (flags.teamThreats || isStaff) && pokemon.length > 0 && !isBox(team);
   // Notes are for every team and box, from the first Pokémon or before it.
-  const panelModes = canUsePanel ? PANEL_MODES : (["notes"] as PanelMode[]);
+  const panelModes: PanelMode[] = opponent ? [] : canUsePanel ? PANEL_MODES : ["notes"];
+  // A box has no link of its own.
+  const savedLink = isBox(team) ? "" : (team.pokepasteUrl ?? "");
+  // A saved opponent keeps at least one Pokémon.
+  const canRemove = !opponent?.isSaved || pokemon.length > 1;
+  // An opponent's text says only what's known about it.
+  const pasteOptions = { asKnown: !!opponent };
+  const teamText = opponent ? opponentRosterPaste(team, pokemon) : formatTeamPaste(pokemon);
+  const backLabel = opponent
+    ? t.matchupPage.backToPlanner
+    : teamHref && !isBox(team)
+      ? t.teamBuilder.backToTeam
+      : t.teamBuilder.backToMyTeams;
   const modalOpen =
     pasteDraft !== null ||
     importDraft !== null ||
     confirmRemoveIndex !== null ||
+    !!opponent?.isPaused ||
     (isPanelOpen && isPhone);
 
+  /**
+   * Says that swapping or importing dropped the calcs of Pokémon no longer on
+   * the team, with an Undo that brings back both (removing one asks first instead).
+   */
+  function reportLostCalcs(next: ParsedPokemon[]) {
+    const lost = calcsLost(team, next);
+    if (lost.length === 0) return;
+    const before = team;
+    // After the "Pasted" or "Imported" message, so the one with the Undo is on top.
+    setTimeout(() =>
+      toast(t.teamBuilder.calcsRemoved(lost.length), {
+        id: LOST_CALCS_TOAST,
+        description: t.teamBuilder.calcsRemovedBody,
+        duration: 10_000,
+        action: {
+          label: t.teamBuilder.undo,
+          onClick: () => {
+            onChange((current) => ({
+              ...withoutLostCalcs(current, before.pokemon),
+              pokemon: before.pokemon,
+              rawPaste: before.rawPaste,
+              pokepasteUrl: before.pokepasteUrl,
+              calcs: [...lost, ...(withoutLostCalcs(current, before.pokemon).calcs ?? [])],
+            }));
+          },
+        },
+      }),
+    );
+  }
+
   function setRoster(next: ParsedPokemon[]) {
-    onChange((current) => ({ ...current, pokemon: next, rawPaste: formatTeamPaste(next) }));
+    reportLostCalcs(next);
+    onChange((current) => ({
+      ...withoutLostCalcs(current, next),
+      pokemon: next,
+      rawPaste: opponent ? opponentRosterPaste(current, next) : formatTeamPaste(next),
+    }));
   }
 
   /** Puts a Pokémon in the selected slot — or, on the "+" tile, adds it. */
@@ -177,7 +270,10 @@ export function TeamBuilder({
 
   function removeAt(removed: number) {
     const name = text.species(pokemon[removed].species);
+    // Undoing an earlier swap would no longer match the plans' places.
+    toast.dismiss(LOST_CALCS_TOAST);
     if (onRemovePokemon) onRemovePokemon(removed);
+    else if (opponent) setRoster(pokemon.filter((_, i) => i !== removed));
     else onChange((current) => teamWithoutSlot(current, removed));
     setSelectedIndex(Math.max(0, Math.min(removed, pokemon.length - 2)));
     setConfirmRemoveIndex(null);
@@ -187,8 +283,13 @@ export function TeamBuilder({
   /** Moves the Pokémon at `from` to `to` (the ones between shift a place); it stays selected. */
   function movePokemon(from: number, to: number) {
     if (from === to || to < 0 || to >= pokemon.length || !pokemon[from]) return;
+    toast.dismiss(LOST_CALCS_TOAST);
     if (onMovePokemon) onMovePokemon(from, to);
-    else onChange((current) => teamWithPokemonMoved(current, from, to));
+    else if (opponent) {
+      const next = [...pokemon];
+      next.splice(to, 0, ...next.splice(from, 1));
+      setRoster(next);
+    } else onChange((current) => teamWithPokemonMoved(current, from, to));
     setSelectedIndex(to);
   }
 
@@ -208,18 +309,19 @@ export function TeamBuilder({
 
   /** Opens Import / Export with the team's text, ready to copy or to paste over. */
   function openImportExport() {
-    setImportDraft({ text: formatTeamPaste(pokemon), error: null });
+    setImportDraft({ text: teamText, url: savedLink, error: null });
   }
 
   /** Removes the selected Pokémon — asking first once the team is saved (it touches plans). */
   function requestRemove() {
+    if (!canRemove) return;
     if (onRemovePokemon) setConfirmRemoveIndex(index);
     else removeAt(index);
   }
 
   async function copyPokemon(mon: ParsedPokemon) {
     try {
-      await navigator.clipboard.writeText(formatPokemonPaste(mon));
+      await navigator.clipboard.writeText(formatPokemonPaste(mon, pasteOptions));
       toast.success(t.calcPanel.copied(text.species(mon.species)));
     } catch {
       toast.error(t.calcPanel.copyFailed);
@@ -250,6 +352,7 @@ export function TeamBuilder({
   function pastePokemon(raw: string): string | null {
     const trimmed = raw.trim();
     if (!trimmed) return t.calcPanel.importEmpty;
+    if (isPokepasteUrl(trimmed)) return t.teamBuilder.pasteMultiple;
     const parsed = parseTeam(trimmed);
     if (parsed.length === 0) return t.calcPanel.importInvalid;
     if (parsed.length > 1) return t.teamBuilder.pasteMultiple;
@@ -264,27 +367,120 @@ export function TeamBuilder({
     setPasteDraft(error ? { ...pasteDraft, error } : null);
   }
 
-  function submitImport() {
-    if (!importDraft) return;
-    const trimmed = importDraft.text.trim();
-    const parsed = trimmed ? parseTeam(trimmed) : [];
-    const error = !trimmed
-      ? t.calcPanel.importEmpty
-      : parsed.length === 0
-        ? t.calcPanel.importInvalid
-        : parsed.length > maxSlots
-          ? isBox(team)
-            ? t.errors.tooManyForBox(parsed.length)
-            : t.errors.tooManyPokemon(parsed.length)
-          : null;
-    if (error) {
-      setImportDraft({ ...importDraft, error });
+  /** Drops a Poképaste link still being read. */
+  function cancelReading() {
+    loadRun.current++;
+    setIsLoadingPaste(false);
+  }
+
+  /** Reads a Poképaste link: its paste, an error message, or null when another read (or closing) replaced it. */
+  async function readLink(
+    url: string,
+  ): Promise<{ paste: string; title: string } | { error: string } | null> {
+    const run = ++loadRun.current;
+    setIsLoadingPaste(true);
+    let result: { paste: string; title: string } | { error: string };
+    try {
+      const data = await fetchPokepaste(url);
+      result = { paste: data.paste.trim(), title: data.title.trim() };
+    } catch (error) {
+      result = { error: error instanceof Error ? error.message : t.errors.pokepasteFailed };
+    }
+    if (run !== loadRun.current) return null;
+    setIsLoadingPaste(false);
+    return result;
+  }
+
+  /**
+   * Replaces the team with Showdown export text, and its Poképaste link when
+   * `link` is given (whose title names a team without a name). Returns an
+   * error message, or null.
+   */
+  function applyTeam(raw: string, link?: { url: string; title?: string }): string | null {
+    const paste = raw.trim();
+    if (!paste) return t.calcPanel.importEmpty;
+    const parsed = parseTeam(paste);
+    if (parsed.length === 0) return t.calcPanel.importInvalid;
+    if (parsed.length > maxSlots) {
+      return isBox(team)
+        ? t.errors.tooManyForBox(parsed.length)
+        : t.errors.tooManyPokemon(parsed.length);
+    }
+    const withLink = (current: Team): Team => {
+      if (!link || isBox(current)) return current;
+      const isUnnamed = !current.name.trim() || current.name === t.teamBuilder.newTeam;
+      return {
+        ...current,
+        ...(isUnnamed && link.title && { name: link.title }),
+        pokepasteUrl: link.url || undefined,
+      };
+    };
+    if (opponent?.onImport) {
+      opponent.onImport(parsed, paste);
+      if (link) onChange(withLink);
+    } else {
+      reportLostCalcs(parsed);
+      onChange((current) =>
+        withLink({
+          ...withoutLostCalcs(current, parsed),
+          pokemon: parsed,
+          // An opponent's text stays as pasted.
+          rawPaste: opponent ? paste : formatTeamPaste(parsed),
+        }),
+      );
+    }
+    setSelectedIndex(0);
+    toast.success(t.teamBuilder.imported(parsed.length));
+    return null;
+  }
+
+  /** Import / Export's link field: a whole link is read into the text right away, ready to save. */
+  async function readImportLink(value: string) {
+    const url = value.trim();
+    setImportDraft((draft) => ({ text: draft?.text ?? teamText, url: value, error: null }));
+    if (!isPokepasteUrl(url)) {
+      cancelReading();
       return;
     }
-    setRoster(parsed);
-    setSelectedIndex(0);
+    const result = await readLink(url);
+    if (!result) return;
+    setImportDraft(
+      (draft) =>
+        draft &&
+        ("error" in result
+          ? { ...draft, error: result.error }
+          : { text: result.paste, url, title: result.title, error: null }),
+    );
+  }
+
+  function submitImport() {
+    if (!importDraft) return;
+    const url = importDraft.url.trim();
+    if (url && url !== savedLink && !isPokepasteUrl(url)) {
+      setImportDraft({ ...importDraft, error: t.errors.notPokepasteLink });
+      return;
+    }
+    if (importDraft.text.trim() === teamText.trim()) {
+      // Only the link changed.
+      onChange((current) => ({ ...current, pokepasteUrl: url || undefined }));
+    } else {
+      const error = applyTeam(importDraft.text, { url, title: importDraft.title });
+      if (error) {
+        setImportDraft({ ...importDraft, error });
+        return;
+      }
+    }
+    closeImport();
+  }
+
+  const canSaveImport =
+    !!importDraft &&
+    !isLoadingPaste &&
+    (importDraft.text.trim() !== teamText.trim() || importDraft.url.trim() !== savedLink);
+
+  function closeImport() {
+    cancelReading();
     setImportDraft(null);
-    toast.success(t.teamBuilder.imported(parsed.length));
   }
 
   // Outside a text field, Ctrl/⌘+V pastes a copied Pokémon into the selected
@@ -293,19 +489,31 @@ export function TeamBuilder({
   useEffect(() => {
     if (modalOpen) return;
     function handlePaste(event: ClipboardEvent) {
-      if (isEditableTarget(event.target)) return;
       const raw = event.clipboardData?.getData("text/plain") ?? "";
+      const isLink = isPokepasteUrl(raw);
+      // A link or a whole set is never meant for the builder's one-line fields (the Pokémon
+      // field often has the focus), so it's taken there too.
+      const isOverField =
+        event.target instanceof HTMLInputElement &&
+        !!event.target.closest("[data-builder-column]") &&
+        (isLink || raw.trim().includes("\n"));
+      if (isEditableTarget(event.target) && !isOverField) return;
+      if (isLink) {
+        event.preventDefault();
+        void readImportLink(raw);
+        return;
+      }
       const parsed = raw.trim() ? parseTeam(raw.trim()) : [];
       if (parsed.length === 0) return;
       event.preventDefault();
-      if (parsed.length > 1) setImportDraft({ text: raw, error: null });
+      if (parsed.length > 1) setImportDraft({ text: raw, url: savedLink, error: null });
       else pastePokemon(raw);
     }
     function handleCopy(event: ClipboardEvent) {
       if (isEditableTarget(event.target) || !selected) return;
       if (window.getSelection()?.toString()) return;
       event.preventDefault();
-      event.clipboardData?.setData("text/plain", formatPokemonPaste(selected));
+      event.clipboardData?.setData("text/plain", formatPokemonPaste(selected, pasteOptions));
       toast.success(t.calcPanel.copied(text.species(selected.species)));
     }
     // Outside a text field, Ctrl/⌘+Delete (or Backspace — a Mac's Delete
@@ -518,7 +726,7 @@ export function TeamBuilder({
           <div
             className={cn(
               "grid min-w-0 items-center gap-2",
-              isPhone
+              isPhone && !opponent
                 ? canUsePanel
                   ? "grid-cols-[auto_minmax(0,1fr)_auto_auto_auto_auto_auto]"
                   : "grid-cols-[auto_minmax(0,1fr)_auto_auto_auto]"
@@ -526,13 +734,14 @@ export function TeamBuilder({
             )}
           >
             <Link
-              href={teamHref ?? "/teams"}
-              aria-label={
-                teamHref && !isBox(team) ? t.teamBuilder.backToTeam : t.teamBuilder.backToMyTeams
-              }
-              title={
-                teamHref && !isBox(team) ? t.teamBuilder.backToTeam : t.teamBuilder.backToMyTeams
-              }
+              href={opponent?.backHref ?? teamHref ?? "/teams"}
+              onClick={(event) => {
+                if (!opponent?.onBack) return;
+                event.preventDefault();
+                opponent.onBack();
+              }}
+              aria-label={backLabel}
+              title={backLabel}
               className={iconButtonVariants()}
             >
               <Icon name={IconName.ExpandMore} size={18} className="rotate-90" />
@@ -542,37 +751,44 @@ export function TeamBuilder({
               onChange={(event) =>
                 onChange((current) => ({ ...current, name: event.target.value }))
               }
-              // A team always has a name — a cleared one goes back to "New team".
+              // A team always has a name — a cleared one goes back to "New team" (an opponent's, to its own).
               onBlur={() => {
                 if (!team.name.trim()) {
-                  onChange((current) => ({ ...current, name: t.teamBuilder.newTeam }));
+                  const name = opponent ? opponent.defaultName : t.teamBuilder.newTeam;
+                  onChange((current) => ({ ...current, name }));
                 }
               }}
               maxLength={60}
-              aria-label={t.teamBuilder.teamName}
-              placeholder={t.teamBuilder.teamName}
+              aria-label={opponent ? t.opponentForm.nameLabel : t.teamBuilder.teamName}
+              placeholder={opponent ? t.opponentForm.nameLabel : t.teamBuilder.teamName}
               className="h-8 min-w-0 rounded-md border border-zinc-300 bg-field px-2.5 text-sm font-semibold text-zinc-900 focus:ring-2 focus:ring-zinc-400 focus:outline-none"
             />
-            <Select
-              variant="field"
-              value={regulation.id}
-              onChange={setRegulation}
-              ariaLabel={t.common.regulation}
-              title={t.teamBuilder.regulationHint}
-              options={pickableRegulations(isStaff).map((option) => ({
-                value: option.id,
-                // Phones: just "M-C", leaving the team name room.
-                label: isPhone
-                  ? shortRegulationLabel(option.label)
-                  : option.status === "draft"
-                    ? t.common.draftRegulation(t.common.regulationLabel(option.label))
-                    : t.common.regulationLabel(option.label),
-              }))}
-              className="h-8 w-auto shrink-0 rounded-md bg-field px-2.5"
-            />
+            {opponent ? (
+              <span className="shrink-0 rounded-full border border-zinc-200 bg-zinc-50 px-3 py-1 text-xs font-medium text-zinc-500">
+                {isPhone ? shortRegulationLabel(regulation.label) : regulationLabel}
+              </span>
+            ) : (
+              <Select
+                variant="field"
+                value={regulation.id}
+                onChange={setRegulation}
+                ariaLabel={t.common.regulation}
+                title={t.teamBuilder.regulationHint}
+                options={pickableRegulations(isStaff).map((option) => ({
+                  value: option.id,
+                  // Phones: just "M-C", leaving the team name room.
+                  label: isPhone
+                    ? shortRegulationLabel(option.label)
+                    : option.status === "draft"
+                      ? t.common.draftRegulation(t.common.regulationLabel(option.label))
+                      : t.common.regulationLabel(option.label),
+                }))}
+                className="h-8 w-auto shrink-0 rounded-md bg-field px-2.5"
+              />
+            )}
             {/* Phones: the header row's icons in PANEL_MODES's order (Notes, Calculator), then
                 Import / Export (Analyze is hidden for now: see PANEL_MODES's TODO). */}
-            {isPhone && (
+            {isPhone && !opponent && (
               <IconButton
                 onClick={() => showPanel("notes")}
                 aria-label={t.teamBuilder.panelModes.notes}
@@ -611,7 +827,13 @@ export function TeamBuilder({
               </Button>
             )}
           </div>
-          <div className={cn("flex flex-wrap items-center gap-1.5", isPhone && "hidden")}>
+          <div
+            className={cn(
+              "flex flex-wrap items-center gap-1.5",
+              isPhone && !opponent?.action && "hidden",
+            )}
+          >
+            {opponent?.action}
             {/* Each opens the panel beside the builder on its mode — only while it's closed: open,
                 the panel's own tabs switch modes, and these would just repeat them. */}
             {!isPanelOpen &&
@@ -709,7 +931,7 @@ export function TeamBuilder({
                         !isPhone && "cursor-grab active:cursor-grabbing",
                       )}
                     >
-                      <PokemonSprite species={mon.species} item={mon.item} fill />
+                      <PokemonSprite species={mon.species} item={mon.item} fill icon />
                     </button>
                     {mon.item && (
                       <span className="pointer-events-none absolute -right-1.5 -bottom-1.5">
@@ -774,6 +996,7 @@ export function TeamBuilder({
             regulation={regulation}
             onChange={putSelected}
             ownSets={ownSets}
+            isOpponent={!!opponent}
             // While the calculator shows: the Stage column (+6 … -6), your side's boosts there.
             extraStatColumns={
               isPanelOpen && panelMode === "calculator"
@@ -836,7 +1059,7 @@ export function TeamBuilder({
                 <TextAction
                   onClick={() =>
                     setPasteDraft({
-                      text: selected ? formatPokemonPaste(selected) : "",
+                      text: selected ? formatPokemonPaste(selected, pasteOptions) : "",
                       error: null,
                     })
                   }
@@ -858,6 +1081,7 @@ export function TeamBuilder({
                   <IconButton
                     variant="ghost"
                     onClick={requestRemove}
+                    disabled={!canRemove}
                     aria-label={t.teamBuilder.remove(selectedName)}
                     title={t.teamBuilder.remove(selectedName)}
                     className="hover:text-red-600"
@@ -911,7 +1135,8 @@ export function TeamBuilder({
               <Button
                 onClick={submitPaste}
                 disabled={
-                  !!selected && pasteDraft.text.trim() === formatPokemonPaste(selected).trim()
+                  !!selected &&
+                  pasteDraft.text.trim() === formatPokemonPaste(selected, pasteOptions).trim()
                 }
               >
                 {selected ? t.teamBuilder.saveImport : t.teamBuilder.paste}
@@ -933,18 +1158,36 @@ export function TeamBuilder({
         )}
 
         {importDraft && (
-          <Modal
-            onClose={() => setImportDraft(null)}
-            labelledBy="import-team-title"
-            fullScreenOnPhone
-          >
+          <Modal onClose={closeImport} labelledBy="import-team-title" fullScreenOnPhone>
             <ModalTitle id="import-team-title">{t.teamBuilder.importExport}</ModalTitle>
             <ModalDescription>
-              {t.teamBuilder.importIntro} {pokemon.length > 0 && t.teamBuilder.importReplaces}
+              {t.teamBuilder.importIntro}{" "}
+              {pokemon.length > 0 &&
+                (opponent ? t.opponents.builder.importReplaces : t.teamBuilder.importReplaces)}
             </ModalDescription>
+            {!isBox(team) && (
+              <input
+                type="url"
+                value={importDraft.url}
+                onChange={(event) => void readImportLink(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" && canSaveImport) submitImport();
+                }}
+                placeholder={t.opponentForm.pokepastePlaceholder}
+                aria-label={t.opponentForm.pokepastePlaceholder}
+                className="mb-3 w-full rounded-lg border border-zinc-300 bg-field p-2 text-sm text-zinc-900 focus:ring-2 focus:ring-zinc-400 focus:outline-none"
+              />
+            )}
             <Textarea
               value={importDraft.text}
-              onChange={(event) => setImportDraft({ text: event.target.value, error: null })}
+              onChange={(event) => {
+                const value = event.target.value;
+                // A link pasted here instead goes to its field, and is read.
+                if (isPokepasteUrl(value)) {
+                  setImportDraft({ ...importDraft, text: teamText });
+                  void readImportLink(value.trim());
+                } else setImportDraft({ ...importDraft, text: value, error: null });
+              }}
               onFocus={(event) => event.target.select()}
               placeholder={PASTE_PLACEHOLDER}
               rows={12}
@@ -958,12 +1201,9 @@ export function TeamBuilder({
               </p>
             )}
             <ModalActions>
-              {/* Save only once the text differs from the team. */}
-              <Button
-                onClick={submitImport}
-                disabled={importDraft.text.trim() === formatTeamPaste(pokemon).trim()}
-              >
-                {t.teamBuilder.saveImport}
+              {/* Save only once the text or link differs from the team. */}
+              <Button onClick={submitImport} disabled={!canSaveImport}>
+                {isLoadingPaste ? t.common.loading : t.teamBuilder.saveImport}
               </Button>
               <Button
                 variant="outline"
@@ -972,7 +1212,7 @@ export function TeamBuilder({
               >
                 {t.calcPanel.copyToClipboard}
               </Button>
-              <Button variant="outline" onClick={() => setImportDraft(null)}>
+              <Button variant="outline" onClick={closeImport}>
                 {t.common.close}
               </Button>
             </ModalActions>
@@ -984,7 +1224,9 @@ export function TeamBuilder({
             <ModalTitle id="remove-pokemon-title">
               {t.teamBuilder.confirmRemoveTitle(text.species(pokemon[confirmRemoveIndex].species))}
             </ModalTitle>
-            <ModalDescription>{t.teamBuilder.confirmRemoveBody}</ModalDescription>
+            <ModalDescription>
+              {opponent ? t.opponents.builder.confirmRemoveBody : t.teamBuilder.confirmRemoveBody}
+            </ModalDescription>
             <ModalActions>
               <Button variant="danger" onClick={() => removeAt(confirmRemoveIndex)}>
                 {t.common.remove}

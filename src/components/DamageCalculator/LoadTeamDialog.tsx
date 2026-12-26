@@ -291,7 +291,7 @@ function LoadableTeamList({
                     className="relative h-8 w-8 shrink-0 rounded-md bg-zinc-200/60 sm:h-9 sm:w-9"
                   >
                     <span className="absolute inset-0.5">
-                      <PokemonSprite species={mon.species} item={mon.item} fill />
+                      <PokemonSprite species={mon.species} item={mon.item} fill icon />
                     </span>
                     {mon.item && (
                       <span className="absolute -right-1 -bottom-1">

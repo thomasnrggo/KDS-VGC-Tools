@@ -23,7 +23,7 @@ import {
 } from "@/lib/opponentVariants";
 import { createTeam, validateTeamSize } from "@/lib/team";
 import { parseTeam } from "@/lib/parseTeam";
-import { opponentWithPokemonMoved } from "@/lib/rosterSlots";
+import { opponentWithNewTeam, opponentWithPokemonMoved } from "@/lib/rosterSlots";
 import { getMessages } from "@/lib/i18n/settings";
 import type { BulkImportResult, MatchupPlan, Opponent } from "@/types";
 
@@ -276,7 +276,7 @@ export function useOpponentActions(
     [opponents, applyChanges],
   );
 
-  /** Re-parses `rawPaste` and replaces the opponent's label/team/link. Returns an error message on failure. */
+  /** Re-parses `rawPaste` and replaces the opponent's label/team/link; plans follow the Pokémon that stay. Returns an error message on failure. */
   const editOpponentTeam = useCallback(
     (id: string, label: string, rawPaste: string, pokepasteUrl?: string): string | null => {
       const trimmedLabel = label.trim();
@@ -295,9 +295,11 @@ export function useOpponentActions(
       }
 
       updateOpponent(id, (opponent) => ({
-        ...opponent,
+        ...opponentWithNewTeam(
+          opponent,
+          createTeam(trimmedPaste, trimmedLabel, opponent.regulationId),
+        ),
         label: trimmedLabel,
-        team: createTeam(trimmedPaste, trimmedLabel, opponent.regulationId),
         pokepasteUrl: pokepasteUrl || undefined,
       }));
       return null;

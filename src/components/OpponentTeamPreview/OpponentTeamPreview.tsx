@@ -24,7 +24,7 @@ export function OpponentTeamPreview({ pokemon }: OpponentTeamPreviewProps) {
         >
           {/* item is passed only so a held Mega Stone renders the correct Mega
               art — no item badge is shown here, per this component's whole point. */}
-          <PokemonSprite species={mon.species} item={mon.item} fill />
+          <PokemonSprite species={mon.species} item={mon.item} fill icon />
         </div>
       ))}
     </div>

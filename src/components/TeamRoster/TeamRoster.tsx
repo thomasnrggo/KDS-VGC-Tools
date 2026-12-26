@@ -17,6 +17,8 @@ interface TeamRosterProps {
   isMatch?: (mon: ParsedPokemon) => boolean;
   /** "range" for an opponent's roster — see PokemonHoverCard's speedMode. */
   speedMode?: "exact" | "range";
+  /** The Pokémon Champions icons instead of the artwork; a compact roster's tiles are small enough to always use them. */
+  icons?: boolean;
   /** Smaller tiles, ten to a row — a box's up to 30 Pokémon in at most three rows. */
   compact?: boolean;
   /** When set, the Pokémon can be reordered: drag a tile onto another, or the arrows in its card (touch, keyboard). */
@@ -38,6 +40,7 @@ export function TeamRoster({
   isMatch,
   speedMode,
   compact = false,
+  icons = compact,
   onMove,
 }: TeamRosterProps) {
   const t = useMessages();
@@ -139,7 +142,12 @@ export function TeamRoster({
                     matched && "ring-2 ring-amber-400",
                   )}
                 >
-                  <PokemonSprite species={displayPokemon.species} item={displayPokemon.item} fill />
+                  <PokemonSprite
+                    species={displayPokemon.species}
+                    item={displayPokemon.item}
+                    fill
+                    icon={icons}
+                  />
                 </div>
               )}
             </PokemonHoverCard>

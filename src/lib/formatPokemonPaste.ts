@@ -11,6 +11,11 @@ const EVS_LABEL: Record<StatKey, string> = {
 };
 const STAT_ORDER: StatKey[] = ["hp", "atk", "def", "spa", "spd", "spe"];
 
+export interface PasteOptions {
+  sheet?: TeamSheetMode;
+  asKnown?: boolean;
+}
+
 /** The editor stores natures by their lowercase key ("adamant"); Showdown expects "Adamant". */
 function capitalize(name: string): string {
   const trimmed = name.trim();
@@ -35,11 +40,12 @@ function capitalize(name: string): string {
  *
  * `sheet: "open"` (a shared open team sheet) leaves out the EVs and Nature
  * lines too — the shared copy has neither, so writing "0" / "Hardy" would
- * be made up.
+ * be made up. `asKnown` (an opponent's set) writes what's known: no Nature
+ * line for an unknown nature, instead of "Hardy".
  */
 export function formatPokemonPaste(
   pokemon: ParsedPokemon,
-  { sheet = "closed" }: { sheet?: TeamSheetMode } = {},
+  { sheet = "closed", asKnown = false }: PasteOptions = {},
 ): string {
   // Showdown's "Nickname (Species)" when it has a nickname.
   const name =
@@ -60,7 +66,8 @@ export function formatPokemonPaste(
     : [];
   if (nonZeroSp.length > 0) lines.push(`EVs: ${nonZeroSp.join(" / ")}`);
 
-  if (!isOpenSheet) lines.push(`${capitalize(pokemon.nature ?? "Hardy")} Nature`);
+  if (!isOpenSheet && (pokemon.nature || !asKnown))
+    lines.push(`${capitalize(pokemon.nature ?? "Hardy")} Nature`);
 
   for (const move of pokemon.moves ?? []) {
     // The calc keeps an emptied move slot as "" so the others stay in place.
@@ -76,9 +83,6 @@ export function formatPokemonPaste(
  * separator `parseTeam`'s `splitIntoBlocks` expects, so this round-trips
  * through Import's team-paste path.
  */
-export function formatTeamPaste(
-  pokemon: ParsedPokemon[],
-  options: { sheet?: TeamSheetMode } = {},
-): string {
+export function formatTeamPaste(pokemon: ParsedPokemon[], options: PasteOptions = {}): string {
   return pokemon.map((mon) => formatPokemonPaste(mon, options)).join("\n\n");
 }

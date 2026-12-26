@@ -33,6 +33,8 @@ interface PokemonSlotPickerProps {
   isDuplicate?: boolean;
   /** "range" when `myTeamPokemon` is an opponent's roster (a tournament game's opponent picks) — see PokemonHoverCard. */
   speedMode?: "exact" | "range";
+  /** The Pokémon Champions icons instead of the artwork (the Matchup Planner). */
+  icons?: boolean;
   /**
    * The picked Pokémon's calcs against the other side (a matchup plan) —
    * shown instead of its Pokémon card, with a count badge (see PickCalcsCard).
@@ -65,6 +67,7 @@ export function PokemonSlotPicker({
   usedIn = {},
   isDuplicate = false,
   speedMode,
+  icons = false,
   calcs,
   flex,
   anyWhenEmpty = false,
@@ -142,7 +145,12 @@ export function PokemonSlotPicker({
 
   const sprite = (displayPokemon: ParsedPokemon) => (
     <div className="relative h-full w-full overflow-hidden rounded-lg bg-zinc-500/20">
-      <PokemonSprite species={displayPokemon.species} item={displayPokemon.item} fill />
+      <PokemonSprite
+        species={displayPokemon.species}
+        item={displayPokemon.item}
+        fill
+        icon={icons}
+      />
     </div>
   );
   const tile = (
@@ -177,7 +185,7 @@ export function PokemonSlotPicker({
           <EitherTile
             first={
               calcs ? (
-                <PokemonSprite species={shown.species} item={shown.item} fill />
+                <PokemonSprite species={shown.species} item={shown.item} fill icon={icons} />
               ) : (
                 <PokemonHoverCard
                   pokemon={selected}
@@ -187,12 +195,19 @@ export function PokemonSlotPicker({
                   onMegaToggle={onMegaToggle}
                   speedMode={speedMode}
                 >
-                  {(mon) => <PokemonSprite species={mon.species} item={mon.item} fill />}
+                  {(mon) => (
+                    <PokemonSprite species={mon.species} item={mon.item} fill icon={icons} />
+                  )}
                 </PokemonHoverCard>
               )
             }
             second={
-              <PokemonSprite species={alternativeShown.species} item={alternativeShown.item} fill />
+              <PokemonSprite
+                species={alternativeShown.species}
+                item={alternativeShown.item}
+                fill
+                icon={icons}
+              />
             }
           />
         ) : shown && calcs ? (

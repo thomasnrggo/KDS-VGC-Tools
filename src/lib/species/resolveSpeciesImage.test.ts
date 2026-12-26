@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveSpeciesImage } from "./resolveSpeciesImage";
+import { championsIconUrl, resolveSpeciesImage } from "./resolveSpeciesImage";
 
 const IMAGE_BASE = "/pokemon-sprites/thumbnails-compressed";
 
@@ -103,5 +103,21 @@ describe("resolveSpeciesImage", () => {
 
   it("returns null for an unknown species instead of throwing", () => {
     expect(resolveSpeciesImage("Not-A-Real-Pokemon")).toBeNull();
+  });
+});
+
+describe("championsIconUrl", () => {
+  const icon = (species: string, item?: string) =>
+    championsIconUrl(resolveSpeciesImage(species, item)!);
+
+  it("is the Champions icon, Megas and forms included", () => {
+    expect(icon("Rillaboom")).toBe("/pokemon-sprites/champions-icons/0812.png");
+    expect(icon("Metagross", "Metagrossite")).toBe(
+      "/pokemon-sprites/champions-icons/0376-Mega.png",
+    );
+  });
+
+  it("is the artwork for a Pokémon without one", () => {
+    expect(icon("Mewtwo")).toBe("/pokemon-sprites/thumbnails-compressed/0150.png");
   });
 });

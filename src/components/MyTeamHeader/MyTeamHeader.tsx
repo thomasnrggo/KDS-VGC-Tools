@@ -504,7 +504,7 @@ export function MyTeamHeader({
                 {activeTeam.pokemon.map((mon, index) => (
                   <span key={index} className="relative aspect-square max-w-16 min-w-0 flex-1">
                     <span className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-lg bg-chrome-100/50">
-                      <PokemonSprite species={mon.species} fill />
+                      <PokemonSprite species={mon.species} fill icon />
                     </span>
                     {mon.item && (
                       <span className="absolute -right-1 -bottom-1">

@@ -335,6 +335,17 @@ interface BuilderEditorProps {
   onUseOwnSet?: (set: OwnTeamSet) => void;
   /** More columns in the Stat Points table — the calculator's Stage column while it's open. */
   extraStatColumns?: StatColumn[];
+  /**
+   * An opponent's Pokémon: a new one starts with nothing but its species (its
+   * ability and nature stay blank until known), and no benchmarks for it.
+   */
+  isOpponent?: boolean;
+}
+
+/** A new opponent Pokémon: its species, and its ability only when it can't be another. */
+function unknownSet(speciesKey: string): ParsedPokemon {
+  const { species, ability } = buildCustomPokemon(speciesKey);
+  return { species, ...(speciesAbilities(speciesKey).length === 1 && { ability }) };
 }
 
 /**
@@ -355,7 +366,9 @@ export function BuilderEditor({
   ownSets = [],
   onUseOwnSet,
   extraStatColumns,
+  isOpponent = false,
 }: BuilderEditorProps) {
+  const newPokemon = isOpponent ? unknownSet : buildCustomPokemon;
   const t = useMessages();
   const text = usePokemonText();
   const isPhone = useIsPhone();
@@ -834,11 +847,11 @@ export function BuilderEditor({
       // A Mega: the base Pokémon holding its stone — the same Pokémon keeps its set.
       const isSameSpecies = !!pokemon && normalizeSpeciesKey(pokemon.species) === megaRow.baseKey;
       onChange({
-        ...(isSameSpecies ? pokemon : buildCustomPokemon(megaRow.baseKey)),
+        ...(isSameSpecies ? pokemon : newPokemon(megaRow.baseKey)),
         item: megaRow.stone,
       });
     } else if (active.kind === "species") {
-      onChange(buildCustomPokemon(option.id));
+      onChange(newPokemon(option.id));
     } else if (pokemon && active.kind === "item") {
       onChange({ ...pokemon, item: option.id });
     } else if (pokemon && active.kind === "ability") {
@@ -1010,7 +1023,7 @@ export function BuilderEditor({
     return (
       <>
         <span className="relative h-8 w-8 overflow-hidden rounded">
-          <PokemonSprite species={option.sprite ?? option.label} fill />
+          <PokemonSprite species={option.sprite ?? option.label} fill icon />
         </span>
         <span className="truncate font-medium">{option.label}</span>
         <span className="flex gap-0.5">
@@ -1115,7 +1128,7 @@ export function BuilderEditor({
           <>
             {option.sprite && (
               <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded">
-                <PokemonSprite species={option.sprite} fill />
+                <PokemonSprite species={option.sprite} fill icon />
               </span>
             )}
             <span className="truncate">{option.label}</span>
@@ -1554,8 +1567,15 @@ export function BuilderEditor({
                   mega={mega}
                   layout="stats"
                   extraStatColumns={extraStatColumns}
+                  blankUnknownNature={isOpponent}
                 />
-                <StatBenchmarks pokemon={pokemon} regulationId={regulation.id} onApply={onChange} />
+                {!isOpponent && (
+                  <StatBenchmarks
+                    pokemon={pokemon}
+                    regulationId={regulation.id}
+                    onApply={onChange}
+                  />
+                )}
               </div>
             )
           : results}

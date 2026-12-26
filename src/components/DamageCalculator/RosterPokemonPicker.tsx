@@ -1095,6 +1095,7 @@ export function RosterPokemonPicker({
                       species={entry.pokemon.species}
                       item={isSelected && !mega ? undefined : entry.pokemon.item}
                       fill
+                      icon
                     />
                   </span>
                 </button>

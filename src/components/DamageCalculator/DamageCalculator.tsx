@@ -1023,6 +1023,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
                   species={pokemon.species}
                   item={mega ? pokemon.item : undefined}
                   fill
+                  icon
                 />
               </span>
             )}
@@ -1101,6 +1102,7 @@ export function DamageCalculator({ myTeams }: DamageCalculatorProps) {
                         species={pokemon.species}
                         item={mega ? pokemon.item : undefined}
                         fill
+                        icon
                       />
                     </span>
                   ) : (

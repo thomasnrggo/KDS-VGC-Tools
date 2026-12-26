@@ -97,7 +97,7 @@ export function TeamCoverage({ pokemon, regulationId }: TeamCoverageProps) {
       title={text.species(mon.species)}
       className="relative mx-auto h-8 w-8 sm:h-9 sm:w-9"
     >
-      <PokemonSprite species={mon.species} item={mon.item} fill />
+      <PokemonSprite species={mon.species} item={mon.item} fill icon />
     </span>
   ));
 
@@ -520,7 +520,7 @@ function MemberSprite({
   return (
     <span title={title ? `${name} — ${title}` : name} className="relative h-9 w-9 shrink-0">
       <span className="absolute inset-0 overflow-hidden rounded-md bg-zinc-200">
-        <PokemonSprite species={mon.species} item={mon.item} fill />
+        <PokemonSprite species={mon.species} item={mon.item} fill icon />
       </span>
       {badge && (
         <span className="absolute -right-1 -bottom-1 rounded bg-chrome-800 px-1 text-[10px] leading-4 font-semibold text-chrome-50 tabular-nums">

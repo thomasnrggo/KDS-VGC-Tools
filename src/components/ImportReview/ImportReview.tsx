@@ -69,7 +69,9 @@ export function ImportReview({ rows, onConfirm, onCancel }: ImportReviewProps) {
                 <span className="truncate text-xs font-semibold tracking-wide text-zinc-700 uppercase">
                   {row.label}
                 </span>
-                {row.pokemon.length > 0 && <TeamRoster pokemon={row.pokemon} speedMode="range" />}
+                {row.pokemon.length > 0 && (
+                  <TeamRoster pokemon={row.pokemon} speedMode="range" icons />
+                )}
               </div>
               {row.error ? (
                 <span className="shrink-0 text-sm text-zinc-500">

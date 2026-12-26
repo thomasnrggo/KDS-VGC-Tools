@@ -373,7 +373,7 @@ export default function AdminMetaEventsPage() {
                                 className="flex flex-col items-center gap-0.5"
                               >
                                 <span className="relative aspect-square w-12">
-                                  <PokemonSprite species={mon.species} fill />
+                                  <PokemonSprite species={mon.species} fill icon />
                                 </span>
                                 <span className="text-xs text-zinc-700">{percent(mon.usage)}</span>
                               </li>

@@ -60,6 +60,10 @@ interface OpponentsSectionProps {
   regulationLocked?: boolean;
   /** Lets each roster be reordered. Only your own lists: a group's is shared, and its members' private plans point at it. */
   canReorderPokemon?: boolean;
+  /** Where "Add opponent" goes: the Team Builder. Omitted, it opens the paste form here (a prep group). */
+  addHref?: string;
+  /** Where an opponent's Edit goes: the Team Builder. Omitted like addHref. */
+  editHref?: (opponent: Opponent) => string;
   /** False hides "Clear all data" (a prep group's members other than its owner). */
   canClearAll?: boolean;
   /** Adds "Add from another list…" to the ⋮ menu and the empty state (copying teams in from your list or a group). */
@@ -223,6 +227,8 @@ export function OpponentsSection({
   banner,
   regulationLocked = false,
   canReorderPokemon = false,
+  addHref,
+  editHref,
   canClearAll = true,
   cardActions,
   onAddFromList,
@@ -479,6 +485,10 @@ export function OpponentsSection({
   }
 
   function startAdding() {
+    if (addHref) {
+      router.push(addHref);
+      return;
+    }
     setEditingId(null);
     setIsBulkImporting(false);
     setIsAdding(true);
@@ -491,10 +501,14 @@ export function OpponentsSection({
     setIsBulkImporting(true);
   }
 
-  function startEditing(id: string) {
+  function startEditing(opponent: Opponent) {
+    if (editHref) {
+      router.push(editHref(opponent));
+      return;
+    }
     setIsAdding(false);
     setIsBulkImporting(false);
-    setEditingId(id);
+    setEditingId(opponent.id);
   }
 
   function requestClearAll() {
@@ -559,7 +573,7 @@ export function OpponentsSection({
         myTeamPokemon={myTeamPokemon}
         activeTeamId={activeTeamId}
         activeTeamMatchesRegulation={activeTeamMatchesRegulation}
-        onEdit={() => startEditing(opponent.id)}
+        onEdit={() => startEditing(opponent)}
         onRename={(label) => renameOpponent(opponent.id, label)}
         onMovePokemon={
           canReorderPokemon ? (from, to) => moveOpponentPokemon(opponent.id, from, to) : undefined
@@ -641,7 +655,7 @@ export function OpponentsSection({
       </span>
     );
 
-  const canSearch = !isLoading && !isAdding && !isBulkImporting && regulationOpponents.length > 0;
+  const canSearch = !isLoading && regulationOpponents.length > 0;
 
   // Hidden once search is open — the field itself (below) has its own icon,
   // and its trailing button takes over closing search (see PLANNING.md).
@@ -701,31 +715,29 @@ export function OpponentsSection({
               className="min-w-0 flex-1"
             />
           )}
-          {!isAdding && !isBulkImporting && (
-            <div className="ml-auto flex gap-2">
-              {reverseButton}
-              <button
-                type="button"
-                onClick={startAdding}
-                aria-label={t.opponents.add}
-                title={t.opponents.add}
-                className="flex h-9 w-9 items-center justify-center rounded-full bg-chrome-600 text-white hover:bg-chrome-700"
-              >
-                <Icon name={IconName.Add} size={20} />
-              </button>
-              <OpponentsMoreMenu
-                isLoading={isLoading}
-                regulationSeasons={regulationSeasons}
-                currentSeasonId={currentSeasonId}
-                clearDisabled={regulationOpponents.length === 0}
-                canClearAll={canClearAll}
-                onLoadPreset={loadPreset}
-                onBulkImport={startBulkImporting}
-                onAddFromList={onAddFromList}
-                onClearAll={requestClearAll}
-              />
-            </div>
-          )}
+          <div className="ml-auto flex gap-2">
+            {reverseButton}
+            <button
+              type="button"
+              onClick={startAdding}
+              aria-label={t.opponents.add}
+              title={t.opponents.add}
+              className="flex h-9 w-9 items-center justify-center rounded-full bg-chrome-600 text-white hover:bg-chrome-700"
+            >
+              <Icon name={IconName.Add} size={20} />
+            </button>
+            <OpponentsMoreMenu
+              isLoading={isLoading}
+              regulationSeasons={regulationSeasons}
+              currentSeasonId={currentSeasonId}
+              clearDisabled={regulationOpponents.length === 0}
+              canClearAll={canClearAll}
+              onLoadPreset={loadPreset}
+              onBulkImport={startBulkImporting}
+              onAddFromList={onAddFromList}
+              onClearAll={requestClearAll}
+            />
+          </div>
         </div>
       </div>
 
@@ -743,23 +755,21 @@ export function OpponentsSection({
           <h2 className="text-xl font-semibold text-zinc-900">{title ?? t.opponents.title}</h2>
           {regulationControl}
         </div>
-        {!isAdding && !isBulkImporting && (
-          <div className="flex items-center gap-2">
-            {reverseButton}
-            <Button onClick={startAdding}>{t.opponents.add}</Button>
-            <OpponentsMoreMenu
-              isLoading={isLoading}
-              regulationSeasons={regulationSeasons}
-              currentSeasonId={currentSeasonId}
-              clearDisabled={regulationOpponents.length === 0}
-              canClearAll={canClearAll}
-              onLoadPreset={loadPreset}
-              onBulkImport={startBulkImporting}
-              onAddFromList={onAddFromList}
-              onClearAll={requestClearAll}
-            />
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          {reverseButton}
+          <Button onClick={startAdding}>{t.opponents.add}</Button>
+          <OpponentsMoreMenu
+            isLoading={isLoading}
+            regulationSeasons={regulationSeasons}
+            currentSeasonId={currentSeasonId}
+            clearDisabled={regulationOpponents.length === 0}
+            canClearAll={canClearAll}
+            onLoadPreset={loadPreset}
+            onBulkImport={startBulkImporting}
+            onAddFromList={onAddFromList}
+            onClearAll={requestClearAll}
+          />
+        </div>
       </div>
 
       {banner}
@@ -908,7 +918,7 @@ export function OpponentsSection({
 
       {isLoading ? (
         <LoadingState />
-      ) : regulationOpponents.length === 0 && !isAdding && !isBulkImporting ? (
+      ) : regulationOpponents.length === 0 ? (
         <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-zinc-300 bg-zinc-50 px-6 py-14 text-center">
           <Image
             src="/resources/logo.png"

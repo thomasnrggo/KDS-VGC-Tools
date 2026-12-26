@@ -1,7 +1,16 @@
-import { formatTeamPaste } from "./formatPokemonPaste";
+import { formatPokemonPaste, formatTeamPaste } from "./formatPokemonPaste";
 import { splitIntoBlocks } from "./parseTeam";
 import type { LeadBackPicks } from "./slotPicks";
-import type { MatchupPlan, Opponent, PokemonSlot, Team, Tournament } from "@/types";
+import { speciesIdentity } from "./teamIdentity";
+import type {
+  MatchupPlan,
+  Opponent,
+  ParsedPokemon,
+  PokemonSlot,
+  Team,
+  TeamCalc,
+  Tournament,
+} from "@/types";
 
 /**
  * Everything that picks from a team's roster saves positions (lead/back
@@ -98,10 +107,30 @@ function remapTeamSlots(team: Team, pokemon: Team["pokemon"], map: SlotMap): Tea
   };
 }
 
-/** The team without its Pokémon at `removed`: roster, paste, per-Pokémon notes and combinations. */
+/**
+ * The saved calcs a team loses when its roster becomes `next`: those of its
+ * Pokémon that are no longer on it (a Mega is the same Pokémon). Calcs filed
+ * under a Pokémon that wasn't on the team, or under none, aren't part of it.
+ */
+export function calcsLost(team: Team, next: ParsedPokemon[]): TeamCalc[] {
+  const kept = new Set(next.map((mon) => speciesIdentity(mon.species)));
+  const gone = new Set(
+    team.pokemon.map((mon) => speciesIdentity(mon.species)).filter((species) => !kept.has(species)),
+  );
+  return (team.calcs ?? []).filter((calc) => calc.species !== null && gone.has(calc.species));
+}
+
+/** `team` without the saved calcs it loses when its roster becomes `next` (the roster itself is left as is). */
+export function withoutLostCalcs(team: Team, next: ParsedPokemon[]): Team {
+  const lost = new Set(calcsLost(team, next));
+  if (lost.size === 0) return team;
+  return { ...team, calcs: team.calcs?.filter((calc) => !lost.has(calc)) };
+}
+
+/** The team without its Pokémon at `removed`: roster, paste, per-Pokémon notes, combinations and its saved calcs. */
 export function teamWithoutSlot(team: Team, removed: number): Team {
   const pokemon = team.pokemon.filter((_, index) => index !== removed);
-  return remapTeamSlots(team, pokemon, removalMap(removed));
+  return remapTeamSlots(withoutLostCalcs(team, pokemon), pokemon, removalMap(removed));
 }
 
 /** The team with its Pokémon at `from` moved to `to` (the ones between shift a place). */
@@ -128,20 +157,23 @@ export function remapTheirSide(plan: MatchupPlan, map: SlotMap): MatchupPlan {
 }
 
 /**
- * The opponent with its Pokémon at `from` moved to `to`, every plan against it
- * following. The paste's own text is moved rather than rewritten: an opponent's
- * often has no nature or EVs, and formatTeamPaste would make them up.
+ * An opponent's paste for its new roster `next`: a Pokémon that didn't change
+ * keeps its text as pasted, and a changed one is written with only what's
+ * known (an opponent's nature and Stat Points often aren't).
  */
-export function opponentWithPokemonMoved(opponent: Opponent, from: number, to: number): Opponent {
-  const team = teamWithPokemonMoved(opponent.team, from, to);
-  if (team === opponent.team) return opponent;
-  const blocks = splitIntoBlocks(opponent.team.rawPaste);
-  if (blocks.length === team.pokemon.length) {
-    const [moved] = blocks.splice(from, 1);
-    blocks.splice(to, 0, moved);
-    team.rawPaste = blocks.join("\n\n");
-  }
-  const map = moveMap(from, to);
+export function opponentRosterPaste(team: Team, next: ParsedPokemon[]): string {
+  const blocks = splitIntoBlocks(team.rawPaste);
+  const isAligned = blocks.length === team.pokemon.length;
+  return next
+    .map((mon) => {
+      const index = isAligned ? team.pokemon.indexOf(mon) : -1;
+      return index === -1 ? formatPokemonPaste(mon, { asKnown: true }) : blocks[index];
+    })
+    .join("\n\n");
+}
+
+/** The opponent with `team`, their side of every plan against it remapped. */
+function opponentWithTeam(opponent: Opponent, team: Team, map: SlotMap): Opponent {
   return {
     ...opponent,
     team,
@@ -149,6 +181,45 @@ export function opponentWithPokemonMoved(opponent: Opponent, from: number, to: n
       Object.entries(opponent.plansByTeamId).map(([id, plan]) => [id, remapTheirSide(plan, map)]),
     ),
   };
+}
+
+/** The opponent without its Pokémon at `removed`; plans lose that pick and keep the others. */
+export function opponentWithoutPokemon(opponent: Opponent, removed: number): Opponent {
+  if (!opponent.team.pokemon[removed]) return opponent;
+  const team = teamWithoutSlot(opponent.team, removed);
+  team.rawPaste = opponentRosterPaste(opponent.team, team.pokemon);
+  return opponentWithTeam(opponent, team, removalMap(removed));
+}
+
+/**
+ * Where each Pokémon of `before` is in `after`, a roster pasted over it: the
+ * same species wherever it went; one swapped for a Pokémon that's new keeps
+ * its place; one that's gone is cleared.
+ */
+export function replacementMap(before: ParsedPokemon[], after: ParsedPokemon[]): SlotMap {
+  const afterKeys = after.map((mon) => speciesIdentity(mon.species));
+  const taken = new Set<number>();
+  const slots = before.map((mon) => {
+    const key = speciesIdentity(mon.species);
+    const slot = afterKeys.findIndex((other, index) => other === key && !taken.has(index));
+    if (slot === -1) return null;
+    taken.add(slot);
+    return slot;
+  });
+  return (slot) => slots[slot] ?? (slot < after.length && !taken.has(slot) ? slot : null);
+}
+
+/** The opponent with `team` pasted over its own; plans follow the Pokémon that stay (replacementMap). */
+export function opponentWithNewTeam(opponent: Opponent, team: Team): Opponent {
+  return opponentWithTeam(opponent, team, replacementMap(opponent.team.pokemon, team.pokemon));
+}
+
+/** The opponent with its Pokémon at `from` moved to `to`, every plan against it following. */
+export function opponentWithPokemonMoved(opponent: Opponent, from: number, to: number): Opponent {
+  const team = teamWithPokemonMoved(opponent.team, from, to);
+  if (team === opponent.team) return opponent;
+  team.rawPaste = opponentRosterPaste(opponent.team, team.pokemon);
+  return opponentWithTeam(opponent, team, moveMap(from, to));
 }
 
 /** Lead/back picks with the removed Pokémon's slot cleared and later ones shifted. */

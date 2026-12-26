@@ -190,7 +190,7 @@ function PokemonTile({ pokemon }: { pokemon: ParsedPokemon }) {
   return (
     <span className="relative h-12 w-12 shrink-0">
       <span className="absolute inset-0 overflow-hidden rounded-lg bg-zinc-200">
-        <PokemonSprite species={pokemon.species} item={pokemon.item} fill />
+        <PokemonSprite species={pokemon.species} item={pokemon.item} fill icon />
       </span>
       {pokemon.item && (
         <span className="absolute -right-1 -bottom-1">

@@ -47,7 +47,7 @@ export function TeamRun({ rounds }: { rounds: RunRound[] }) {
             >
               {opponent.map((species, slot) => (
                 <span key={slot} className="relative h-8 w-8 shrink sm:h-9 sm:w-9">
-                  <PokemonSprite species={species} fill />
+                  <PokemonSprite species={species} fill icon />
                 </span>
               ))}
             </span>
@@ -86,7 +86,7 @@ function MatchupList({
                 className="flex w-full items-center gap-2 px-2 py-1 text-left text-sm hover:bg-zinc-100"
               >
                 <span className="relative h-9 w-9 shrink-0">
-                  <PokemonSprite species={species} fill />
+                  <PokemonSprite species={species} fill icon />
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate font-medium text-zinc-900">

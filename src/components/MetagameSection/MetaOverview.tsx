@@ -353,7 +353,7 @@ export function TopTeams({
                                 matches?.(mon.species) && HIGHLIGHT_SPRITE,
                               )}
                             >
-                              <PokemonSprite species={mon.species} fill />
+                              <PokemonSprite species={mon.species} fill icon />
                               {mon.item && (
                                 <span className="absolute -right-0.5 -bottom-0.5">
                                   <ItemIcon item={mon.item} size={16} />
@@ -451,7 +451,7 @@ export function ComboRow<C extends MetaCombo>({
                 matches?.(species) && HIGHLIGHT_SPRITE,
               )}
             >
-              <PokemonSprite species={species} fill />
+              <PokemonSprite species={species} fill icon />
             </span>
           ))}
         </span>

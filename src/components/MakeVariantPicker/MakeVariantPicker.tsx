@@ -44,7 +44,7 @@ export function MakeVariantPicker({ opponent, groups, onPick, onCancel }: MakeVa
             {note && <span className="ml-2 font-normal text-zinc-500 normal-case">{note}</span>}
           </span>
           <div className="self-start">
-            <TeamRoster pokemon={main.team.pokemon} speedMode="range" />
+            <TeamRoster pokemon={main.team.pokemon} speedMode="range" icons />
           </div>
         </button>
       </li>

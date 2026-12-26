@@ -309,15 +309,15 @@ export function OpponentCard({
           {t.opponentCard.leadsAndBacks}
         </h3>
         <div className="flex gap-2">
-          <PokemonSlotPicker {...slots(0)} />
-          <PokemonSlotPicker {...slots(1)} />
+          <PokemonSlotPicker {...slots(0)} icons />
+          <PokemonSlotPicker {...slots(1)} icons />
         </div>
       </div>
       <div className="flex flex-col gap-1">
         <h3 className={cn(COLUMN_TITLE_CLASSES, "md:hidden lg:flex")}>{t.opponentCard.back}</h3>
         <div className="flex gap-2">
-          <PokemonSlotPicker {...slots(2)} />
-          <PokemonSlotPicker {...slots(3)} />
+          <PokemonSlotPicker {...slots(2)} icons />
+          <PokemonSlotPicker {...slots(3)} icons />
         </div>
       </div>
     </div>
@@ -435,6 +435,7 @@ export function OpponentCard({
               </div>
             </div>
             <TeamRoster
+              icons
               pokemon={opponent.team.pokemon}
               isMatch={isMatch}
               speedMode="range"
@@ -521,6 +522,7 @@ export function OpponentCard({
               </div>
             </div>
             <TeamRoster
+              icons
               pokemon={opponent.team.pokemon}
               isMatch={isMatch}
               speedMode="range"
