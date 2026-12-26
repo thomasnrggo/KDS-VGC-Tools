@@ -219,8 +219,8 @@
     "name": "Dragonize",
     "shortDesc": "This Pokemon's Normal-type moves become Dragon type and have 1.2x power."
   },
-  "dragon’s-maw": {
-    "name": "Dragon’s Maw",
+  "dragons-maw": {
+    "name": "Dragon's Maw",
     "shortDesc": "This Pokemon's offensive stat is multiplied by 1.5 while using a Dragon-type attack."
   },
   "drizzle": {
@@ -571,8 +571,8 @@
     "name": "Mimicry",
     "shortDesc": "This Pokemon's types change to match the Terrain. Type reverts when Terrain ends."
   },
-  "mind’s-eye": {
-    "name": "Mind’s Eye",
+  "minds-eye": {
+    "name": "Mind's Eye",
     "shortDesc": "Fighting, Normal moves hit Ghost. Accuracy can't be lowered, ignores evasiveness."
   },
   "minus": {

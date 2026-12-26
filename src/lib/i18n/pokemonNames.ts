@@ -39,9 +39,9 @@ export interface PokemonText {
   nature: (name: string) => string;
 }
 
-/** The lookup key for an English name — normalizeSpeciesKey, also folding the curly apostrophe some data uses ("Dragon’s Maw"). */
+/** The lookup key for an English name, whichever apostrophe it's written with. */
 export function nameKey(name: string): string {
-  return normalizeSpeciesKey(name.replace(/’/g, "'"));
+  return normalizeSpeciesKey(name);
 }
 
 function lookup(

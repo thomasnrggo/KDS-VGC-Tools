@@ -10,6 +10,13 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.64 — 2026-12-26
+
+### Fixed
+
+- Team Builder: Regidrago's Dragon's Maw and Ursaluna's Mind's Eye no longer show as illegal when pasted.
+  Our data had them with a curly apostrophe; moves like King's Shield too.
+
 ## 0.3.63 — 2026-12-26
 
 ### Added

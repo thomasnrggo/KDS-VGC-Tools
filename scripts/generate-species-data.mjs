@@ -48,7 +48,7 @@ function normalizeKey(name) {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/[.'%]/g, "")
+    .replace(/[.'’%]/g, "")
     .replace(/[\s:]+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");
@@ -175,7 +175,8 @@ async function main() {
   const abilityNameById = new Map(
     abilityNameRows
       .filter((row) => row.local_language_id === ENGLISH_LANGUAGE_ID)
-      .map((row) => [row.ability_id, row.name]),
+      // A few PokeAPI names have a curly apostrophe ("Dragon’s Maw"); Showdown's are all straight.
+      .map((row) => [row.ability_id, row.name.replace(/’/g, "'")]),
   );
   // Regular abilities (slot 1/2) ordered before the Hidden Ability (is_hidden
   // = "1") regardless of slot number, since PokeAPI's slot numbering isn't

@@ -5,6 +5,7 @@ import { formatSpeciesDisplayName } from "@/lib/species/formatSpeciesDisplayName
 import { FLOW_FIELD, focusNextFlowField, isFlowAdvanceKey } from "@/lib/fieldFlow";
 import { NATURE_MODIFIERS } from "@/constants";
 import { REGULATIONS } from "@/data/regulations";
+import { isSameName } from "@/lib/species/normalize";
 import abilitiesData from "@/data/abilities.json";
 import movesData from "@/data/moves.json";
 import speciesTypesData from "@/data/speciesTypes.json";
@@ -542,7 +543,7 @@ export function PokemonEditor({
     const usedElsewhere = moves.filter((_, i) => i !== activeField.slot);
     activeOptions = options.moves.filter(
       (option) =>
-        !usedElsewhere.includes(MOVES[option.id]?.name ?? option.id) &&
+        !usedElsewhere.some((used) => isSameName(used, MOVES[option.id]?.name ?? option.id)) &&
         (!learnable || showAllMoves || learnable.has(option.id)),
     );
     activeAriaLabel = t.editor.moveSlot(title, activeField.slot + 1);
@@ -610,7 +611,8 @@ export function PokemonEditor({
   // A Mega form has only its own ability; a pasted ability off the list is
   // kept as an option so the select still shows it.
   const simpleAbilityOptions =
-    effectiveAbility && !abilitySelectOptions.some((option) => option.id === effectiveAbility)
+    effectiveAbility &&
+    !abilitySelectOptions.some((option) => isSameName(option.id, effectiveAbility))
       ? [{ id: effectiveAbility, label: abilityDisplay }, ...abilitySelectOptions]
       : abilitySelectOptions;
   const simpleAbilityField = onAbilityChange && (
@@ -920,13 +922,18 @@ export function PokemonEditor({
           <SearchableSelect
             options={[
               ...options.moves
-                .filter((option) => !usedElsewhere.includes(MOVES[option.id]?.name ?? option.id))
+                .filter(
+                  (option) =>
+                    !usedElsewhere.some((used) =>
+                      isSameName(used, MOVES[option.id]?.name ?? option.id),
+                    ),
+                )
                 .filter(
                   (option) =>
                     !learnable ||
                     showAllMoves ||
                     learnable.has(option.id) ||
-                    MOVES[option.id]?.name === move,
+                    (!!move && isSameName(move, MOVES[option.id]?.name ?? option.id)),
                 )
                 .map(optionRow),
               ...(learnsToggle ? [learnsToggle] : []),

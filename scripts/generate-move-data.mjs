@@ -153,7 +153,8 @@ async function main() {
   const nameById = new Map(
     moveNameRows
       .filter((row) => row.local_language_id === ENGLISH_LANGUAGE_ID)
-      .map((row) => [row.move_id, row.name]),
+      // A few PokeAPI names have a curly apostrophe ("King’s Shield"); Showdown's are all straight.
+      .map((row) => [row.move_id, row.name.replace(/’/g, "'")]),
   );
   const spreadById = new Map(
     moveRows

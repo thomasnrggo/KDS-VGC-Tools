@@ -46,7 +46,7 @@ function normalizeKey(name) {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .toLowerCase()
-    .replace(/[.'%]/g, "")
+    .replace(/[.'’%]/g, "")
     .replace(/[\s:]+/g, "-")
     .replace(/-+/g, "-")
     .replace(/^-|-$/g, "");

@@ -38,7 +38,7 @@ import { useIsPhone } from "@/hooks/useIsPhone";
 import { FLOW_ROOT } from "@/lib/fieldFlow";
 import { foldForSearch } from "@/lib/pokemonMatchesQuery";
 import { useLearnableMoves, useLearnsets } from "@/hooks/useLearnableMoves";
-import { normalizeSpeciesKey } from "@/lib/species/normalize";
+import { isSameName, normalizeSpeciesKey } from "@/lib/species/normalize";
 import { candidateFormKeys } from "@/lib/species/candidateFormKeys";
 import { formatSpeciesDisplayName } from "@/lib/species/formatSpeciesDisplayName";
 import { resolveEffectiveAbility } from "@/lib/species/resolveEffectiveAbility";
@@ -392,7 +392,7 @@ export function BuilderEditor({
   const isAbilityIllegal =
     !!pokemon?.ability &&
     abilitySelectOptions.length > 0 &&
-    !abilitySelectOptions.some((option) => option.id === pokemon.ability);
+    !abilitySelectOptions.some((option) => isSameName(option.id, pokemon.ability!));
   const { types, breakdown } = isMegaShown ? megaForm : base;
   // The moves this Pokémon learns (keys), the admin's corrections included —
   // null while loading, or for a form nothing covers; then every move is listed.

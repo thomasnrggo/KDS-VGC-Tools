@@ -2576,7 +2576,7 @@
     "power": null,
     "type": "Grass",
     "category": "Status",
-    "name": "Forest’s Curse",
+    "name": "Forest's Curse",
     "pp": 20,
     "accuracy": 100,
     "shortDesc": "Adds Grass to the target's type(s)."
@@ -3667,7 +3667,7 @@
     "power": null,
     "type": "Steel",
     "category": "Status",
-    "name": "King’s Shield",
+    "name": "King's Shield",
     "pp": 10,
     "shortDesc": "Protects from damaging attacks. Contact: -1 Atk."
   },
@@ -3692,7 +3692,7 @@
     "power": 90,
     "type": "Ground",
     "category": "Physical",
-    "name": "Land’s Wrath",
+    "name": "Land's Wrath",
     "pp": 10,
     "accuracy": 100,
     "shortDesc": "No additional effect. Hits adjacent foes.",
@@ -3811,7 +3811,7 @@
     "power": 190,
     "type": "Fairy",
     "category": "Physical",
-    "name": "Let’s Snuggle Forever",
+    "name": "Let's Snuggle Forever",
     "pp": 1,
     "shortDesc": "No additional effect."
   },
@@ -4656,7 +4656,7 @@
     "power": null,
     "type": "Fairy",
     "category": "Special",
-    "name": "Nature’s Madness",
+    "name": "Nature's Madness",
     "pp": 10,
     "accuracy": 90,
     "shortDesc": "Does damage equal to 1/2 target's current HP."
