@@ -146,7 +146,7 @@ export function TeamSpeedTiers({
             <span className="relative h-14 w-14 shrink-0 rounded-lg bg-amber-100 ring-2 ring-amber-500 dark:bg-amber-950" />
           }
         >
-          <PokemonSprite species={member.pokemon.species} item={member.pokemon.item} fill />
+          <PokemonSprite species={member.pokemon.species} item={member.pokemon.item} fill icon />
           {member.speed !== null && (
             <span className="absolute -right-1.5 -bottom-1.5 rounded-full bg-amber-500 px-1.5 text-[10px] leading-4 font-semibold text-white">
               {member.speed}
@@ -178,7 +178,7 @@ export function TeamSpeedTiers({
             />
           }
         >
-          <PokemonSprite species={other.row.speciesName} item={other.row.item} fill />
+          <PokemonSprite species={other.row.speciesName} item={other.row.item} fill icon />
           {other.pinned && !readOnly && (
             <button
               type="button"

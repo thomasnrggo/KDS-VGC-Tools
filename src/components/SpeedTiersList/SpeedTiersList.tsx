@@ -344,6 +344,7 @@ export function SpeedTiersList({ speciesKeys, megaStoneItemsForSpecies }: SpeedT
                                   species={record.row.speciesName}
                                   item={record.row.item}
                                   fill
+                                  icon
                                 />
                               </TooltipTrigger>
                               <TooltipContent>{displayName(record.row)}</TooltipContent>
@@ -357,6 +358,7 @@ export function SpeedTiersList({ speciesKeys, megaStoneItemsForSpecies }: SpeedT
                               species={group.records[0].row.speciesName}
                               item={group.records[0].row.item}
                               fill
+                              icon
                             />
                           </span>
                           <span className="truncate font-medium text-zinc-900">

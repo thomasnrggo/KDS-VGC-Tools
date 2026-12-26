@@ -1,10 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "../Icon";
 import { IconName } from "@/enums";
 import { useMessages } from "@/hooks/useLanguage";
 import { cn } from "@/lib/utils";
+
+/** The least room (px) between the open menu and the window's sides. */
+const WINDOW_GAP = 8;
 
 interface RowActionsMenuProps {
   /** Omit to leave out the Edit item — e.g. My Teams rows, edited on the team's own page. */
@@ -73,6 +76,19 @@ export function RowActionsMenu({
       document.removeEventListener("pointerdown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
+  }, [isOpen]);
+
+  // The menu lines up with the button's right edge, as most are at the end of a
+  // row. Near the window's left that would cut it off: it starts at the button instead.
+  useLayoutEffect(() => {
+    const trigger = menuRef.current;
+    const dropdown = dropdownRef.current;
+    if (!isOpen || !trigger || !dropdown) return;
+    const { left, width } = dropdown.getBoundingClientRect();
+    if (left >= WINDOW_GAP) return;
+    const room = document.documentElement.clientWidth - width - WINDOW_GAP;
+    const start = Math.max(WINDOW_GAP, Math.min(trigger.getBoundingClientRect().left, room));
+    dropdown.style.translate = `${start - left}px`;
   }, [isOpen]);
 
   return (

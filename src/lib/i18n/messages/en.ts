@@ -238,7 +238,7 @@ export const en = {
     searchCalcsPlaceholder: "Search a Pokémon (e.g. Gholdengo)",
     clearCalcs: "Clear all calcs",
     confirmClearCalcsTitle: (count: number) =>
-      `Clear all ${count} saved calc${count === 1 ? "" : "s"}?`,
+      count === 1 ? "Clear the saved calc?" : `Clear all ${count} saved calcs?`,
     confirmClearCalcsBody:
       "Every Pokémon on this team loses its saved calcs. This can't be undone.",
     noCalcsYet: "None saved yet — save one from the Damage Calculator.",
@@ -273,6 +273,13 @@ export const en = {
     confirmClearPokemonCalcsTitle: (name: string, count: number) =>
       `Clear ${name}'s ${count} saved calc${count === 1 ? "" : "s"}?`,
     confirmClearPokemonCalcsBody: "The other Pokémon keep theirs. This can't be undone.",
+    clearOffTeamCount: (count: number) => `Clear ${count} from removed Pokémon`,
+    clearChangedCount: (count: number) => `Clear ${count} changed`,
+    clearChangedCalcs: "Clear the team's changed calcs",
+    confirmClearChangedTitle: (count: number) =>
+      `Clear ${count} calc${count === 1 ? "" : "s"} marked "Set changed"?`,
+    confirmClearChangedBody:
+      "For the whole team: calcs saved before a Pokémon's set changed. The rest stay. This can't be undone.",
     roll: "Roll",
     rolls: { low: "Low", medium: "Medium", high: "High" },
     otherPokemon: "Other",

@@ -470,3 +470,11 @@ export function calcOutdated(calc: TeamCalc, mon: ParsedPokemon): CalcChange[] {
   }
   return [...changes];
 }
+
+/** The team's saved calcs whose Pokémon's set changed since (calcOutdated) — not those of one no longer on the team. */
+export function outdatedCalcs(calcs: TeamCalc[], team: ParsedPokemon[]): TeamCalc[] {
+  return calcs.filter((calc) => {
+    const mon = team.find((teamMon) => speciesIdentity(teamMon.species) === calc.species);
+    return !!mon && calcOutdated(calc, mon).length > 0;
+  });
+}

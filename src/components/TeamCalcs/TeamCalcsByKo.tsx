@@ -1,10 +1,11 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Popover } from "@base-ui/react/popover";
 import { NoSpriteTitles, PokemonSprite } from "../PokemonSprite";
 import { TeamCalcRow } from "./TeamCalcsList";
-import { TogglePill } from "../Button";
+import { Button, TogglePill } from "../Button";
+import { Icon } from "../Icon";
 import { RowActionsMenu } from "../RowActionsMenu";
 import { ItemIcon } from "../ItemIcon";
 import { IconName } from "@/enums";
@@ -16,6 +17,7 @@ import {
   calcPercentRange,
   calcThreat,
   parseCalcLine,
+  outdatedCalcs,
   KO_GROUPS,
   type CalcChange,
   type CalcModifiers,
@@ -361,6 +363,24 @@ function teamEntry(calc: TeamCalc, teamPokemon: ParsedPokemon[]): KoEntry | null
   };
 }
 
+/** A "Clear…" action shown as its own small button (the All view's). */
+function ClearButton({ onClick, children }: { onClick: () => void; children: ReactNode }) {
+  return (
+    <Button
+      variant="outline"
+      onClick={onClick}
+      className="flex items-center gap-1 px-2.5 py-0.5 text-xs whitespace-nowrap"
+    >
+      <Icon name={IconName.Delete} size={14} />
+      {children}
+    </Button>
+  );
+}
+
+/** What "Clear" is about to remove: one Pokémon's saved calcs, the whole team's outdated ones, or all of them. */
+export type CalcClearTarget =
+  { kind: "pokemon"; name: string } | { kind: "changed" } | { kind: "all" };
+
 interface TeamCalcsByKoProps {
   /** The saved calcs to show (already narrowed by a search). */
   calcs: TeamCalc[];
@@ -377,8 +397,8 @@ interface TeamCalcsByKoProps {
   showMeta: boolean;
   onShowSavedChange: (show: boolean) => void;
   onShowMetaChange: (show: boolean) => void;
-  /** Asks to clear these saved calcs — the picked Pokémon's (`name`), or all of them (`name` null). */
-  onClearCalcs?: (ids: string[], name: string | null) => void;
+  /** Asks to clear these saved calcs. */
+  onClearCalcs?: (ids: string[], target: CalcClearTarget) => void;
   /** Removes a saved calc — offered in its tile's popover when given. */
   onRemoveCalc?: (id: string) => void;
   /**
@@ -404,7 +424,7 @@ interface SearchVerdict {
  * calcs the Threats tab makes against the recent events' most-used
  * Pokémon (their most common set), worked out now and never saved — tagged "Meta"
  * (no card), and left out where a saved calc against that Pokémon exists.
- * Notes follow as text. The "All" pick has every saved calc of the team at
+ * Notes follow as text. The "All" pick, which it opens on, has every saved calc of the team at
  * once, each tile showing which of yours it's for — saved ones only, as the
  * whole team's meta calcs would bury them.
  */
@@ -425,7 +445,7 @@ export function TeamCalcsByKo({
 }: TeamCalcsByKoProps) {
   const t = useMessages();
   const text = usePokemonText();
-  const [picked, setPicked] = useState<number | "all">(0);
+  const [picked, setPicked] = useState<number | "all">("all");
   const [roll, setRoll] = useState<Roll>("high");
   const { meta, isLoading: metaLoading } = useMeta(regulationId);
   const { spreads, isLoading: spreadsLoading } = useMetaSpreads(regulationId);
@@ -447,14 +467,31 @@ export function TeamCalcsByKo({
     isAll ? teamEntry(calc, teamPokemon) : savedEntry(calc, mon);
   const saved = isAll || showSaved ? ownCalcs.flatMap((calc) => entryOf(calc) ?? []) : [];
   const notes = isAll || showSaved ? ownCalcs.filter((calc) => !entryOf(calc)) : [];
-  // What the menu's first "Clear" works on, whatever the search: the picked
+  // What the first "Clear" works on, whatever the search: the picked
   // Pokémon's saved calcs — or, with all shown, those of Pokémon not on the team.
   const clearable = allCalcs.filter((calc) =>
     isAll
       ? calc.species !== null && !rosterIdentities.includes(calc.species)
       : calc.species === rosterIdentities[index],
   );
+  // The whole team's, whichever Pokémon is picked.
+  const changed = outdatedCalcs(allCalcs, teamPokemon);
+  const clearChanged = () =>
+    onClearCalcs?.(
+      changed.map((calc) => calc.id),
+      { kind: "changed" },
+    );
   const clearName = mon ? text.species(mon.species) : t.pokemonCard.offTeamPokemon;
+  const clearPicked = () =>
+    onClearCalcs?.(
+      clearable.map((calc) => calc.id),
+      { kind: "pokemon", name: clearName },
+    );
+  const clearAll = () =>
+    onClearCalcs?.(
+      allCalcs.map((calc) => calc.id),
+      { kind: "all" },
+    );
 
   // Meta calcs for the picked Pokémon: each most-used Pokémon's most common set, both ways.
   const metaPokemon = meta ? (meta.official.recent?.pokemon ?? meta.official.pokemon) : [];
@@ -568,6 +605,11 @@ export function TeamCalcsByKo({
                 )}
               >
                 {isAll ? t.pokemonCard.allCalcs : mon && text.species(mon.species)}
+                {isAll && (
+                  <span className="font-normal text-zinc-500 tabular-nums">
+                    · {allCalcs.length}
+                  </span>
+                )}
                 {showMeta && mon && (
                   <span className="hidden text-xs font-normal tracking-normal text-zinc-500 normal-case sm:inline">
                     {metaPending
@@ -596,32 +638,43 @@ export function TeamCalcsByKo({
                     {t.pokemonCard.metaCalcs}
                   </TogglePill>
                 )}
-                {onClearCalcs && (
+                {isAll && onClearCalcs && (
+                  <>
+                    {changed.length > 0 && (
+                      <ClearButton onClick={clearChanged}>
+                        {t.pokemonCard.clearChangedCount(changed.length)}
+                      </ClearButton>
+                    )}
+                    {clearable.length > 0 && (
+                      <ClearButton onClick={clearPicked}>
+                        {t.pokemonCard.clearOffTeamCount(clearable.length)}
+                      </ClearButton>
+                    )}
+                    {allCalcs.length > 0 && (
+                      <ClearButton onClick={clearAll}>{t.pokemonCard.clearCalcs}</ClearButton>
+                    )}
+                  </>
+                )}
+                {mon && onClearCalcs && (
                   <RowActionsMenu
                     label={t.pokemonCard.calcOptions}
                     extraActions={[
-                      ...(mon || clearable.length > 0
-                        ? [
-                            {
-                              label: t.pokemonCard.clearPokemonCalcs(clearName),
-                              icon: IconName.Delete,
-                              onClick: () =>
-                                onClearCalcs(
-                                  clearable.map((calc) => calc.id),
-                                  clearName,
-                                ),
-                              disabled: clearable.length === 0,
-                            },
-                          ]
-                        : []),
+                      {
+                        label: t.pokemonCard.clearPokemonCalcs(clearName),
+                        icon: IconName.Delete,
+                        onClick: clearPicked,
+                        disabled: clearable.length === 0,
+                      },
+                      {
+                        label: t.pokemonCard.clearChangedCalcs,
+                        icon: IconName.Delete,
+                        onClick: clearChanged,
+                        disabled: changed.length === 0,
+                      },
                       {
                         label: t.pokemonCard.clearCalcs,
                         icon: IconName.Delete,
-                        onClick: () =>
-                          onClearCalcs(
-                            allCalcs.map((calc) => calc.id),
-                            null,
-                          ),
+                        onClick: clearAll,
                         disabled: allCalcs.length === 0,
                       },
                     ]}

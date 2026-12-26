@@ -22,7 +22,7 @@ import { TeamThreats } from "@/components/TeamThreats";
 import { TeamSpeedTiers } from "@/components/TeamSpeedTiers";
 import { PokemonSprite } from "@/components/PokemonSprite";
 import { RichTextEditor } from "@/components/RichTextEditor";
-import { TeamCalcsByKo } from "@/components/TeamCalcs";
+import { TeamCalcsByKo, type CalcClearTarget } from "@/components/TeamCalcs";
 import { TeamMatchupsList } from "@/components/TeamMatchups";
 import { ShareDialog } from "@/components/TeamPost";
 import { CollabDialog, CollabTeamMatchups, TeamActivityList } from "@/components/CollabTeam";
@@ -307,10 +307,11 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
   const shareLabel = team?.share ? t.teamPage.sharedLabel(team.share.sheet) : t.teamPage.share;
   // Calcs tab: narrows every Pokémon's calcs to the ones against the searched Pokémon.
   const [calcQuery, setCalcQuery] = useState("");
-  // Calcs tab: the saved calcs being cleared — a Pokémon's (its name) or all (name null).
-  const [clearingCalcs, setClearingCalcs] = useState<{ ids: string[]; name: string | null } | null>(
-    null,
-  );
+  // Calcs tab: the saved calcs being cleared — a Pokémon's, the team's changed ones, or all.
+  const [clearingCalcs, setClearingCalcs] = useState<{
+    ids: string[];
+    target: CalcClearTarget;
+  } | null>(null);
   // Calcs tab: the meta calcs beside the saved ones.
   const [showMetaCalcs, setShowMetaCalcs] = useState(true);
   const [showSavedCalcs, setShowSavedCalcs] = useState(true);
@@ -1122,17 +1123,21 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
                     labelledBy="confirm-clear-calcs-title"
                   >
                     <ModalTitle id="confirm-clear-calcs-title" className="mb-2">
-                      {clearingCalcs.name
+                      {clearingCalcs.target.kind === "pokemon"
                         ? t.pokemonCard.confirmClearPokemonCalcsTitle(
-                            clearingCalcs.name,
+                            clearingCalcs.target.name,
                             clearingCalcs.ids.length,
                           )
-                        : t.pokemonCard.confirmClearCalcsTitle(clearingCalcs.ids.length)}
+                        : clearingCalcs.target.kind === "changed"
+                          ? t.pokemonCard.confirmClearChangedTitle(clearingCalcs.ids.length)
+                          : t.pokemonCard.confirmClearCalcsTitle(clearingCalcs.ids.length)}
                     </ModalTitle>
                     <ModalDescription>
-                      {clearingCalcs.name
+                      {clearingCalcs.target.kind === "pokemon"
                         ? t.pokemonCard.confirmClearPokemonCalcsBody
-                        : t.pokemonCard.confirmClearCalcsBody}
+                        : clearingCalcs.target.kind === "changed"
+                          ? t.pokemonCard.confirmClearChangedBody
+                          : t.pokemonCard.confirmClearCalcsBody}
                     </ModalDescription>
                     <div className="flex gap-2">
                       <Button
@@ -1146,9 +1151,11 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
                           setClearingCalcs(null);
                         }}
                       >
-                        {clearingCalcs.name
-                          ? t.pokemonCard.clearPokemonCalcs(clearingCalcs.name)
-                          : t.pokemonCard.clearCalcs}
+                        {clearingCalcs.target.kind === "pokemon"
+                          ? t.pokemonCard.clearPokemonCalcs(clearingCalcs.target.name)
+                          : clearingCalcs.target.kind === "changed"
+                            ? t.pokemonCard.clearChangedCount(clearingCalcs.ids.length)
+                            : t.pokemonCard.clearCalcs}
                       </Button>
                       <Button variant="outline" onClick={() => setClearingCalcs(null)}>
                         {t.common.cancel}
@@ -1162,7 +1169,7 @@ export default function TeamReportPage({ params, searchParams }: TeamReportPageP
                   showMeta={showMetaCalcs}
                   onShowSavedChange={setShowSavedCalcs}
                   onShowMetaChange={setShowMetaCalcs}
-                  onClearCalcs={(ids, name) => setClearingCalcs({ ids, name })}
+                  onClearCalcs={(ids, target) => setClearingCalcs({ ids, target })}
                   calcs={(team.calcs ?? []).filter(matchesCalcSearch)}
                   teamPokemon={team.pokemon}
                   searchTerms={calcSearchTerms}

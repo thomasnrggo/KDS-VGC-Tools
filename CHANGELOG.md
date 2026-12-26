@@ -10,6 +10,21 @@ Format loosely follows [Keep a Changelog](https://keepachangelog.com): **Added**
 renamed to that version and date, `package.json`'s version is bumped to match, and the commit is
 tagged `vX.Y.Z`. The minor or major number only changes when the project owner says so.
 
+## 0.3.65 — 2026-12-26
+
+### Added
+
+- Calcs: clear every calc marked "Set changed" on the team at once, from All or a Pokémon's ⋮ menu.
+
+### Changed
+
+- Calcs opens on All, which shows how many calcs are saved and has its clear options as buttons.
+- Speed Tiers, and a team's Speed tab, use the Pokémon Champions icons.
+
+### Fixed
+
+- The ⋮ menu no longer opens outside the screen when its button is near the left edge (Calcs, All).
+
 ## 0.3.64 — 2026-12-26
 
 ### Fixed

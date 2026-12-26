@@ -11,6 +11,7 @@ import {
   calcLineParts,
   calcThreat,
   hasSavedCalc,
+  outdatedCalcs,
   findCalcSpecies,
   parseCalcLine,
   parseCalcPaste,
@@ -356,6 +357,30 @@ describe("calcOutdated", () => {
         MEGANIUM,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("outdatedCalcs", () => {
+  it("finds the whole team's changed calcs, leaving matching ones, notes and removed Pokémon's", () => {
+    const team = [
+      { species: "Garchomp", evs: "32 Atk", moves: ["Earthquake"] },
+      { species: "Incineroar", evs: "32 HP", moves: ["Fake Out"] },
+    ];
+    const calc = (id: string, species: string, text: string) => ({
+      id,
+      species,
+      side: "offensive" as const,
+      text,
+    });
+    const hit = "vs. 0 HP / 0 Def Raichu: 100-120 (80 - 96%) -- guaranteed 2HKO";
+    const calcs = [
+      calc("matches", "garchomp", `32 Atk Garchomp Earthquake ${hit}`),
+      calc("points", "garchomp", `10 Atk Garchomp Earthquake ${hit}`),
+      calc("move", "incineroar", `0 Atk Incineroar Flare Blitz ${hit}`),
+      calc("removed", "rillaboom", `32 Atk Rillaboom Wood Hammer ${hit}`),
+      calc("note", "garchomp", "Watch out for Fairies"),
+    ];
+    expect(outdatedCalcs(calcs, team).map(({ id }) => id)).toEqual(["points", "move"]);
   });
 });
 

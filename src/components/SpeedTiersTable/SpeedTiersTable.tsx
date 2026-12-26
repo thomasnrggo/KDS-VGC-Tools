@@ -361,7 +361,12 @@ export function SpeedTiersTable({ speciesKeys, megaStoneItemsForSpecies }: Speed
                               <TooltipTrigger
                                 render={<span className="relative h-14 w-14 shrink-0" />}
                               >
-                                <PokemonSprite species={row.speciesName} item={row.item} fill />
+                                <PokemonSprite
+                                  species={row.speciesName}
+                                  item={row.item}
+                                  fill
+                                  icon
+                                />
                               </TooltipTrigger>
                               <TooltipContent>{displayName(row)}</TooltipContent>
                             </Tooltip>
@@ -374,6 +379,7 @@ export function SpeedTiersTable({ speciesKeys, megaStoneItemsForSpecies }: Speed
                               species={representative.speciesName}
                               item={representative.item}
                               fill
+                              icon
                             />
                           </span>
                           <span className="truncate font-medium text-zinc-900">

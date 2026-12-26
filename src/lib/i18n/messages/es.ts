@@ -274,6 +274,13 @@ export const es: Messages = {
     confirmClearPokemonCalcsTitle: (name: string, count: number) =>
       `¿Borrar ${count === 1 ? "el cálculo guardado" : `los ${count} cálculos guardados`} de ${name}?`,
     confirmClearPokemonCalcsBody: "Los demás Pokémon conservan los suyos. No se puede deshacer.",
+    clearOffTeamCount: (count) => `Borrar ${count} de Pokémon quitados`,
+    clearChangedCount: (count) => `Borrar ${count} con set cambiado`,
+    clearChangedCalcs: "Borrar los del equipo con set cambiado",
+    confirmClearChangedTitle: (count) =>
+      `¿Borrar ${count === 1 ? "el cálculo marcado" : `los ${count} cálculos marcados`} como "Set cambiado"?`,
+    confirmClearChangedBody:
+      "De todo el equipo: los guardados antes de que cambiara el set de un Pokémon. El resto se queda. No se puede deshacer.",
     roll: "Tirada",
     rolls: { low: "Baja", medium: "Media", high: "Alta" },
     otherPokemon: "Otros",

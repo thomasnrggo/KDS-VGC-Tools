@@ -522,7 +522,7 @@ configured yet.
    placeholder (e.g. a Poké Ball icon) rather than a broken image — and this is a signal the static
    table needs an entry added.
 
-**Small sprites** (up to 48px, the phone roster bars and the Matchup Planner's tiles) use the Pokémon Champions menu icons instead
+**Small sprites** (up to 48px, the phone roster bars, the Matchup Planner's tiles and Speed Tiers) use the Pokémon Champions menu icons instead
 (`PokemonSprite`'s `icon`, on by default for a `size` that small; `fill` ones pass it), falling back to the artwork. They come from PokeAPI's sprite repo, a few
 Megas from Legends: Z-A (`npm run generate:champions-icons`). Showdown's pixel sprites were considered
 and not used: the ones for newer Pokémon are community-made, and their terms ask to talk to them first.
